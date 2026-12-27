@@ -15,6 +15,7 @@ import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../mocks/app_fonts.dart';
 import '../../mocks/player_statistics_test_data.dart';
 
 void main() {
@@ -22,6 +23,8 @@ void main() {
   const blake = PlayerStatisticsTestData.blake;
   late PlayerStatisticsTestData data;
   late List<RouteSettings> pushedRoutes;
+
+  setUpAll(() => loadAppFonts());
 
   setUp(() {
     data = PlayerStatisticsTestData();

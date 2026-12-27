@@ -1,5 +1,4 @@
 // Renders the main statistics screens into build/screenshots, to review them without a phone.
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -15,26 +14,16 @@ import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../test/mocks/app_fonts.dart';
 import '../test/mocks/player_statistics_test_data.dart';
 
 void main() {
   const alex = PlayerStatisticsTestData.alex;
   final data = PlayerStatisticsTestData();
 
-  setUpAll(() async {
-    final manifest =
-        jsonDecode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
-    for (final family in manifest.cast<Map<String, dynamic>>()) {
-      final loader = FontLoader(family['family'] as String);
-      for (final font in (family['fonts'] as List<dynamic>).cast<Map<String, dynamic>>()) {
-        loader.addFont(rootBundle.load(font['asset'] as String));
-      }
-      await loader.load();
-    }
-  });
+  setUpAll(() => loadAppFonts());
 
   final pages = <String, (Widget Function(), double)>{
     'players': (
