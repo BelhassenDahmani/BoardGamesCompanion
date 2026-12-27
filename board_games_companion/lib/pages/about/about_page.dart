@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -80,12 +79,6 @@ class AboutPageState extends BasePageState<AboutPage> {
                       ),
                       SliverPersistentHeader(
                         delegate: BgcSliverTitleHeaderDelegate.title(
-                          primaryTitle: AppText.aboutPageCommunityTitle,
-                        ),
-                      ),
-                      const _CommunitySection(),
-                      SliverPersistentHeader(
-                        delegate: BgcSliverTitleHeaderDelegate.title(
                           primaryTitle: AppText.aboutPageContentAndDataSectionTitle,
                         ),
                       ),
@@ -110,43 +103,6 @@ class AboutPageState extends BasePageState<AboutPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _CommunitySection extends StatelessWidget {
-  const _CommunitySection();
-
-  static const String discordInviteUrl = 'https://discord.gg/t9dTVXxnvC';
-  static const String discordLogoUri = 'assets/discord-logo-blue.svg';
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverList(
-      delegate: SliverChildListDelegate.fixed(
-        [
-          const SectionText(text: AppText.aboutPageCommunitySubtitle),
-          const SectionText(text: AppText.aboutPageCommunityJoinDiscord),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => LauncherHelper.launchUri(
-                context,
-                discordInviteUrl,
-                launchMode: LaunchMode.externalApplication,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                child: SvgPicture.asset(
-                  discordLogoUri,
-                  height: Dimensions.detailsItemHeight,
-                  alignment: Alignment.topLeft,
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

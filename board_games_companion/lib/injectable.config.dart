@@ -157,9 +157,15 @@ _i174.GetIt $initGetIt(
         gh<_i385.AnalyticsService>(),
       ));
   gh.factory<_i441.PlayersViewModel>(
-      () => _i441.PlayersViewModel(gh<_i182.PlayersStore>()));
+      () => _i441.PlayersViewModel(
+            gh<_i182.PlayersStore>(),
+            gh<_i85.PlaythroughsStore>(),
+          ));
   gh.factory<_i950.PlaythroughPlayersSelectionViewModel>(() =>
-      _i950.PlaythroughPlayersSelectionViewModel(gh<_i182.PlayersStore>()));
+      _i950.PlaythroughPlayersSelectionViewModel(
+        gh<_i182.PlayersStore>(),
+        gh<_i85.PlaythroughsStore>(),
+      ));
   gh.factory<_i731.PlayerStatisticsViewModel>(
       () => _i731.PlayerStatisticsViewModel(
             gh<_i182.PlayersStore>(),

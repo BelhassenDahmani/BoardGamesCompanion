@@ -216,7 +216,7 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
             ],
           ),
           content: const Text(
-            'This will delete your imported board games collection, including the history of gameplays',
+            'This will delete your imported board games collection, including the history of gameplays. A backup is made first, you will find it below.',
           ),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[

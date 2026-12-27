@@ -5,11 +5,13 @@ import 'package:sprintf/sprintf.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/create_board_game_page_arguments.dart';
 import '../../models/results/board_game_creation_result.dart';
 import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
@@ -34,9 +36,16 @@ class ExpansionsPage extends StatefulWidget {
 }
 
 class _ExpansionsPageState extends State<ExpansionsPage> {
+  final _searchController = TextEditingController();
   bool _isMoving = false;
 
   ExpansionsService get _service => widget.expansionsService;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -96,6 +105,12 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
                         ),
                       ],
                     ),
+                    if (expansions.isNotEmpty)
+                      BgcSearchField(
+                        controller: _searchController,
+                        hintText: AppText.expansionsSearchHint,
+                        onChanged: (_) => setState(() {}),
+                      ),
                     if (missing.isNotEmpty)
                       _card(context, AppText.expansionsMissingBaseGame, missing),
                     if (linked.isNotEmpty) _card(context, AppText.expansionsLinked, linked),
@@ -114,7 +129,11 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
         count: expansions.length,
         children: [
           for (final expansion in expansions)
-            PlayerStatisticsRow(
+            if (matchesSearchQuery(
+              '${expansion.name} ${_describe(expansion) ?? ''}',
+              _searchController.text,
+            ))
+              PlayerStatisticsRow(
               title: expansion.name,
               subtitle: _describe(expansion),
               onTap: () async => showExpansionOptions(context, _service, expansion),

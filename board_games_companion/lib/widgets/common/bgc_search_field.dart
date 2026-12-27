@@ -54,13 +54,3 @@ class BgcSearchField extends StatelessWidget {
         ),
       );
 }
-
-/// Whether [text] contains every word of the [query], in any order.
-bool matchesSearchQuery(String? text, String query) {
-  final lowercasedText = (text ?? '').toLowerCase();
-  return query
-      .toLowerCase()
-      .split(' ')
-      .where((word) => word.isNotEmpty)
-      .every((word) => lowercasedText.contains(word));
-}

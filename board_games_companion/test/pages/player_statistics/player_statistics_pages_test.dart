@@ -172,7 +172,7 @@ void main() {
     });
 
     testWidgets('WHEN searching for a player THEN only matching players are shown', (tester) async {
-      final viewModel = PlayersViewModel(data.playersStore);
+      final viewModel = PlayersViewModel(data.playersStore, data.playthroughsStore);
       addTearDown(viewModel.dispose);
       await pump(tester, Scaffold(body: PlayersPage(viewModel: viewModel)));
       expect(find.text('Casey'), findsOneWidget);

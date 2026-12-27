@@ -27,6 +27,43 @@ class PlayStatsFilter {
           customPeriod: DateTimeRange(start: start, end: end),
         );
 
+  /// Plays of a whole year, or of a single month of it.
+  PlayStatsFilter withYear(int year, [int? month]) => withPeriod(
+        PlayStatsPeriod.custom,
+        customPeriod: DateTimeRange(
+          start: DateTime(year, month ?? 1),
+          end: DateTime(year, (month ?? 12) + 1, 0),
+        ),
+      );
+
+  /// The year when all the plays are from the same one and the user didn't pick exact days.
+  int? yearOf(DateTime now) => switch (period) {
+        PlayStatsPeriod.thisYear => now.year,
+        PlayStatsPeriod.lastYear => now.year - 1,
+        PlayStatsPeriod.custom when _isWholeYear || month != null => customPeriod!.start.year,
+        _ => null,
+      };
+
+  /// The month when the user picked a whole one.
+  int? get month {
+    final start = customPeriod?.start;
+    final end = customPeriod?.end;
+    return period == PlayStatsPeriod.custom &&
+            start != null &&
+            start.day == 1 &&
+            _isSameDay(end!, DateTime(start.year, start.month + 1, 0))
+        ? start.month
+        : null;
+  }
+
+  bool get _isWholeYear =>
+      customPeriod != null &&
+      _isSameDay(customPeriod!.start, DateTime(customPeriod!.start.year)) &&
+      _isSameDay(customPeriod!.end, DateTime(customPeriod!.start.year, 12, 31));
+
+  bool _isSameDay(DateTime date, DateTime otherDate) =>
+      date.year == otherDate.year && date.month == otherDate.month && date.day == otherDate.day;
+
   /// Plays with this many players or more are filtered together.
   static const int maxNumberOfPlayers = 5;
 

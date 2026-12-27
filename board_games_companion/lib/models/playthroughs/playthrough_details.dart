@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../common/enums/game_classification.dart';
 import '../../common/enums/playthrough_status.dart';
+import '../../extensions/date_time_extensions.dart';
 import '../hive/playthrough.dart';
 import '../hive/playthrough_note.dart';
 import '../hive/score.dart';
@@ -22,7 +23,7 @@ class PlaythroughDetails with _$PlaythroughDetails {
 
   const PlaythroughDetails._();
 
-  int get daysSinceStart => DateTime.now().toUtc().difference(playthrough.startDate).inDays;
+  int get daysSinceStart => playthrough.startDate.daysAgo;
 
   Duration get duration {
     final nowUtc = DateTime.now().toUtc();

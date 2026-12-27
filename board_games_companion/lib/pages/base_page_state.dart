@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../common/constants.dart';
 import '../injectable.dart';
 import '../services/rate_and_review_service.dart';
 
@@ -13,7 +14,8 @@ abstract class BasePageState<T extends StatefulWidget> extends State<T> {
     rateAndReviewService = getIt<RateAndReviewService>();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!rateAndReviewService.shouldRequestReview) {
+      // This version isn't in the store, a review would end up on the original app
+      if (!Constants.isInStore || !rateAndReviewService.shouldRequestReview) {
         return;
       }
 

@@ -6,6 +6,7 @@ import 'package:sprintf/sprintf.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
@@ -111,6 +112,7 @@ class _PlayersSharedGamesPageState extends State<PlayersSharedGamesPage> {
                     PlayStatsFilterBar(
                       filter: _filter,
                       playedGames: widget.viewModel.playedGames,
+                      firstYear: widget.viewModel.firstYear,
                       onChanged: (filter) => setState(() => _filter = filter),
                     ),
                     if (_isTogether)

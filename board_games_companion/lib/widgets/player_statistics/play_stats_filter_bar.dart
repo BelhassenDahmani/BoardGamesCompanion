@@ -17,15 +17,24 @@ class PlayStatsFilterBar extends StatelessWidget {
     required this.playedGames,
     required this.onChanged,
     this.additionalFilters = const [],
+    this.firstYear,
+    this.hasGameFilter = true,
+    this.canClear = true,
     super.key,
   });
 
   static final DateFormat _dateFormat = DateFormat('d MMM y');
+  static final DateFormat _monthFormat = DateFormat('MMMM');
 
   final PlayStatsFilter filter;
   final List<BoardGameDetails> playedGames;
   final ValueChanged<PlayStatsFilter> onChanged;
   final List<Widget> additionalFilters;
+
+  /// Year of the first play, all years since then can be picked.
+  final int? firstYear;
+  final bool hasGameFilter;
+  final bool canClear;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -34,25 +43,16 @@ class PlayStatsFilterBar extends StatelessWidget {
           spacing: Dimensions.standardSpacing,
           runSpacing: Dimensions.standardSpacing,
           children: [
-            InkWell(
+            if (hasGameFilter)
+              InkWell(
               onTap: () => _pickGame(context),
               child: StatsFilterChip(
                 label: _gameName ?? AppText.playStatsFilterGame,
                 isActive: filter.boardGameId != null,
               ),
             ),
-            StatsFilterMenu<PlayStatsPeriod>(
-              value: filter.period,
-              label: _periodLabel(filter.period),
-              isActive: filter.period != PlayStatsPeriod.allTime,
-              options: {
-                for (final period in PlayStatsPeriod.values)
-                  period: period == PlayStatsPeriod.custom
-                      ? AppText.playStatsFilterPeriodCustom
-                      : _periodLabel(period),
-              },
-              onSelected: (period) => _pickPeriod(context, period),
-            ),
+            _periodMenu(context),
+            if (_year != null) _monthMenu(_year!),
             StatsFilterMenu<PlayType>(
               value: filter.playType,
               label: _playTypeLabel(filter.playType),
@@ -74,7 +74,7 @@ class PlayStatsFilterBar extends StatelessWidget {
                   onChanged(filter.withNumberOfPlayers(players == 0 ? null : players)),
             ),
             ...additionalFilters,
-            if (filter.isActive)
+            if (filter.isActive && canClear)
               InkWell(
                 onTap: () => onChanged(const PlayStatsFilter()),
                 child: const StatsFilterChip(
@@ -84,6 +84,48 @@ class PlayStatsFilterBar extends StatelessWidget {
               ),
           ],
         ),
+      );
+
+  int? get _year => filter.yearOf(DateTime.now());
+
+  Widget _periodMenu(BuildContext context) {
+    // The two most recent years have options of their own
+    final lastListedYear = DateTime.now().year - 2;
+    final isListedYear = filter.period == PlayStatsPeriod.custom && _year != null;
+    return StatsFilterMenu<(PlayStatsPeriod, int?)>(
+      value: (filter.period, isListedYear ? _year : null),
+      label: isListedYear ? '$_year' : _periodLabel(filter.period),
+      isActive: filter.period != PlayStatsPeriod.allTime,
+      options: {
+        for (final period in PlayStatsPeriod.values)
+          if (period != PlayStatsPeriod.custom) (period, null): _periodLabel(period),
+        for (var year = lastListedYear; year >= (firstYear ?? lastListedYear + 1); year--)
+          (PlayStatsPeriod.custom, year): '$year',
+        (PlayStatsPeriod.custom, null): AppText.playStatsFilterPeriodCustom,
+      },
+      onSelected: (option) async {
+        final (period, year) = option;
+        if (year != null) {
+          onChanged(filter.withYear(year));
+        } else {
+          await _pickPeriod(context, period);
+        }
+      },
+    );
+  }
+
+  Widget _monthMenu(int year) => StatsFilterMenu<int>(
+        value: filter.month ?? 0,
+        label: filter.month == null
+            ? AppText.playStatsFilterMonthAll
+            : _monthFormat.format(DateTime(year, filter.month!)),
+        isActive: filter.month != null,
+        options: {
+          0: AppText.playStatsFilterMonthAll,
+          for (var month = 1; month <= DateTime.monthsPerYear; month++)
+            month: _monthFormat.format(DateTime(year, month)),
+        },
+        onSelected: (month) => onChanged(filter.withYear(year, month == 0 ? null : month)),
       );
 
   String? get _gameName {

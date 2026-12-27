@@ -19,6 +19,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../common/enums/games_tab.dart';
+import '../../extensions/string_extensions.dart';
 import '../../injectable.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';

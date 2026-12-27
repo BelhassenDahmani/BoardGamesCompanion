@@ -7,6 +7,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/constants.dart';
 import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/hive/playthrough.dart';
 import '../../services/bgg_sync_service.dart';
@@ -18,6 +19,7 @@ import '../../stores/playthroughs_store.dart';
 import '../../stores/scores_store.dart';
 import '../../utilities/bgg_import_planner.dart';
 import '../../utilities/launcher_helper.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -56,9 +58,16 @@ class BggExportPage extends StatefulWidget {
 class _BggExportPageState extends State<BggExportPage> {
   static final DateFormat _dateFormat = DateFormat('yyyy-MM-dd');
 
+  final _searchController = TextEditingController();
   String? _message;
   List<BoardGameDetails>? _games;
   List<Playthrough>? _plays;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -95,27 +104,39 @@ class _BggExportPageState extends State<BggExportPage> {
       );
     }
 
+    final games = _games!.where((game) => _matches(game.name)).toList();
+    final plays = _plays!
+        .where((play) => _matches(
+              '${widget.boardGamesStore.allBoardGamesMap[play.boardGameId]!.name} '
+              '${_describe(play)}',
+            ))
+        .toList();
     return ListView(
       children: [
         const Padding(
           padding: EdgeInsets.all(Dimensions.standardSpacing),
           child: Text(AppText.bggExportExplanation),
         ),
+        BgcSearchField(
+          controller: _searchController,
+          hintText: AppText.playSearchHint,
+          onChanged: (_) => setState(() {}),
+        ),
         StatisticsCard(
           title: AppText.bggExportGames,
-          count: _games!.length,
+          count: games.length,
           children: [
-            if (_games!.isEmpty) const Text(AppText.bggExportNothing),
-            for (final game in _games!)
+            if (games.isEmpty) const Text(AppText.bggExportNothing),
+            for (final game in games)
               PlayerStatisticsRow(title: game.name, onTap: () => _openGame(context, game.id)),
           ],
         ),
         StatisticsCard(
           title: AppText.bggExportPlays,
-          count: _plays!.length,
+          count: plays.length,
           children: [
-            if (_plays!.isEmpty) const Text(AppText.bggExportNothing),
-            for (final play in _plays!)
+            if (plays.isEmpty) const Text(AppText.bggExportNothing),
+            for (final play in plays)
               PlayerStatisticsRow(
                 title: widget.boardGamesStore.allBoardGamesMap[play.boardGameId]!.name,
                 subtitle: _describe(play),
@@ -126,6 +147,8 @@ class _BggExportPageState extends State<BggExportPage> {
       ],
     );
   }
+
+  bool _matches(String text) => matchesSearchQuery(text, _searchController.text);
 
   Future<void> _compare() async {
     final me = widget.playersStore.playersById[widget.extrasStore.myPlayerId];

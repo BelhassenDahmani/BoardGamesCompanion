@@ -3,7 +3,10 @@
 enum PlayStatsPresetTimePeriod {
   ThisWeek,
   LastWeek,
+  ThisMonth,
   LastMonth,
+  ThisYear,
   LastYear,
+  AllTime,
   Custom,
 }

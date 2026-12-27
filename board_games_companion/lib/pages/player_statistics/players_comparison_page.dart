@@ -86,6 +86,7 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
                   PlayStatsFilterBar(
                     filter: _filter,
                     playedGames: widget.viewModel.playedGames,
+                    firstYear: widget.viewModel.firstYear,
                     onChanged: (filter) => setState(() => _filter = filter),
                     additionalFilters: [
                       InkWell(

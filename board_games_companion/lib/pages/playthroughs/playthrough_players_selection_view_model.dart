@@ -4,7 +4,9 @@ import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
 import '../../models/hive/player.dart';
+import '../../models/hive/playthrough.dart';
 import '../../stores/players_store.dart';
+import '../../stores/playthroughs_store.dart';
 
 part 'playthrough_players_selection_view_model.g.dart';
 
@@ -13,9 +15,12 @@ class PlaythroughPlayersSelectionViewModel = _PlaythroughPlayersSelectionViewMod
     with _$PlaythroughPlayersSelectionViewModel;
 
 abstract class _PlaythroughPlayersSelectionViewModel with Store {
-  _PlaythroughPlayersSelectionViewModel(this._playersStore);
+  _PlaythroughPlayersSelectionViewModel(this._playersStore, this._playthroughsStore);
 
   final PlayersStore _playersStore;
+  final PlaythroughsStore _playthroughsStore;
+
+  List<Playthrough> get playthroughs => _playthroughsStore.finishedPlaythroughs;
 
   @computed
   ObservableList<Player> get players =>

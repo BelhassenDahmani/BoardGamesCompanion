@@ -5,7 +5,9 @@ import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
 import '../../models/hive/player.dart';
+import '../../models/hive/playthrough.dart';
 import '../../stores/players_store.dart';
+import '../../stores/playthroughs_store.dart';
 import 'players_visual_state.dart';
 
 part 'players_view_model.g.dart';
@@ -14,7 +16,7 @@ part 'players_view_model.g.dart';
 class PlayersViewModel = _PlayersViewModel with _$PlayersViewModel;
 
 abstract class _PlayersViewModel with Store {
-  _PlayersViewModel(this._playersStore) {
+  _PlayersViewModel(this._playersStore, this._playthroughsStore) {
     // MK React to any updates on the players collection (e.g. delete or restore)
     _playersReactionDisposer = reaction((_) => _playersStore.players, (_) {
       // MK If user is in [ActivePlayers] or [AllPlayers] state, update it.
@@ -40,6 +42,7 @@ abstract class _PlayersViewModel with Store {
   late final ReactionDisposer _playersReactionDisposer;
 
   final PlayersStore _playersStore;
+  final PlaythroughsStore _playthroughsStore;
 
   final List<Player> _selectedPlayers = <Player>[];
 
@@ -63,6 +66,8 @@ abstract class _PlayersViewModel with Store {
 
   @computed
   bool get hasAnyPlayers => hasAnyActivePlayers || hasAnyDeletedPlayers;
+
+  List<Playthrough> get playthroughs => _playthroughsStore.finishedPlaythroughs;
 
   String? searchPhrase;
 

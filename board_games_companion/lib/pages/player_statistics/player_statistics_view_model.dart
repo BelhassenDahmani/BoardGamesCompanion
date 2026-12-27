@@ -161,6 +161,10 @@ class PlayerStatisticsViewModel {
       ..sort((boardGame, otherBoardGame) => _compareNames(boardGame.name, otherBoardGame.name));
   }
 
+  /// Year of the first recorded play.
+  int? get firstYear =>
+      _source.finishedPlaythroughs.map((playthrough) => playthrough.startDate.year).minOrNull;
+
   BoardGameDetails? boardGame(String? boardGameId) =>
       _source.boardGamesById[boardGameId];
 

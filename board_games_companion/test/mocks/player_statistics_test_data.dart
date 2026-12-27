@@ -10,12 +10,14 @@ import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/models/hive/score_game_results.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
+import 'package:board_games_companion/pages/plays/plays_view_model.dart';
 import 'package:board_games_companion/services/expansions_service.dart';
 import 'package:board_games_companion/services/rate_and_review_service.dart';
 import 'package:board_games_companion/stores/player_extras_store.dart';
 import 'package:mobx/mobx.dart' show ObservableList, ObservableMap;
 import 'package:mocktail/mocktail.dart';
 
+import 'analytics_service_mock.dart';
 import 'board_games_store_mock.dart';
 import 'players_store_mock.dart';
 import 'playthroughs_store_mock.dart';
@@ -52,6 +54,8 @@ class PlayerStatisticsTestData {
     when(() => playersStore.playersById).thenReturn({for (final p in players) p.id: p});
     when(() => playthroughsStore.finishedPlaythroughs).thenReturn(playthroughs);
     when(() => playthroughsStore.playthroughs).thenReturn(ObservableList.of(playthroughs));
+    when(() => playthroughsStore.loadPlaythroughs()).thenAnswer((_) async {});
+    when(() => scoresStore.loadScores()).thenAnswer((_) async {});
     when(() => scoresStore.scores).thenReturn(ObservableList.of(scores));
     when(() => boardGamesStore.allBoardGames).thenReturn(ObservableList.of(boardGames));
     when(() => boardGamesStore.allBoardGamesMap)
@@ -89,6 +93,21 @@ class PlayerStatisticsTestData {
   final extrasStore = PlayerExtrasStore(TemporaryFileService());
   late final expansionsService =
       ExpansionsService(boardGamesStore, playthroughsStore, scoresStore, extrasStore);
+  /// The view model of the Plays tab. Its widgets look up the expansions on their own.
+  PlaysViewModel playsViewModel() {
+    if (getIt.isRegistered<ExpansionsService>()) {
+      getIt.unregister<ExpansionsService>();
+    }
+    getIt.registerSingleton<ExpansionsService>(expansionsService);
+    return PlaysViewModel(
+      playthroughsStore,
+      boardGamesStore,
+      playersStore,
+      scoresStore,
+      MockAnalyticsService(),
+    );
+  }
+
   final playthroughs = <Playthrough>[];
   final scores = <Score>[];
 

@@ -12,9 +12,11 @@ import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/player_page_arguments.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
+import '../../utilities/players_sorting.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -24,6 +26,7 @@ import '../../widgets/common/text/item_property_title_widget.dart';
 import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_avatar.dart';
 import '../../widgets/player/player_image.dart';
+import '../../widgets/player/players_sort_menu.dart';
 import '../finger_picker/finger_picker_page.dart';
 import '../player/player_page.dart';
 import '../player_statistics/players_comparison_page.dart';
@@ -62,10 +65,18 @@ class PlayersPageState extends State<PlayersPage> {
     super.dispose();
   }
 
-  List<Player> _search(List<Player> players) => players
-      .where((player) =>
-          matchesSearchQuery('${player.name} ${player.bggName ?? ''}', _searchController.text))
-      .toList();
+  PlayersSort _sort = PlayersSort.name;
+
+  List<Player> _search(List<Player> players) => sortPlayers(
+        players
+            .where((player) => matchesSearchQuery(
+                  '${player.name} ${player.bggName ?? ''}',
+                  _searchController.text,
+                ))
+            .toList(),
+        _sort,
+        widget.viewModel.playthroughs,
+      );
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -122,6 +133,8 @@ class PlayersPageState extends State<PlayersPage> {
                           child: _Tools(
                             searchController: _searchController,
                             onSearchChanged: () => setState(() {}),
+                            sort: _sort,
+                            onSortChanged: (sort) => setState(() => _sort = sort),
                           ),
                         ),
                       Observer(
@@ -262,10 +275,14 @@ class _Tools extends StatelessWidget {
   const _Tools({
     required this.searchController,
     required this.onSearchChanged,
+    required this.sort,
+    required this.onSortChanged,
   });
 
   final TextEditingController searchController;
   final VoidCallback onSearchChanged;
+  final PlayersSort sort;
+  final ValueChanged<PlayersSort> onSortChanged;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -275,6 +292,7 @@ class _Tools extends StatelessWidget {
             hintText: AppText.playerPageSearchHintText,
             onChanged: (_) => onSearchChanged(),
           ),
+          PlayersSortMenu(sort: sort, onChanged: onSortChanged),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: Dimensions.standardSpacing,

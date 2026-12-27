@@ -97,6 +97,9 @@ abstract class _SettingsViewModel with Store {
 
   @action
   Future<void> removeUser() async {
+    // This deletes the imported games together with their plays, there would be no way back
+    await _fileService.backupAppData();
+    await _loadBackups();
     await _userStore.removeUser();
     await _boardGamesStore.removeAllBggBoardGames();
   }

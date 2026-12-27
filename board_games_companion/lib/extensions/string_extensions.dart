@@ -51,3 +51,49 @@ extension StringExtensions on String? {
     return const ImageType.file();
   }
 }
+
+const Map<String, String> _lettersWithoutAccents = {
+  'à': 'a',
+  'á': 'a',
+  'â': 'a',
+  'ä': 'a',
+  'ã': 'a',
+  'å': 'a',
+  'ç': 'c',
+  'è': 'e',
+  'é': 'e',
+  'ê': 'e',
+  'ë': 'e',
+  'ì': 'i',
+  'í': 'i',
+  'î': 'i',
+  'ï': 'i',
+  'ñ': 'n',
+  'ò': 'o',
+  'ó': 'o',
+  'ô': 'o',
+  'ö': 'o',
+  'õ': 'o',
+  'ù': 'u',
+  'ú': 'u',
+  'û': 'u',
+  'ü': 'u',
+  'œ': 'oe',
+  'æ': 'ae',
+  '’': "'",
+};
+
+/// Whether [text] contains every word of the [query], in any order, with or without accents.
+bool matchesSearchQuery(String? text, String query) {
+  final searchedText = _toSearchable(text ?? '');
+  return _toSearchable(query)
+      .split(' ')
+      .where((word) => word.isNotEmpty)
+      .every((word) => searchedText.contains(word));
+}
+
+String _toSearchable(String text) => text
+    .toLowerCase()
+    .split('')
+    .map((letter) => _lettersWithoutAccents[letter] ?? letter)
+    .join();

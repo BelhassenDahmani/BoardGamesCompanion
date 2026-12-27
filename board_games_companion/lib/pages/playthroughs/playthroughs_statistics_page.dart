@@ -20,7 +20,10 @@ import '../../extensions/int_extensions.dart';
 import '../../injectable.dart';
 import '../../models/board_game_statistics.dart';
 import '../../models/hive/player.dart';
+import '../../models/navigation/player_statistics_page_arguments.dart';
+import '../../models/play_stats_filter.dart';
 import '../../models/player_statistics.dart';
+import '../../stores/game_playthroughs_details_store.dart';
 import '../../widgets/board_games/board_game_image.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
@@ -31,6 +34,7 @@ import '../../widgets/common/stats/vertical_statistics_item.dart';
 import '../../widgets/player/player_avatar.dart';
 import '../../widgets/playthrough/calendar_card.dart';
 import '../../widgets/playthrough/player_score_rank_avatar.dart';
+import '../player_statistics/player_plays_page.dart';
 import 'playthrough_statistics_view_model.dart';
 
 class PlaythroughStatistcsPage extends StatefulWidget {
@@ -351,7 +355,18 @@ class _PlayerStatsDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return InkWell(
+      onTap: () => Navigator.pushNamed(
+        context,
+        PlayerPlaysPage.pageRoute,
+        arguments: PlayerPlaysPageArguments(
+          player: player,
+          filter: PlayStatsFilter(
+            boardGameId: getIt<GamePlaythroughsDetailsStore>().boardGameId,
+          ),
+        ),
+      ),
+      child: SizedBox(
       height: Dimensions.smallPlayerAvatarSize.height,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -433,6 +448,7 @@ class _PlayerStatsDetails extends StatelessWidget {
             const Spacer(),
           ],
         ],
+      ),
       ),
     );
   }

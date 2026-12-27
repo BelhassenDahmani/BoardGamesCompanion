@@ -63,6 +63,7 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
                     PlayStatsFilterBar(
                       filter: _filter,
                       playedGames: widget.viewModel.playedGames,
+                      firstYear: widget.viewModel.firstYear,
                       onChanged: (filter) => _updateFilter(filter),
                       additionalFilters: [if (_usesMinimumPlays) _minimumPlaysMenu()],
                     ),

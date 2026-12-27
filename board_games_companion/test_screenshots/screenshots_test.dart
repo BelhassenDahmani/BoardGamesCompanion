@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/pages/about/about_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_export_page.dart';
@@ -19,6 +20,7 @@ import 'package:board_games_companion/pages/player_statistics/players_ranking_pa
 import 'package:board_games_companion/pages/player_statistics/players_shared_games_page.dart';
 import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
+import 'package:board_games_companion/pages/plays/plays_page.dart';
 import 'package:board_games_companion/services/bgg_import_service.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
 import 'package:board_games_companion/widgets/playthrough/expansions_selector.dart';
@@ -59,7 +61,7 @@ void main() {
     'players': (
       () => Scaffold(
             body: PageContainer(
-              child: PlayersPage(viewModel: PlayersViewModel(data.playersStore)),
+              child: PlayersPage(viewModel: PlayersViewModel(data.playersStore, data.playthroughsStore)),
             ),
           ),
       700
@@ -103,6 +105,10 @@ void main() {
             boardGamesStore: data.boardGamesStore,
           ),
       600
+    ),
+    'plays_tab': (
+      () => Scaffold(body: PageContainer(child: PlaysPage(viewModel: data.playsViewModel()))),
+      900
     ),
     'shared_games': (
       () => PlayersSharedGamesPage(viewModel: data.viewModel, player: alex, opponent: blake),
@@ -193,6 +199,10 @@ void main() {
       } else {
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
+        if (page.key == 'plays_tab') {
+          await tester.tap(find.text(AppText.playSearchFilters));
+          await tester.pump(const Duration(seconds: 1));
+        }
       }
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

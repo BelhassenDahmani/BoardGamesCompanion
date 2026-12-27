@@ -32,6 +32,7 @@ class Constants {
   static const maxNumberOfPlayers = 20;
   static const minNumberOfPlayers = 1;
 
+  static const isInStore = false;
   static const appReleaseNotesUrl = 'https://github.com/Progrunning/BoardGamesCompanion/releases';
   static const appWikiFeaturesUrl =
       'https://github.com/Progrunning/BoardGamesCompanion/wiki/Features';

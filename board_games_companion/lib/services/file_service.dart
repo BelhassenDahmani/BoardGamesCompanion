@@ -209,6 +209,9 @@ class FileService {
       return true;
     }
 
+    // Restoring overwrites everything, so keep what is there now
+    await backupAppData();
+
     final documentsDirectory = await path_provider.getApplicationDocumentsDirectory();
     await extractFileToDisk(result.files.single.path!, documentsDirectory.path, asyncWrite: true);
 

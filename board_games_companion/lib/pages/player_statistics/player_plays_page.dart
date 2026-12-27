@@ -8,11 +8,13 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/int_extensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -21,6 +23,8 @@ import 'player_statistics_view_model.dart';
 import 'players_ranking_page.dart';
 
 enum _ResultFilter { all, won, lost }
+
+enum _PlayerPlaysSort { newest, oldest, longest, game }
 
 /// Lists the plays of a player. Tapping on one opens its details.
 class PlayerPlaysPage extends StatefulWidget {
@@ -48,6 +52,14 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
 
   late PlayStatsFilter _filter = widget.initialFilter;
   _ResultFilter _resultFilter = _ResultFilter.all;
+  _PlayerPlaysSort _sort = _PlayerPlaysSort.newest;
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -86,7 +98,16 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
                           _ResultFilter.won => play.result?.isWin ?? false,
                           _ResultFilter.lost => !(play.result?.isWin ?? true),
                         })
+                    .where((play) => matchesSearchQuery(
+                          [
+                            play.boardGame?.name ?? '',
+                            ...play.opponents.map((opponent) => opponent.name ?? ''),
+                            ...widget.viewModel.expansionNames(play.playthrough.id),
+                          ].join(' '),
+                          _searchController.text,
+                        ))
                     .toList();
+                _sortPlays(plays);
                 final statistics = widget.viewModel
                     .statistics(widget.player, _filter, opponent: widget.opponent);
 
@@ -109,11 +130,23 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
   Widget _header(PlayerProfileStatistics? statistics, int numberOfPlays) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          BgcSearchField(
+            controller: _searchController,
+            hintText: AppText.playSearchHint,
+            onChanged: (_) => setState(() {}),
+          ),
           PlayStatsFilterBar(
             filter: _filter,
             playedGames: widget.viewModel.playedGames,
+            firstYear: widget.viewModel.firstYear,
             onChanged: (filter) => setState(() => _filter = filter),
             additionalFilters: [
+              StatsFilterMenu<_PlayerPlaysSort>(
+                value: _sort,
+                label: _sortLabel(_sort),
+                options: {for (final sort in _PlayerPlaysSort.values) sort: _sortLabel(sort)},
+                onSelected: (sort) => setState(() => _sort = sort),
+              ),
               StatsFilterMenu<_ResultFilter>(
                 value: _resultFilter,
                 label: _resultLabel(_resultFilter),
@@ -142,7 +175,7 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
     final game = _filter.boardGameId == null ? null : statistics.games.firstOrNull;
     return [
       formatPlays(numberOfPlays),
-      if (_resultFilter == _ResultFilter.all) ...[
+      if (_resultFilter == _ResultFilter.all && _searchController.text.trim().isEmpty) ...[
         if (statistics.competitiveRecord.hasPlays)
           formatWinRate(statistics.competitiveRecord)
         else if (statistics.coopRecord.hasPlays)
@@ -196,6 +229,32 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
               ),
     );
   }
+
+  /// The plays are already sorted, most recent first.
+  void _sortPlays(List<PlayerPlay> plays) {
+    Duration durationOf(PlayerPlay play) =>
+        play.playthrough.endDate?.difference(play.playthrough.startDate) ?? Duration.zero;
+    switch (_sort) {
+      case _PlayerPlaysSort.newest:
+        break;
+      case _PlayerPlaysSort.oldest:
+        plays.sort((play, otherPlay) =>
+            play.playthrough.startDate.compareTo(otherPlay.playthrough.startDate));
+      case _PlayerPlaysSort.longest:
+        plays.sort((play, otherPlay) => durationOf(otherPlay).compareTo(durationOf(play)));
+      case _PlayerPlaysSort.game:
+        plays.sort((play, otherPlay) => (play.boardGame?.name ?? '')
+            .toLowerCase()
+            .compareTo((otherPlay.boardGame?.name ?? '').toLowerCase()));
+    }
+  }
+
+  String _sortLabel(_PlayerPlaysSort sort) => switch (sort) {
+        _PlayerPlaysSort.newest => AppText.playsSortNewest,
+        _PlayerPlaysSort.oldest => AppText.playsSortOldest,
+        _PlayerPlaysSort.longest => AppText.playsSortLongest,
+        _PlayerPlaysSort.game => AppText.playsSortGame,
+      };
 
   String _resultLabel(_ResultFilter result) => switch (result) {
         _ResultFilter.all => AppText.playerPlaysAllResults,

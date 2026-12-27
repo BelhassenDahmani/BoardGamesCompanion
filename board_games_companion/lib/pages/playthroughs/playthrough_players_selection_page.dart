@@ -6,10 +6,14 @@ import '../../common/app_colors.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/playthroughs/playthrough_players_selection_result.dart';
+import '../../utilities/players_sorting.dart';
 import '../../widgets/common/bgc_checkbox.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/player/player_avatar.dart';
+import '../../widgets/player/players_sort_menu.dart';
 import 'playthrough_players_selection_view_model.dart';
 
 class PlahtyroughPlayersSelectionPage extends StatefulWidget {
@@ -28,6 +32,17 @@ class PlahtyroughPlayersSelectionPage extends StatefulWidget {
 
 class _PlahtyroughPlayersSelectionPageState extends State<PlahtyroughPlayersSelectionPage> {
   int get _numberOfPlayerColumns => 4;
+
+  final _searchController = TextEditingController();
+
+  // The usual players should be there without any scrolling
+  PlayersSort _sort = PlayersSort.mostPlayed;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -57,13 +72,34 @@ class _PlahtyroughPlayersSelectionPageState extends State<PlahtyroughPlayersSele
                 case FutureStatus.rejected:
                   return const SizedBox.shrink();
                 case FutureStatus.fulfilled:
-                  return _Players(
-                    players: widget.viewModel.players,
-                    selectedPlayersMap: widget.viewModel.selectedPlayersMap,
-                    numberOfPlayerColumns: _numberOfPlayerColumns,
-                    playerAvatarSize: playerAvatarSize,
-                    togglePlayerSelection: (player) =>
-                        widget.viewModel.togglePlayerSelection(player),
+                  final players = widget.viewModel.players
+                      .where((player) => matchesSearchQuery(
+                            '${player.name} ${player.bggName ?? ''}',
+                            _searchController.text,
+                          ))
+                      .toList();
+                  return Column(
+                    children: [
+                      BgcSearchField(
+                        controller: _searchController,
+                        hintText: AppText.playerPageSearchHintText,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      PlayersSortMenu(
+                        sort: _sort,
+                        onChanged: (sort) => setState(() => _sort = sort),
+                      ),
+                      Expanded(
+                        child: _Players(
+                          players: sortPlayers(players, _sort, widget.viewModel.playthroughs),
+                          selectedPlayersMap: widget.viewModel.selectedPlayersMap,
+                          numberOfPlayerColumns: _numberOfPlayerColumns,
+                          playerAvatarSize: playerAvatarSize,
+                          togglePlayerSelection: (player) =>
+                              widget.viewModel.togglePlayerSelection(player),
+                        ),
+                      ),
+                    ],
                   );
               }
             },

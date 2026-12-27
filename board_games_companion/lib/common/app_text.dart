@@ -644,4 +644,25 @@ class AppText {
   static const sharedGamesEmpty = 'No games match these filters.';
   static const sharedGamesTogetherRow = 'Games played together';
   static const sharedGamesApartRow = 'Games never played together';
+
+  static const playSearchHint = 'Game, player, expansion or note';
+  static const playSearchWithoutGameHint = 'Player, expansion or note';
+  static const playSearchFilters = 'Filters';
+  static const playSearchFiltersFormat = 'Filters (%i)';
+  static const playSearchResultsFormat = '%i of %s';
+  static const playSearchAddPlayer = 'With...';
+  static const playSearchWinner = 'Won by...';
+  static const playSearchWonByFormat = 'Won by %s';
+  static const playSearchWithExpansions = 'With expansions';
+  static const playSearchWithNotes = 'With notes';
+  static const playsSortNewest = 'Newest first';
+  static const playsSortOldest = 'Oldest first';
+  static const playsSortLongest = 'Longest';
+  static const playsSortHighestScore = 'Highest score';
+  static const playsSortGame = 'Game name';
+  static const playStatsFilterMonthAll = 'All months';
+  static const playersSortMostPlays = 'Most plays';
+  static const playsPageOverallStatsTimePeriodThisMonth = 'This month';
+  static const playsPageOverallStatsTimePeriodThisYear = 'This year';
+  static const playsPageOverallStatsTimePeriodAllTime = 'All time';
 }

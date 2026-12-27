@@ -15,9 +15,12 @@ import '../../models/hive/no_score_game_result.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/playthrough_migration_page_arguments.dart';
+import '../../models/play_search.dart';
 import '../../models/playthroughs/playthrough_details.dart';
 import '../../services/expansions_service.dart';
+import '../../stores/board_games_store.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
+import '../../utilities/players_sorting.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
@@ -26,9 +29,11 @@ import '../../widgets/common/panel_container.dart';
 import '../../widgets/common/text/item_property_title_widget.dart';
 import '../../widgets/common/text/item_property_value_widget.dart';
 import '../../widgets/player/player_avatar.dart';
+import '../../widgets/player_statistics/play_search_bar.dart';
 import '../../widgets/playthrough/calendar_card.dart';
 import '../../widgets/playthrough/player_score_rank_avatar.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
+import '../plays/board_game_playthrough.dart';
 import 'playthrough_migration.dart';
 import 'playthrough_migration_page.dart';
 import 'playthroughs_history_view_model.dart';
@@ -43,6 +48,7 @@ class PlaythroughsHistoryPage extends StatefulWidget {
 
 class PlaythroughsHistoryPageState extends State<PlaythroughsHistoryPage> {
   late PlaythroughsHistoryViewModel viewModel;
+  PlaySearch _search = const PlaySearch();
 
   @override
   void initState() {
@@ -75,28 +81,70 @@ class PlaythroughsHistoryPageState extends State<PlaythroughsHistoryPage> {
                 );
               }
 
-              return ListView.separated(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.standardSpacing),
-                itemBuilder: (_, index) => _Playthrough(
-                  playthroughDetails: viewModel.playthroughs[index],
-                  playthroughNumber: viewModel.playthroughs.length - index,
-                  gameClassification: viewModel.gameClassification,
-                  isLast: index == viewModel.playthroughs.length - 1,
-                ),
-                separatorBuilder: (_, index) =>
-                    const SizedBox(height: Dimensions.doubleStandardSpacing),
-                itemCount: viewModel.playthroughs.length,
-              );
+              return _history(viewModel.playthroughs);
 
             default:
               return const SizedBox.shrink();
           }
         },
       );
+
+  Widget _history(List<PlaythroughDetails> playthroughs) {
+    final boardGame =
+        getIt<BoardGamesStore>().allBoardGamesMap[playthroughs.first.boardGameId];
+    final plays = [
+      if (boardGame != null)
+        for (final playthrough in playthroughs)
+          BoardGamePlaythrough(playthrough: playthrough, boardGameDetails: boardGame),
+    ];
+    final results = _search
+        .apply(
+          plays,
+          expansionNamesOf: (playthroughId) =>
+              getIt<ExpansionsService>().expansionNames(playthroughId),
+          now: DateTime.now(),
+        )
+        .map((play) => play.playthrough)
+        .toList();
+    final playersById = {
+      for (final playthrough in playthroughs)
+        for (final playerScore in playthrough.playerScores)
+          if (playerScore.player != null) playerScore.player!.id: playerScore.player!,
+    };
+
+    return ListView.separated(
+      padding: const EdgeInsets.only(bottom: Dimensions.standardSpacing),
+      itemBuilder: (_, index) => index == 0
+          ? PlaySearchBar(
+              search: _search,
+              onChanged: (search) => setState(() => _search = search),
+              numberOfResults: results.length,
+              numberOfPlays: playthroughs.length,
+              players: sortPlayers(
+                playersById.values.toList(),
+                PlayersSort.mostPlayed,
+                playthroughs.map((playthrough) => playthrough.playthrough),
+              ),
+              firstYear: playthroughs.last.startDate.year,
+              hasGameFilter: false,
+            )
+          : _Playthrough(
+              key: ValueKey(results[index - 1].id),
+              playthroughDetails: results[index - 1],
+              playthroughNumber: playthroughs.length - playthroughs.indexOf(results[index - 1]),
+              gameClassification: viewModel.gameClassification,
+              isLast: index == results.length,
+            ),
+      separatorBuilder: (_, index) =>
+          SizedBox(height: index == 0 ? 0 : Dimensions.doubleStandardSpacing),
+      itemCount: results.length + 1,
+    );
+  }
 }
 
 class _Playthrough extends StatefulWidget {
   const _Playthrough({
+    super.key,
     required this.playthroughDetails,
     required this.isLast,
     required this.gameClassification,

@@ -62,31 +62,21 @@ extension DateTimeExtensions on DateTime? {
     return historicalPlaythroughDateFormat.format(this!);
   }
 
+  /// Counts calendar days, so last night is already yesterday.
   int get daysAgo {
-    final nowUtc = DateTime.now().toUtc();
-    return nowUtc.difference(this!).inDays;
+    final now = DateTime.now();
+    final date = this!.toLocal();
+    // In UTC every day has 24 hours
+    return DateTime.utc(now.year, now.month, now.day)
+        .difference(DateTime.utc(date.year, date.month, date.day))
+        .inDays;
   }
 
-  bool get isToday {
-    final nowUtc = DateTime.now().toUtc();
-    final daysAgo = nowUtc.difference(this!).inDays;
+  bool get isToday => daysAgo == 0;
 
-    return daysAgo == 0;
-  }
+  bool get isYesterday => daysAgo == 1;
 
-  bool get isYesterday {
-    final nowUtc = DateTime.now().toUtc();
-    final daysAgo = nowUtc.difference(this!).inDays;
-
-    return daysAgo == 1;
-  }
-
-  bool get isDayBeforeYesterday {
-    final nowUtc = DateTime.now().toUtc();
-    final daysAgo = nowUtc.difference(this!).inDays;
-
-    return daysAgo == 2;
-  }
+  bool get isDayBeforeYesterday => daysAgo == 2;
 
   int safeCompareTo(DateTime? dateTimeToCompare) {
     if (this == null && dateTimeToCompare == null) {

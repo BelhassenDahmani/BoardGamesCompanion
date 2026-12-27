@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
@@ -143,20 +141,6 @@ class HomePageDrawer extends StatelessWidget {
                   const Divider(),
                   const SizedBox(height: Dimensions.standardSpacing),
                   _MenuItem(
-                    icon: Icons.star,
-                    title: AppText.rateAndReview,
-                    onTap: () async => InAppReview.instance.openStoreListing(
-                      appStoreId: Constants.appleAppId,
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.standardSpacing),
-                  _MenuItem(
-                    icon: Icons.share,
-                    title: AppText.drawerShareApp,
-                    onTap: () async => _shareStoreLink(),
-                  ),
-                  const SizedBox(height: Dimensions.standardSpacing),
-                  _MenuItem(
                     icon: Icons.settings,
                     title: AppText.settingsPageTitle,
                     onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
@@ -169,13 +153,6 @@ class HomePageDrawer extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Future<void> _shareStoreLink() async {
-    final websiteUrl = Uri.https('progrunning.net', 'board-games-companion');
-    await SharePlus.instance.share(
-      ShareParams(uri: websiteUrl),
     );
   }
 }
@@ -209,18 +186,9 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => LauncherHelper.launchUri(context, Constants.appReleaseNotesUrl),
-      child: const Padding(
-        padding: EdgeInsets.all(Dimensions.standardSpacing),
-        child: Column(
-          children: [
-            _VersionNumber(),
-            SizedBox(height: Dimensions.halfStandardSpacing),
-            Text(AppText.drawerReleaseNotes),
-          ],
-        ),
-      ),
+    return const Padding(
+      padding: EdgeInsets.all(Dimensions.standardSpacing),
+      child: _VersionNumber(),
     );
   }
 }

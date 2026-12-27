@@ -30,9 +30,11 @@ import '../../extensions/int_extensions.dart';
 import '../../extensions/string_extensions.dart';
 import '../../injectable.dart';
 import '../../models/hive/board_game_details.dart';
+import '../../models/hive/player.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
+import '../../models/play_search.dart';
 import '../../services/expansions_service.dart';
 import '../../widgets/animations/image_fade_in_animation.dart';
 import '../../widgets/board_games/board_game_name.dart';
@@ -47,6 +49,7 @@ import '../../widgets/common/segmented_buttons/bgc_segmented_button.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_buttons_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/stats/vertical_statistics_item.dart';
+import '../../widgets/player_statistics/play_search_bar.dart';
 import '../board_game_details/board_game_details_page.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
 import '../home/home_page.dart';
@@ -75,6 +78,8 @@ class _PlaysPageState extends State<PlaysPage> with SingleTickerProviderStateMix
 
   late TabController _tabController;
   late FixedExtentScrollController _scrollController;
+
+  PlaySearch _search = const PlaySearch();
 
   @override
   void initState() {
@@ -141,7 +146,12 @@ class _PlaysPageState extends State<PlaysPage> with SingleTickerProviderStateMix
                       return widget.viewModel.visualState.when(
                         history: () => Observer(
                           builder: (_) => _HistoryTab(
-                            historicalPlaythroughs: widget.viewModel.historicalPlaythroughs,
+                            plays: widget.viewModel.plays,
+                            playedGames: widget.viewModel.playedGames,
+                            players: widget.viewModel.playersWithPlays,
+                            firstYear: widget.viewModel.firstYear,
+                            search: _search,
+                            onSearchChanged: (search) => setState(() => _search = search),
                           ),
                         ),
                         statistics: () => _StatisticsTab(
@@ -490,44 +500,19 @@ class _TimePeriodSection extends StatelessWidget {
               underline: const SizedBox.shrink(),
               isExpanded: true,
               items: [
-                DropdownMenuItem<PlayStatsPresetTimePeriod>(
-                  value: PlayStatsPresetTimePeriod.ThisWeek,
-                  child: Text(
-                    AppText.playsPageOverallStatsTimePeriodThisWeek,
-                    style: AppTheme.theme.textTheme.bodyLarge!,
+                for (final presetTimePeriod in PlayStatsPresetTimePeriod.values)
+                  DropdownMenuItem<PlayStatsPresetTimePeriod>(
+                    value: presetTimePeriod,
+                    child: Text(
+                      _presetTimePeriodLabel(presetTimePeriod),
+                      style: AppTheme.theme.textTheme.bodyLarge!,
+                    ),
                   ),
-                ),
-                DropdownMenuItem<PlayStatsPresetTimePeriod>(
-                  value: PlayStatsPresetTimePeriod.LastWeek,
-                  child: Text(
-                    AppText.playsPageOverallStatsTimePeriodLastWeek,
-                    style: AppTheme.theme.textTheme.bodyLarge!,
-                  ),
-                ),
-                DropdownMenuItem<PlayStatsPresetTimePeriod>(
-                  value: PlayStatsPresetTimePeriod.LastMonth,
-                  child: Text(
-                    AppText.playsPageOverallStatsTimePeriodLastMonth,
-                    style: AppTheme.theme.textTheme.bodyLarge!,
-                  ),
-                ),
-                DropdownMenuItem<PlayStatsPresetTimePeriod>(
-                  value: PlayStatsPresetTimePeriod.LastYear,
-                  child: Text(
-                    AppText.playsPageOverallStatsTimePeriodLastYear,
-                    style: AppTheme.theme.textTheme.bodyLarge!,
-                  ),
-                ),
-                // TODO Upon picking this one date range picker should show up
-                DropdownMenuItem<PlayStatsPresetTimePeriod>(
-                  value: PlayStatsPresetTimePeriod.Custom,
-                  child: Text(
-                    AppText.playsPageOverallStatsTimePeriodCustom,
-                    style: AppTheme.theme.textTheme.bodyLarge!,
-                  ),
-                ),
               ],
-              onChanged: (PlayStatsPresetTimePeriod? value) => onPresetTimePeriodChanged(value),
+              onChanged: (PlayStatsPresetTimePeriod? value) =>
+                  value == PlayStatsPresetTimePeriod.Custom
+                      ? _pickCustomTimePeriodRange(context)
+                      : onPresetTimePeriodChanged(value),
             ),
           ),
           const SizedBox(width: Dimensions.doubleStandardSpacing),
@@ -558,6 +543,18 @@ class _TimePeriodSection extends StatelessWidget {
       ),
     );
   }
+
+  String _presetTimePeriodLabel(PlayStatsPresetTimePeriod presetTimePeriod) =>
+      switch (presetTimePeriod) {
+        PlayStatsPresetTimePeriod.ThisWeek => AppText.playsPageOverallStatsTimePeriodThisWeek,
+        PlayStatsPresetTimePeriod.LastWeek => AppText.playsPageOverallStatsTimePeriodLastWeek,
+        PlayStatsPresetTimePeriod.ThisMonth => AppText.playsPageOverallStatsTimePeriodThisMonth,
+        PlayStatsPresetTimePeriod.LastMonth => AppText.playsPageOverallStatsTimePeriodLastMonth,
+        PlayStatsPresetTimePeriod.ThisYear => AppText.playsPageOverallStatsTimePeriodThisYear,
+        PlayStatsPresetTimePeriod.LastYear => AppText.playsPageOverallStatsTimePeriodLastYear,
+        PlayStatsPresetTimePeriod.AllTime => AppText.playsPageOverallStatsTimePeriodAllTime,
+        PlayStatsPresetTimePeriod.Custom => AppText.playsPageOverallStatsTimePeriodCustom,
+      };
 
   Future<void> _pickCustomTimePeriodRange(BuildContext context) async {
     final DateTime now = clock.now();
@@ -640,7 +637,7 @@ class _MostPlayedGamesSection extends StatelessWidget {
       height: Dimensions.mostPlayedGamesImageHeight + Dimensions.standardSpacing * 2,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemBuilder: (_, int index) {
+        itemBuilder: (context, int index) {
           final mostPlayedGame = mostPlayedGames[index].boardGameDetails;
           return Padding(
             padding: EdgeInsets.only(
@@ -658,6 +655,14 @@ class _MostPlayedGamesSection extends StatelessWidget {
                     name: mostPlayedGame.name,
                     imageUrl: mostPlayedGame.imageUrl ?? '',
                     rank: index + 1,
+                    onTap: () async => Navigator.pushNamed(
+                      context,
+                      PlaythroughsPage.pageRoute,
+                      arguments: PlaythroughsPageArguments(
+                        boardGameDetails: mostPlayedGame,
+                        boardGameImageHeroId: mostPlayedGame.id,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: Dimensions.halfStandardSpacing),
@@ -1872,20 +1877,69 @@ class _AppBar extends StatelessWidget {
 
 class _HistoryTab extends StatelessWidget {
   const _HistoryTab({
-    required this.historicalPlaythroughs,
+    required this.plays,
+    required this.playedGames,
+    required this.players,
+    required this.firstYear,
+    required this.search,
+    required this.onSearchChanged,
   });
 
-  final List<HistoricalPlaythrough> historicalPlaythroughs;
+  final List<BoardGamePlaythrough> plays;
+  final List<BoardGameDetails> playedGames;
+  final List<Player> players;
+  final int? firstYear;
+  final PlaySearch search;
+  final ValueChanged<PlaySearch> onSearchChanged;
 
   @override
   Widget build(BuildContext context) {
-    if (historicalPlaythroughs.isEmpty) {
+    if (plays.isEmpty) {
       return const _NoPlaythroughsSliver();
-    } else {
-      return _HistoricalPlaythroughSliverList(
-        historicalPlaythroughs: historicalPlaythroughs,
-      );
     }
+
+    return Observer(
+      builder: (_) {
+        final results = search.apply(
+          plays,
+          expansionNamesOf: (playthroughId) =>
+              getIt<ExpansionsService>().expansionNames(playthroughId),
+          now: clock.now(),
+        );
+        return MultiSliver(
+          children: [
+            SliverToBoxAdapter(
+              child: PlaySearchBar(
+                search: search,
+                onChanged: onSearchChanged,
+                numberOfResults: results.length,
+                numberOfPlays: plays.length,
+                playedGames: playedGames,
+                players: players,
+                firstYear: firstYear,
+              ),
+            ),
+            _HistoricalPlaythroughSliverList(historicalPlaythroughs: _withDateHeaders(results)),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Shows the date above the first play of each day.
+  List<HistoricalPlaythrough> _withDateHeaders(List<BoardGamePlaythrough> results) {
+    final historicalPlaythroughs = <HistoricalPlaythrough>[];
+    DateTime? previousDay;
+    for (final play in results) {
+      final date = play.playthrough.startDate.toLocal();
+      final day = DateTime(date.year, date.month, date.day);
+      historicalPlaythroughs.add(day == previousDay
+          ? HistoricalPlaythrough.withoutDateHeader(boardGamePlaythroughs: play)
+          : HistoricalPlaythrough.withDateHeader(playedOn: day, boardGamePlaythroughs: play));
+      previousDay = day;
+    }
+
+    return historicalPlaythroughs;
   }
 }
 

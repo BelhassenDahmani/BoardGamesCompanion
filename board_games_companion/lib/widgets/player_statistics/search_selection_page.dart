@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../common/bgc_search_field.dart';
 import '../common/page_container.dart';
 import 'player_statistics_row.dart';

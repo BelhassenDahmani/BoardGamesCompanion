@@ -6,6 +6,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/int_extensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
@@ -43,6 +44,7 @@ class PlayerGamesPage extends StatefulWidget {
 class _PlayerGamesPageState extends State<PlayerGamesPage> {
   final _searchController = TextEditingController();
   _GamesSort _sort = _GamesSort.plays;
+  PlayStatsFilter _filter = const PlayStatsFilter();
 
   @override
   void dispose() {
@@ -77,6 +79,15 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
                     onSelected: (sort) => setState(() => _sort = sort),
                   ),
                 ),
+                Observer(
+                  builder: (_) => PlayStatsFilterBar(
+                    filter: _filter,
+                    playedGames: const [],
+                    firstYear: widget.viewModel.firstYear,
+                    hasGameFilter: false,
+                    onChanged: (filter) => setState(() => _filter = filter),
+                  ),
+                ),
                 Expanded(
                   child: Observer(
                     builder: (context) {
@@ -97,7 +108,7 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
 
   List<PlayerGameStatistics> _games() {
     final games = (widget.viewModel
-                .statistics(widget.player, const PlayStatsFilter(), opponent: widget.opponent)
+                .statistics(widget.player, _filter, opponent: widget.opponent)
                 ?.games ??
             <PlayerGameStatistics>[])
         .where((game) => matchesSearchQuery(game.boardGame.name, _searchController.text))
@@ -153,7 +164,7 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
             player: widget.player,
             opponent: widget.opponent,
             isElsewhere: widget.viewModel.isElsewhere,
-            filter: PlayStatsFilter(boardGameId: game.boardGame.id),
+            filter: _filter.withBoardGameId(game.boardGame.id),
           ),
         ),
       );
