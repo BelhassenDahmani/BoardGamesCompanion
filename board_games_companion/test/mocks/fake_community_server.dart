@@ -91,7 +91,7 @@ class FakeCommunityServer {
       'community_games' => [
           _game(alexId, '1', 'Brass', minutes: 120),
           _game(blakeId, '1', 'Brass', minutes: 120),
-          _game(blakeId, '2', 'Azul', minutes: 45),
+          _game(blakeId, '2', 'Azul', minutes: 45, imageUrl: 'assets/icons/eagle.png'),
           _game(caseyId, '3', 'Duel', minutes: 30, maxPlayers: 2),
           _game(caseyId, '4', 'Brass: More', isExpansion: true),
         ],
@@ -123,6 +123,7 @@ class FakeCommunityServer {
     int? minutes,
     int maxPlayers = 4,
     bool isExpansion = false,
+    String? imageUrl,
   }) =>
       {
         'user_id': userId,
@@ -132,6 +133,7 @@ class FakeCommunityServer {
         'max_players': maxPlayers,
         'minutes': minutes,
         'is_expansion': isExpansion,
+        'image_url': imageUrl,
       };
 
   List<Json> get _tables => [

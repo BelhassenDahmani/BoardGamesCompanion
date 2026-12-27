@@ -10,11 +10,11 @@ import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
+import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
-import '../../widgets/player_statistics/statistics_card.dart';
 import 'player_plays_page.dart';
 import 'player_statistics_view_model.dart';
 
@@ -81,68 +81,82 @@ class _PlayersSharedGamesPageState extends State<PlayersSharedGamesPage> {
                 final together = games.where((game) => game.playsTogether > 0).toList();
                 final apart = games.where((game) => game.playsTogether == 0).toList();
 
-                return ListView(
-                  children: [
-                    BgcSearchField(
-                      controller: _searchController,
-                      hintText: AppText.playerGamesSearchHint,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                      child: Wrap(
-                        spacing: Dimensions.standardSpacing,
-                        runSpacing: Dimensions.standardSpacing,
+                return CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _tab(AppText.sharedGamesTogether, together.length, isTogether: true),
-                          _tab(AppText.sharedGamesApart, apart.length, isTogether: false),
-                          StatsFilterMenu<_SharedGamesSort>(
-                            value: _sort,
-                            label: _sortLabel(_sort),
-                            options: {
-                              for (final sort in _SharedGamesSort.values)
-                                // There are no wins against each other without playing together
-                                if (_isTogether || !_isByWins(sort)) sort: _sortLabel(sort),
-                            },
-                            onSelected: (sort) => setState(() => _sort = sort),
+                          BgcSearchField(
+                            controller: _searchController,
+                            hintText: AppText.playerGamesSearchHint,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Dimensions.standardSpacing,
+                            ),
+                            child: Wrap(
+                              spacing: Dimensions.standardSpacing,
+                              runSpacing: Dimensions.standardSpacing,
+                              children: [
+                                _tab(
+                                  AppText.sharedGamesTogether,
+                                  together.length,
+                                  isTogether: true,
+                                ),
+                                _tab(AppText.sharedGamesApart, apart.length, isTogether: false),
+                                StatsFilterMenu<_SharedGamesSort>(
+                                  value: _sort,
+                                  label: _sortLabel(_sort),
+                                  options: {
+                                    for (final sort in _SharedGamesSort.values)
+                                      // Nobody wins against the other without playing together
+                                      if (_isTogether || !_isByWins(sort)) sort: _sortLabel(sort),
+                                  },
+                                  onSelected: (sort) => setState(() => _sort = sort),
+                                ),
+                                const GamesLayoutMenu(),
+                              ],
+                            ),
+                          ),
+                          PlayStatsFilterBar(
+                            filter: _filter,
+                            playedGames: widget.viewModel.playedGames,
+                            firstYear: widget.viewModel.firstYear,
+                            onChanged: (filter) => setState(() => _filter = filter),
                           ),
                         ],
                       ),
                     ),
-                    PlayStatsFilterBar(
-                      filter: _filter,
-                      playedGames: widget.viewModel.playedGames,
-                      firstYear: widget.viewModel.firstYear,
-                      onChanged: (filter) => setState(() => _filter = filter),
-                    ),
                     if (_isTogether)
-                      _card(context, AppText.sharedGamesTogether, together)
+                      ..._section(context, AppText.sharedGamesTogether, together)
                     else ...[
-                      _card(
+                      ..._section(
                         context,
                         AppText.sharedGamesBothApart,
                         apart.where((g) => g.playerPlays > 0 && g.opponentPlays > 0).toList(),
                       ),
-                      _card(
+                      ..._section(
                         context,
                         sprintf(AppText.sharedGamesOnlyFormat, [_playerName]),
                         apart.where((g) => g.playerPlays > 0 && g.opponentPlays == 0).toList(),
                       ),
-                      _card(
+                      ..._section(
                         context,
                         sprintf(AppText.sharedGamesOnlyFormat, [_opponentName]),
                         apart.where((g) => g.playerPlays == 0 && g.opponentPlays > 0).toList(),
                       ),
-                      _card(
+                      ..._section(
                         context,
                         AppText.sharedGamesNeither,
                         apart.where((g) => g.playerPlays == 0 && g.opponentPlays == 0).toList(),
                       ),
                     ],
                     if ((_isTogether ? together : apart).isEmpty)
-                      const Padding(
+                      const SliverPadding(
                         padding: EdgeInsets.all(Dimensions.standardSpacing),
-                        child: Text(AppText.sharedGamesEmpty),
+                        sliver: SliverToBoxAdapter(child: Text(AppText.sharedGamesEmpty)),
                       ),
                   ],
                 );
@@ -208,23 +222,20 @@ class _PlayersSharedGamesPageState extends State<PlayersSharedGamesPage> {
         ),
       );
 
-  Widget _card(BuildContext context, String title, List<SharedGame> games) => games.isEmpty
-      ? const SizedBox.shrink()
-      : StatisticsCard(
-          title: title,
-          count: games.length,
-          children: [
-            for (final game in games)
-              PlayerStatisticsRow(
-                title: game.boardGame.name,
-                subtitle: _describe(game),
-                value: game.record == null ? '' : formatHeadToHead(game.record!),
-                onTap: game.playerPlays + game.opponentPlays == 0
-                    ? null
-                    : () => _showPlays(context, game),
-              ),
-          ],
-        );
+  List<Widget> _section(BuildContext context, String title, List<SharedGame> games) =>
+      gamesSection(title, [
+        for (final game in games)
+          GameEntry(
+            id: game.boardGame.id,
+            name: game.boardGame.name,
+            imageUrl: game.boardGame.thumbnailUrl,
+            details: _describe(game),
+            value: game.record == null ? '' : formatHeadToHead(game.record!),
+            onTap: game.playerPlays + game.opponentPlays == 0
+                ? null
+                : () => _showPlays(context, game),
+          ),
+      ]);
 
   String? _describe(SharedGame game) {
     if (game.playsTogether > 0) {

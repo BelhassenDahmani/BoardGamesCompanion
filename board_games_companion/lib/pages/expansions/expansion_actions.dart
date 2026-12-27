@@ -100,6 +100,7 @@ Future<BoardGameDetails?> pickBoardGame(
           searchHint: AppText.playerGamesSearchHint,
           items: boardGames,
           nameOf: (boardGame) => boardGame.name,
+          gameOf: (boardGame) => (id: boardGame.id, imageUrl: boardGame.thumbnailUrl),
         ),
       ),
     );

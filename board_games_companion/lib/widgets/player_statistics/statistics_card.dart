@@ -33,32 +33,46 @@ class StatisticsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Flexible(child: Text(title, style: AppTheme.titleTextStyle)),
-                if (count != null) ...[
-                  const SizedBox(width: Dimensions.standardSpacing),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentColor,
-                      borderRadius: BorderRadius.circular(Dimensions.trippleStandardSpacing),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: const TextStyle(
-                        color: AppColors.onAccentColor,
-                        fontSize: Dimensions.smallFontSize,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            StatisticsTitle(title: title, count: count),
             const SizedBox(height: Dimensions.standardSpacing),
             ...children,
           ],
         ),
+      );
+}
+
+class StatisticsTitle extends StatelessWidget {
+  const StatisticsTitle({
+    required this.title,
+    this.count,
+    super.key,
+  });
+
+  final String title;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Flexible(child: Text(title, style: AppTheme.titleTextStyle)),
+          if (count != null) ...[
+            const SizedBox(width: Dimensions.standardSpacing),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+              decoration: BoxDecoration(
+                color: AppColors.accentColor,
+                borderRadius: BorderRadius.circular(Dimensions.trippleStandardSpacing),
+              ),
+              child: Text(
+                '$count',
+                style: const TextStyle(
+                  color: AppColors.onAccentColor,
+                  fontSize: Dimensions.smallFontSize,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
       );
 }

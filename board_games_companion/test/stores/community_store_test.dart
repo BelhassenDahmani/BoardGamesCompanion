@@ -39,6 +39,24 @@ void main() {
     );
   });
 
+  test('GIVEN photos WHEN grouping games THEN the shared ones come before those of the user', () {
+    const members = [CommunityUser(id: 'a', username: 'alex')];
+    Json row(String id, String? imageUrl) => {
+          'user_id': 'a',
+          'game_id': id,
+          'name': 'Game $id',
+          'is_expansion': false,
+          // The key is missing until the server is updated
+          if (imageUrl != null) 'image_url': imageUrl,
+        };
+    final games = groupCommunityGames(
+      [row('1', 'shared'), row('2', null), row('3', null)],
+      members,
+      ownImages: {'1': 'own', '2': 'own', '3': ''},
+    );
+    expect(games.map((game) => game.imageUrl), ['shared', 'own', null]);
+  });
+
   test('GIVEN a session WHEN the app starts again THEN the user is still signed in', () async {
     await server.store.signIn('alex@example.com', 'password');
     final client = CommunityClient(server.fileService);

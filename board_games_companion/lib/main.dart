@@ -18,6 +18,7 @@ import 'common/enums/playthrough_status.dart';
 import 'common/enums/sort_by_option.dart';
 import 'injectable.dart';
 import 'models/collection_filters.dart';
+import 'models/games_layout.dart';
 import 'models/hive/board_game_artist.dart';
 import 'models/hive/board_game_category.dart';
 import 'models/hive/board_game_designer.dart';
@@ -87,6 +88,8 @@ Future<void> main() async {
 
     final preferencesService = getIt<PreferencesService>();
     await preferencesService.initialize();
+    gamesLayout.value = preferencesService.getGamesLayout();
+    gamesLayout.addListener(() => preferencesService.setGamesLayout(gamesLayout.value));
     await getIt<BggTokenService>().load();
     await getIt<CommunityStore>().load();
     await getIt<PlayerExtrasStore>().load();

@@ -11,6 +11,7 @@ import '../../models/navigation/create_board_game_page_arguments.dart';
 import '../../models/results/board_game_creation_result.dart';
 import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
+import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -70,51 +71,64 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
                 }
                 final toMove = linked.where((expansion) => _canMove(expansion)).toList();
 
-                return ListView(
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.all(Dimensions.standardSpacing),
-                      child: Text(AppText.expansionsPageExplanation),
-                    ),
-                    StatisticsCard(
-                      title: AppText.expansionsPageTitle,
-                      count: expansions.length,
-                      children: [
-                        if (expansions.isEmpty) const Text(AppText.expansionsEmpty),
-                        PlayerStatisticsRow(
-                          title: AppText.expansionsAddNew,
-                          onTap: () async => _addNew(context),
-                        ),
-                        if (toMove.isNotEmpty)
-                          PlayerStatisticsRow(
-                            title: sprintf(
-                              AppText.expansionsMoveAllFormat,
-                              [formatPlays(_numberOfPlays(toMove))],
+                return CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.all(Dimensions.standardSpacing),
+                            child: Text(AppText.expansionsPageExplanation),
+                          ),
+                          StatisticsCard(
+                            title: AppText.expansionsPageTitle,
+                            count: expansions.length,
+                            children: [
+                              if (expansions.isEmpty) const Text(AppText.expansionsEmpty),
+                              PlayerStatisticsRow(
+                                title: AppText.expansionsAddNew,
+                                onTap: () async => _addNew(context),
+                              ),
+                              if (toMove.isNotEmpty)
+                                PlayerStatisticsRow(
+                                  title: sprintf(
+                                    AppText.expansionsMoveAllFormat,
+                                    [formatPlays(_numberOfPlays(toMove))],
+                                  ),
+                                  onTap: _isMoving ? null : () async => _moveAll(context, toMove),
+                                ),
+                              if (_service.canUndoMerge)
+                                PlayerStatisticsRow(
+                                  title: AppText.expansionsUndoMove,
+                                  onTap: _isMoving ? null : () async => _undo(context),
+                                ),
+                              PlayerStatisticsRow(
+                                title: AppText.expansionsLinkAnotherGame,
+                                hasSeparator: false,
+                                onTap: () async => _linkAnotherGame(context),
+                              ),
+                            ],
+                          ),
+                          if (expansions.isNotEmpty)
+                            BgcSearchField(
+                              controller: _searchController,
+                              hintText: AppText.expansionsSearchHint,
+                              onChanged: (_) => setState(() {}),
                             ),
-                            onTap: _isMoving ? null : () async => _moveAll(context, toMove),
-                          ),
-                        if (_service.canUndoMerge)
-                          PlayerStatisticsRow(
-                            title: AppText.expansionsUndoMove,
-                            onTap: _isMoving ? null : () async => _undo(context),
-                          ),
-                        PlayerStatisticsRow(
-                          title: AppText.expansionsLinkAnotherGame,
-                          hasSeparator: false,
-                          onTap: () async => _linkAnotherGame(context),
-                        ),
-                      ],
-                    ),
-                    if (expansions.isNotEmpty)
-                      BgcSearchField(
-                        controller: _searchController,
-                        hintText: AppText.expansionsSearchHint,
-                        onChanged: (_) => setState(() {}),
+                          if (expansions.isNotEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: Dimensions.standardSpacing,
+                              ),
+                              child: GamesLayoutMenu(),
+                            ),
+                        ],
                       ),
-                    if (missing.isNotEmpty)
-                      _card(context, AppText.expansionsMissingBaseGame, missing),
-                    if (linked.isNotEmpty) _card(context, AppText.expansionsLinked, linked),
-                    if (separate.isNotEmpty) _card(context, AppText.expansionsSeparate, separate),
+                    ),
+                    ..._section(context, AppText.expansionsMissingBaseGame, missing),
+                    ..._section(context, AppText.expansionsLinked, linked),
+                    ..._section(context, AppText.expansionsSeparate, separate),
                   ],
                 );
               },
@@ -123,23 +137,21 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
         ),
       );
 
-  Widget _card(BuildContext context, String title, List<BoardGameDetails> expansions) =>
-      StatisticsCard(
-        title: title,
-        count: expansions.length,
-        children: [
-          for (final expansion in expansions)
-            if (matchesSearchQuery(
-              '${expansion.name} ${_describe(expansion) ?? ''}',
-              _searchController.text,
-            ))
-              PlayerStatisticsRow(
-              title: expansion.name,
-              subtitle: _describe(expansion),
-              onTap: () async => showExpansionOptions(context, _service, expansion),
+  List<Widget> _section(BuildContext context, String title, List<BoardGameDetails> expansions) =>
+      gamesSection(title, [
+        for (final expansion in expansions)
+          if (matchesSearchQuery(
+            '${expansion.name} ${_describe(expansion) ?? ''}',
+            _searchController.text,
+          ))
+            GameEntry(
+              id: expansion.id,
+              name: expansion.name,
+              imageUrl: expansion.thumbnailUrl,
+              details: _describe(expansion),
+              onTap: () => showExpansionOptions(context, _service, expansion),
             ),
-        ],
-      );
+      ]);
 
   String? _describe(BoardGameDetails expansion) {
     final baseGame = _service.baseGameOf(expansion.id);

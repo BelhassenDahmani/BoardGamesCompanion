@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+
+import '../../common/app_colors.dart';
+import '../../common/app_styles.dart';
+import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
+import '../../models/games_layout.dart';
+import '../player_statistics/play_stats_filter_bar.dart';
+import '../player_statistics/player_statistics_row.dart';
+import '../player_statistics/statistics_card.dart';
+import 'board_game_tile.dart';
+
+@immutable
+class GameEntry {
+  const GameEntry({
+    required this.id,
+    required this.name,
+    required this.imageUrl,
+    this.details,
+    this.value = '',
+    this.onTap,
+  });
+
+  final String id;
+  final String name;
+  final String? imageUrl;
+  final String? details;
+  final String value;
+  final VoidCallback? onTap;
+}
+
+/// Lets the user choose between photos and plain rows.
+class GamesLayoutMenu extends StatelessWidget {
+  const GamesLayoutMenu({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<GamesLayout>(
+        valueListenable: gamesLayout,
+        builder: (_, layout, __) => StatsFilterMenu<GamesLayout>(
+          value: layout,
+          label: _label(layout),
+          options: {for (final option in GamesLayout.values) option: _label(option)},
+          onSelected: (option) => gamesLayout.value = option,
+        ),
+      );
+
+  String _label(GamesLayout layout) => switch (layout) {
+        GamesLayout.photos => AppText.gamesLayoutPhotos,
+        GamesLayout.smallPhotos => AppText.gamesLayoutSmallPhotos,
+        GamesLayout.list => AppText.gamesLayoutList,
+      };
+}
+
+/// Shows games the way the user has chosen with the [GamesLayoutMenu].
+class GamesSliver extends StatelessWidget {
+  const GamesSliver({required this.games, super.key});
+
+  final List<GameEntry> games;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<GamesLayout>(
+        valueListenable: gamesLayout,
+        builder: (_, layout, __) => SliverPadding(
+          padding: const EdgeInsets.all(Dimensions.standardSpacing),
+          sliver: layout == GamesLayout.photos
+              ? _GamesGrid(games: games)
+              : SliverList.builder(
+                  itemCount: games.length,
+                  itemBuilder: (_, index) => PlayerStatisticsRow(
+                    leading: layout == GamesLayout.smallPhotos
+                        ? GamePhoto(id: games[index].id, imageUrl: games[index].imageUrl)
+                        : null,
+                    title: games[index].name,
+                    subtitle: games[index].details,
+                    value: games[index].value,
+                    onTap: games[index].onTap,
+                  ),
+                ),
+        ),
+      );
+}
+
+/// The title of a group of games, followed by the games.
+List<Widget> gamesSection(String title, List<GameEntry> games) => [
+      if (games.isNotEmpty) ...[
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            Dimensions.standardSpacing,
+            Dimensions.doubleStandardSpacing,
+            Dimensions.standardSpacing,
+            0,
+          ),
+          sliver: SliverToBoxAdapter(child: StatisticsTitle(title: title, count: games.length)),
+        ),
+        GamesSliver(games: games),
+      ],
+    ];
+
+class GamePhoto extends StatelessWidget {
+  const GamePhoto({
+    required this.id,
+    required this.imageUrl,
+    this.size = 56,
+    super.key,
+  });
+
+  final String id;
+  final String? imageUrl;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: size,
+        child: IgnorePointer(
+          child: HeroMode(enabled: false, child: BoardGameTile(id: id, imageUrl: imageUrl ?? '')),
+        ),
+      );
+}
+
+class _GamesGrid extends StatelessWidget {
+  const _GamesGrid({required this.games});
+
+  static const int _maxDetailLines = 3;
+  static const double _lineHeight = 1.3;
+
+  final List<GameEntry> games;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasValues = games.any((game) => game.value.isNotEmpty);
+    final hasDetails = games.any((game) => game.details?.isNotEmpty ?? false);
+    final numberOfLines = (hasValues ? 1 : 0) + (hasDetails ? _maxDetailLines : 0);
+    final textHeight = (MediaQuery.textScalerOf(context).scale(Dimensions.smallFontSize) *
+            _lineHeight *
+            numberOfLines)
+        .ceilToDouble();
+
+    return SliverLayoutBuilder(
+      builder: (_, constraints) {
+        const spacing = Dimensions.standardSpacing;
+        const maxWidth = Dimensions.boardGameItemCollectionImageWidth;
+        final numberOfColumns =
+            (constraints.crossAxisExtent / (maxWidth + spacing)).ceil().clamp(1, 100);
+        final width =
+            (constraints.crossAxisExtent - spacing * (numberOfColumns - 1)) / numberOfColumns;
+        return SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: numberOfColumns,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            mainAxisExtent: width + textHeight,
+          ),
+          itemCount: games.length,
+          itemBuilder: (_, index) => _tile(games[index], width, hasValues: hasValues),
+        );
+      },
+    );
+  }
+
+  Widget _tile(GameEntry game, double width, {required bool hasValues}) {
+    final onTap = game.onTap;
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: width,
+            child: HeroMode(
+              enabled: false,
+              child: BoardGameTile(
+                id: game.id,
+                name: game.name,
+                imageUrl: game.imageUrl ?? '',
+                elevation: AppStyles.defaultElevation,
+                onTap: onTap == null ? null : () async => onTap(),
+              ),
+            ),
+          ),
+          if (hasValues) _text(game.value, 1, AppColors.accentColorLight),
+          if (game.details?.isNotEmpty ?? false)
+            Expanded(child: _text(game.details!, _maxDetailLines, AppColors.secondaryTextColor)),
+        ],
+      ),
+    );
+  }
+
+  Widget _text(String text, int maxLines, Color color) => Text(
+        text,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: AppTheme.theme.textTheme.titleMedium?.copyWith(color: color, height: _lineHeight),
+      );
+}

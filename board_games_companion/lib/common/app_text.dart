@@ -761,6 +761,9 @@ class AppText {
 
   static const communityTables = 'Tables';
   static const communityGames = 'Games';
+  static const gamesLayoutPhotos = 'Photos';
+  static const gamesLayoutSmallPhotos = 'Small photos';
+  static const gamesLayoutList = 'No photos';
   static const communityMembers = 'Members';
   static const communityNewTable = 'New table';
   static const communityNoTables = 'No table here yet.';

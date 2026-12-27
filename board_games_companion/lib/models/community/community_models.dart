@@ -73,6 +73,7 @@ class CommunityGame {
     this.maxPlayers,
     this.minutes,
     this.isExpansion = false,
+    this.imageUrl,
   });
 
   final String id;
@@ -82,6 +83,7 @@ class CommunityGame {
   final int? maxPlayers;
   final int? minutes;
   final bool isExpansion;
+  final String? imageUrl;
 
   bool isFor(int numberOfPlayers) =>
       (minPlayers == null || minPlayers! <= numberOfPlayers) &&

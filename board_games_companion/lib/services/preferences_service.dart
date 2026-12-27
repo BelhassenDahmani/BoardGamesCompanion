@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 
+import '../models/games_layout.dart';
 import 'hive_base_service.dart';
 
 @singleton
@@ -11,6 +12,7 @@ class PreferencesService extends BaseHiveService<dynamic, PreferencesService> {
   static const String _numberOfSignificantActionsKey = 'numberOfSignificantActions';
   static const String _lastReviewRequestDateKey = 'lastReviewRequestDate';
   static const String _expansionsPanelExpandedStateKey = 'expansionsPanelExpandedState';
+  static const String _gamesLayoutKey = 'gamesLayout';
 
   Future<void> initialize() async {
     await ensureBoxOpen();
@@ -77,6 +79,11 @@ class PreferencesService extends BaseHiveService<dynamic, PreferencesService> {
       defaultValue: false,
     )!;
   }
+
+  GamesLayout getGamesLayout() =>
+      GamesLayout.values.asNameMap()[_getValue<String>(_gamesLayoutKey)] ?? GamesLayout.photos;
+
+  Future<void> setGamesLayout(GamesLayout layout) => _setValue(_gamesLayoutKey, layout.name);
 
   T? _getValue<T>(dynamic key, {T? defaultValue}) =>
       storageBox.get(key, defaultValue: defaultValue) as T?;

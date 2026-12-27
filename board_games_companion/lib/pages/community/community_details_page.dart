@@ -10,6 +10,7 @@ import '../../common/dimensions.dart';
 import '../../extensions/string_extensions.dart';
 import '../../models/community/community_models.dart';
 import '../../stores/community_store.dart';
+import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -121,7 +122,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                           : TabBarView(
                               children: [
                                 _list(_tables(context, details)),
-                                _list(_games(context, details)),
+                                _games(context, details),
                                 _list(_members(community, details)),
                               ],
                             ),
@@ -142,7 +143,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           ),
         );
 
-  Widget _list(List<Widget> children) => RefreshIndicator(
+  Widget _list(List<Widget> children, {Widget? sliver}) => RefreshIndicator(
         onRefresh: () => _refresh(),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -152,6 +153,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               itemCount: children.length,
               itemBuilder: (_, index) => children[index],
             ),
+            if (sliver != null) sliver,
           ],
         ),
       );
@@ -250,7 +252,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
 
   // ------------------------------------------------------------------ games
 
-  List<Widget> _games(BuildContext context, CommunityDetails details) {
+  Widget _games(BuildContext context, CommunityDetails details) {
     final me = _store.me;
     final games = details.games
         .where((game) =>
@@ -284,7 +286,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
         if (member.id == _ownerId) member.username,
     ];
 
-    return [
+    final children = [
       BgcSearchField(
         controller: _gamesSearchController,
         hintText: AppText.playerGamesSearchHint,
@@ -337,6 +339,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             options: {for (final sort in _GamesSort.values) sort: _gamesSortLabel(sort)},
             onSelected: (sort) => setState(() => _gamesSort = sort),
           ),
+          const GamesLayoutMenu(),
         ],
       ),
       Padding(
@@ -346,16 +349,25 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           style: AppTheme.theme.textTheme.displaySmall,
         ),
       ),
-      for (final game in games)
-        _padded(PlayerStatisticsRow(
-          title: game.name,
-          subtitle: [
-            game.owners.map((owner) => owner.username).join(', '),
-            _describe(game),
-          ].where((text) => text.isNotEmpty).join('\n'),
-          onTap: () => _plan(context, game),
-        )),
     ];
+    return _list(
+      children,
+      sliver: GamesSliver(
+        games: [
+          for (final game in games)
+            GameEntry(
+              id: game.id,
+              name: game.name,
+              imageUrl: game.imageUrl,
+              details: [
+                game.owners.map((owner) => owner.username).join(', '),
+                _describe(game),
+              ].where((text) => text.isNotEmpty).join('\n'),
+              onTap: () => _plan(context, game),
+            ),
+        ],
+      ),
+    );
   }
 
   String _describe(CommunityGame game) => [

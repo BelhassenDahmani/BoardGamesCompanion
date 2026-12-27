@@ -19,7 +19,7 @@ import '../../stores/players_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../utilities/game_suggester.dart';
 import '../../utilities/players_sorting.dart';
-import '../../widgets/board_games/board_game_tile.dart';
+import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -111,12 +111,10 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                       ),
                     ),
                     SliverToBoxAdapter(child: _summary(context, suggestions)),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                      sliver: SliverList.builder(
-                        itemCount: suggestions.length,
-                        itemBuilder: (context, index) => _suggestion(context, suggestions[index]),
-                      ),
+                    GamesSliver(
+                      games: [
+                        for (final suggestion in suggestions) _suggestion(context, suggestion),
+                      ],
                     ),
                   ],
                 );
@@ -233,6 +231,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
               options: {for (final sort in SuggestionsSort.values) sort: _sortLabel(sort)},
               onSelected: (sort) => setState(() => _sort = sort),
             ),
+            const GamesLayoutMenu(),
           ],
         ),
       );
@@ -258,10 +257,11 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
               ),
       );
 
-  Widget _suggestion(BuildContext context, GameSuggestion suggestion) => PlayerStatisticsRow(
-        leading: _GameImage(suggestion: suggestion, size: 56),
-        title: suggestion.boardGame.name,
-        subtitle: _describe(suggestion),
+  GameEntry _suggestion(BuildContext context, GameSuggestion suggestion) => GameEntry(
+        id: suggestion.boardGame.id,
+        name: suggestion.boardGame.name,
+        imageUrl: suggestion.boardGame.thumbnailUrl,
+        details: _describe(suggestion),
         onTap: () => _play(context, suggestion),
       );
 
@@ -275,7 +275,11 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _GameImage(suggestion: suggestion, size: 160),
+              GamePhoto(
+                id: suggestion.boardGame.id,
+                imageUrl: suggestion.boardGame.thumbnailUrl,
+                size: 160,
+              ),
               const SizedBox(height: Dimensions.standardSpacing),
               Text(_describe(suggestion), textAlign: TextAlign.center),
             ],
@@ -444,23 +448,4 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
         SuggestionsSort.bestRated => AppText.suggestionsSortBestRated,
         SuggestionsSort.name => AppText.playerGamesSortByName,
       };
-}
-
-class _GameImage extends StatelessWidget {
-  const _GameImage({required this.suggestion, required this.size});
-
-  final GameSuggestion suggestion;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: IgnorePointer(
-          child: BoardGameTile(
-            id: suggestion.boardGame.id,
-            imageUrl: suggestion.boardGame.thumbnailUrl ?? '',
-            heroTag: 'suggestion$size',
-          ),
-        ),
-      );
 }

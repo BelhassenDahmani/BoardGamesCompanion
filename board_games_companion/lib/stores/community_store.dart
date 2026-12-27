@@ -19,6 +19,7 @@ class CommunityStore {
   static const String _tableColumns =
       '*,community:communities(name),players:table_players(user_id,status,profile:profiles(username))';
   static const Duration _pastTables = Duration(days: 60);
+  static const String _bggPhotos = 'https://cf.geekdo-images.com/';
 
   final CommunityClient _client;
   final BoardGamesStore _boardGamesStore;
@@ -205,7 +206,13 @@ class CommunityStore {
     runInAction(() => _details[communityId] = CommunityDetails(
           members: members,
           invited: usersOf(inviteRows),
-          games: groupCommunityGames((gameRows as List<dynamic>).cast<Json>(), members),
+          games: groupCommunityGames(
+            (gameRows as List<dynamic>).cast<Json>(),
+            members,
+            ownImages: {
+              for (final game in _boardGamesStore.allBoardGames) game.id: game.thumbnailUrl ?? '',
+            },
+          ),
           tables: tableRows.map((row) => GameTable.fromJson(row)).toList(),
           code: codeRows.firstOrNull?['code'] as String?,
         ));
@@ -323,7 +330,11 @@ class CommunityStore {
         'max_players': _known(game.maxPlayers),
         'minutes': _known(game.maxPlaytime ?? game.minPlaytime),
         'is_expansion': game.isExpansion ?? false,
+        'image_url': _bggPhoto(game.thumbnailUrl),
       };
+
+  /// Photos taken with the phone stay on the phone.
+  String? _bggPhoto(String? url) => (url?.startsWith(_bggPhotos) ?? false) ? url : null;
 
   /// Zero means unknown on BGG.
   int? _known(int? value) => (value ?? 0) > 0 ? value : null;
@@ -359,7 +370,11 @@ class CommunityStore {
 /// One entry per game, with all its owners.
 ///
 /// Games created by hand have a different id on every phone, so the name counts as well.
-List<CommunityGame> groupCommunityGames(List<Json> rows, List<CommunityUser> members) {
+List<CommunityGame> groupCommunityGames(
+  List<Json> rows,
+  List<CommunityUser> members, {
+  Map<String, String> ownImages = const {},
+}) {
   final membersById = {for (final member in members) member.id: member};
   final games = groupBy(rows, (Json row) => (row['name'] as String).trim().toLowerCase());
   return [
@@ -375,6 +390,9 @@ List<CommunityGame> groupCommunityGames(List<Json> rows, List<CommunityUser> mem
         maxPlayers: _firstKnown(sameGames, 'max_players'),
         minutes: _firstKnown(sameGames, 'minutes'),
         isExpansion: sameGames.any((row) => row['is_expansion'] as bool),
+        imageUrl: sameGames
+            .expand((row) => [row['image_url'] as String?, ownImages[row['game_id']]])
+            .firstWhereOrNull((url) => url?.isNotEmpty ?? false),
       ),
   ]..sort((game, otherGame) => game.name.toLowerCase().compareTo(otherGame.name.toLowerCase()));
 }

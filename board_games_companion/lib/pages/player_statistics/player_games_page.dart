@@ -11,6 +11,7 @@ import '../../models/hive/player.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
+import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -72,11 +73,18 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                  child: StatsFilterMenu<_GamesSort>(
-                    value: _sort,
-                    label: _sortLabel(_sort),
-                    options: {for (final sort in _GamesSort.values) sort: _sortLabel(sort)},
-                    onSelected: (sort) => setState(() => _sort = sort),
+                  child: Wrap(
+                    spacing: Dimensions.standardSpacing,
+                    runSpacing: Dimensions.standardSpacing,
+                    children: [
+                      StatsFilterMenu<_GamesSort>(
+                        value: _sort,
+                        label: _sortLabel(_sort),
+                        options: {for (final sort in _GamesSort.values) sort: _sortLabel(sort)},
+                        onSelected: (sort) => setState(() => _sort = sort),
+                      ),
+                      const GamesLayoutMenu(),
+                    ],
                   ),
                 ),
                 Observer(
@@ -90,14 +98,11 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
                 ),
                 Expanded(
                   child: Observer(
-                    builder: (context) {
-                      final games = _games();
-                      return ListView.builder(
-                        padding: const EdgeInsets.all(Dimensions.standardSpacing),
-                        itemCount: games.length,
-                        itemBuilder: (context, index) => _game(context, games[index]),
-                      );
-                    },
+                    builder: (context) => CustomScrollView(
+                      slivers: [
+                        GamesSliver(games: [for (final game in _games()) _game(context, game)]),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -143,9 +148,11 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
   /// Games without any recorded result go to the bottom of the list.
   double _winRateOf(PlayerGameStatistics game) => game.record.hasPlays ? game.record.winRate : -1;
 
-  Widget _game(BuildContext context, PlayerGameStatistics game) => PlayerStatisticsRow(
-        title: game.boardGame.name,
-        subtitle: [
+  GameEntry _game(BuildContext context, PlayerGameStatistics game) => GameEntry(
+        id: game.boardGame.id,
+        name: game.boardGame.name,
+        imageUrl: game.boardGame.thumbnailUrl,
+        details: [
           formatPlays(game.totalPlays),
           if (game.totalPlaytimeInSeconds > 0)
             game.totalPlaytimeInSeconds.toPlaytimeDuration(showSeconds: false),

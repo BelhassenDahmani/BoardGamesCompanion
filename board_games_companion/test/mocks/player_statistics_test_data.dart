@@ -93,18 +93,19 @@ class PlayerStatisticsTestData {
   final extrasStore = PlayerExtrasStore(TemporaryFileService());
   late final expansionsService =
       ExpansionsService(boardGamesStore, playthroughsStore, scoresStore, extrasStore);
-  void ownAllGames() {
+  void ownAllGames({String? photo}) {
     final ownedGames = [
       highest.copyWith(isOwned: true, minPlayers: 2, maxPlayers: 4, avgWeight: 3.4),
       lowest.copyWith(isOwned: true, minPlayers: 2, maxPlayers: 5),
       coop.copyWith(isOwned: true, minPlayers: 1, maxPlayers: 4),
-      const BoardGameDetails(
+      BoardGameDetails(
         id: 'unplayed',
         name: 'Unplayed',
         isOwned: true,
         minPlayers: 2,
         maxPlayers: 6,
         maxPlaytime: 45,
+        thumbnailUrl: photo,
       ),
     ];
     when(() => boardGamesStore.allBoardGames).thenReturn(ObservableList.of(ownedGames));

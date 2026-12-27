@@ -69,6 +69,9 @@ create table if not exists public.shared_games (
   primary key (user_id, game_id)
 );
 
+-- Added later
+alter table public.shared_games add column if not exists image_url text;
+
 create table if not exists public.game_tables (
   id uuid primary key default gen_random_uuid(),
   community_id uuid not null references public.communities (id) on delete cascade,
@@ -493,11 +496,17 @@ begin
   end if;
   delete from public.shared_games where user_id = v_me;
   insert into public.shared_games
-    (user_id, game_id, name, min_players, max_players, minutes, is_expansion)
+    (user_id, game_id, name, min_players, max_players, minutes, is_expansion, image_url)
   select v_me, g.game_id, left(g.name, 200), g.min_players, g.max_players, g.minutes,
-    coalesce(g.is_expansion, false)
+    coalesce(g.is_expansion, false),
+    -- Only photos of BGG, so that nobody can make the others load something else
+    case
+      when g.image_url like 'https://cf.geekdo-images.com/%' and char_length(g.image_url) <= 500
+      then g.image_url
+    end
   from jsonb_to_recordset(p_games) as g(
-    game_id text, name text, min_players int, max_players int, minutes int, is_expansion boolean
+    game_id text, name text, min_players int, max_players int, minutes int, is_expansion boolean,
+    image_url text
   )
   on conflict do nothing;
 end;
@@ -511,7 +520,8 @@ begin
   return coalesce((
     select jsonb_agg(jsonb_build_object(
       'user_id', g.user_id, 'game_id', g.game_id, 'name', g.name, 'min_players', g.min_players,
-      'max_players', g.max_players, 'minutes', g.minutes, 'is_expansion', g.is_expansion
+      'max_players', g.max_players, 'minutes', g.minutes, 'is_expansion', g.is_expansion,
+      'image_url', g.image_url
     ))
     from public.shared_games g
     join public.community_members m on m.user_id = g.user_id

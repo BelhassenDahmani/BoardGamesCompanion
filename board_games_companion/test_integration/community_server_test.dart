@@ -10,13 +10,15 @@ import '../test/mocks/temporary_file_service.dart';
 
 /// Runs against a real Supabase started by .github/workflows/community-server.yml.
 void main() {
+  const photo = 'https://cf.geekdo-images.com/a__thumb/img/b=/fit-in/200x150/pic1.jpg';
   final unique = DateTime.now().millisecondsSinceEpoch % 100000000;
 
   Future<CommunityStore> newUser(String name) async {
     final client = CommunityClient(TemporaryFileService())
       ..baseUri = Uri.parse(Platform.environment['SUPABASE_URL']!)
       ..publishableKey = Platform.environment['SUPABASE_KEY']!;
-    final store = CommunityStore(client, (PlayerStatisticsTestData()..ownAllGames()).boardGamesStore);
+    final data = PlayerStatisticsTestData()..ownAllGames(photo: photo);
+    final store = CommunityStore(client, data.boardGamesStore);
     await store.signUp('$name$unique@example.com', 'password-$unique');
     expect(store.isLoaded, isTrue);
     expect(store.me, isNull);
@@ -53,6 +55,7 @@ void main() {
     expect(cat.details(id)!.code, isNull);
     expect(cat.details(id)!.games, hasLength(4));
     expect(cat.details(id)!.games.first.owners, hasLength(3));
+    expect(cat.details(id)!.games.map((game) => game.imageUrl), contains(photo));
     await cat.setSharesGames(id, sharesGames: false);
     expect(cat.details(id)!.games.first.owners, hasLength(2));
 

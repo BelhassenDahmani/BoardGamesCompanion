@@ -237,8 +237,9 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
           title: AppText.tablePickGame,
           searchHint: AppText.playerGamesSearchHint,
           items: games.where((game) => !game.isExpansion).toList(),
-          nameOf: (game) =>
-              '${game.name} (${game.owners.map((owner) => owner.username).join(', ')})',
+          nameOf: (game) => game.name,
+          detailsOf: (game) => game.owners.map((owner) => owner.username).join(', '),
+          gameOf: (game) => (id: game.id, imageUrl: game.imageUrl),
         ),
       ),
     );

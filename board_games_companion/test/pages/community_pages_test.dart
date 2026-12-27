@@ -1,9 +1,11 @@
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/pages/community/community_details_page.dart';
 import 'package:board_games_companion/pages/community/community_page.dart';
 import 'package:board_games_companion/pages/community/game_table_form_page.dart';
 import 'package:board_games_companion/pages/community/game_table_page.dart';
+import 'package:board_games_companion/widgets/board_games/board_game_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,6 +20,7 @@ void main() {
   setUpAll(() => loadAppFonts());
 
   setUp(() {
+    gamesLayout.value = GamesLayout.photos;
     server = FakeCommunityServer();
     pushedRoutes = [];
   });
@@ -98,6 +101,21 @@ void main() {
     await tester.tap(find.text(AppText.communityNotMine));
     await settle(tester);
     expect(find.text('Games: 2'), findsOneWidget);
+    expect(find.byType(BoardGameTile), findsNWidgets(2));
+    expect(find.textContaining('blake'), findsOneWidget);
+
+    await tester.tap(find.text(AppText.gamesLayoutPhotos));
+    await settle(tester);
+    await tester.tap(find.text(AppText.gamesLayoutList));
+    await settle(tester);
+    expect(find.byType(BoardGameTile), findsNothing);
+    expect(gamesLayout.value, GamesLayout.list);
+
+    await tester.tap(find.text(AppText.gamesLayoutList));
+    await settle(tester);
+    await tester.tap(find.text(AppText.gamesLayoutSmallPhotos));
+    await settle(tester);
+    expect(find.byType(BoardGameTile), findsNWidgets(2));
     await tester.tap(find.text('Azul'));
     await settle(tester);
     final arguments = pushedRoutes.single.arguments! as GameTableFormArguments;
