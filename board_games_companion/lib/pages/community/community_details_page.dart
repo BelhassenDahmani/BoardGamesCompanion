@@ -101,6 +101,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                   labelColor: AppColors.accentColor,
                   unselectedLabelColor: AppColors.secondaryTextColor,
                   labelStyle: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
                     fontSize: Dimensions.standardFontSize,
                     fontWeight: FontWeight.w600,
                   ),
