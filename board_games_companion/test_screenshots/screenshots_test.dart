@@ -260,7 +260,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         if (page.key == 'community_games') {
           await tester.tap(find.text(AppText.communityGames));
-          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
         }
         if (page.key == 'plays_tab') {
           await tester.tap(find.text(AppText.playSearchFilters));

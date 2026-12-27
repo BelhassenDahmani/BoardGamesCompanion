@@ -98,6 +98,12 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               appBar: AppBar(
                 title: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
                 bottom: const TabBar(
+                  labelColor: AppColors.accentColor,
+                  unselectedLabelColor: AppColors.secondaryTextColor,
+                  labelStyle: TextStyle(
+                    fontSize: Dimensions.standardFontSize,
+                    fontWeight: FontWeight.w600,
+                  ),
                   tabs: [
                     Tab(text: AppText.communityTables),
                     Tab(text: AppText.communityGames),
