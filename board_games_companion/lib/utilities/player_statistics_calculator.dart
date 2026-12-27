@@ -26,6 +26,7 @@ PlayerProfileStatistics? calculatePlayerProfileStatistics({
   required Map<String, BoardGameDetails> boardGamesById,
   required Map<String, Player> playersById,
   required DateTime now,
+  Map<String, String> firstPlayerIds = const {},
 }) {
   final playthroughs =
       finishedPlaythroughs.where((playthrough) => playthrough.playerIds.contains(playerId)).toList();
@@ -42,6 +43,7 @@ PlayerProfileStatistics? calculatePlayerProfileStatistics({
   var playtime = Duration.zero;
   var competitiveRecord = const WinRecord();
   var coopRecord = const WinRecord();
+  var startingRecord = const WinRecord();
   final playsByGameId = <String, int>{};
   final playtimeByGameId = <String, Duration>{};
   final recordByGameId = <String, WinRecord>{};
@@ -87,6 +89,9 @@ PlayerProfileStatistics? calculatePlayerProfileStatistics({
     }
 
     competitiveRecord = competitiveRecord.add(isWin: result.isWin);
+    if (firstPlayerIds[playthrough.id] == playerId) {
+      startingRecord = startingRecord.add(isWin: result.isWin);
+    }
     for (final opponentScore in _rankedOpponentScores(playerId, playthroughScores)) {
       final tally = headToHeadTallies.putIfAbsent(opponentScore.playerId, () => _HeadToHeadTally());
       final comparison = _comparePlacement(playerScore, opponentScore, _gameFamilyOf(boardGame));
@@ -143,6 +148,7 @@ PlayerProfileStatistics? calculatePlayerProfileStatistics({
         .reduce((date, otherDate) => date.isAfter(otherDate) ? date : otherDate),
     competitiveRecord: competitiveRecord,
     coopRecord: coopRecord,
+    startingRecord: startingRecord,
     games: games,
     headToHeadRecords: headToHeadRecords,
     playsPerMonth: _playsPerMonth(startDates, now),
@@ -172,7 +178,7 @@ PlayResult? calculatePlayResult(
   }
 
   final opponentScores = _rankedOpponentScores(playerId, playthroughScores);
-  if (!playerScore.hasNumericalScore || opponentScores.isEmpty) {
+  if (!_isRanked(playerScore) || opponentScores.isEmpty) {
     return null;
   }
 
@@ -258,12 +264,15 @@ List<PlayerRanking> rankPlayers({
   return rankings;
 }
 
+/// Plays imported from BGG may have a winner but no points.
+bool _isRanked(Score score) => score.hasNumericalScore || score.scoreGameResult?.place != null;
+
 GameFamily _gameFamilyOf(BoardGameDetails? boardGame) =>
     boardGame?.settings?.gameFamily ?? GameFamily.HighestScore;
 
 List<Score> _rankedOpponentScores(String playerId, Iterable<Score> playthroughScores) =>
     playthroughScores
-        .where((score) => score.playerId != playerId && score.hasNumericalScore)
+        .where((score) => score.playerId != playerId && _isRanked(score))
         .toList();
 
 /// Negative when [score] finished above [otherScore], positive when below and zero for a tie.
@@ -274,6 +283,10 @@ int _comparePlacement(Score score, Score otherScore, GameFamily gameFamily) {
   final otherPlace = otherScore.scoreGameResult?.place;
   if (place != null && otherPlace != null) {
     return place.compareTo(otherPlace);
+  }
+
+  if (score.score == null || otherScore.score == null) {
+    return 0;
   }
 
   return gameFamily == GameFamily.LowestScore

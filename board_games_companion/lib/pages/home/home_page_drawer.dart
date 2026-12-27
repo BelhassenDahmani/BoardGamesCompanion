@@ -11,6 +11,8 @@ import '../../common/constants.dart';
 import '../../common/dimensions.dart';
 import '../../utilities/launcher_helper.dart';
 import '../about/about_page.dart';
+import '../bgg_sync/bgg_export_page.dart';
+import '../finger_picker/finger_picker_page.dart';
 import '../settings/settings_page.dart';
 
 class HomePageDrawer extends StatelessWidget {
@@ -97,11 +99,7 @@ class HomePageDrawer extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    SizedBox(
-                      height: 60,
-                      width: 60,
-                      child: Image(image: AssetImage('assets/icons/logo_transparent.png')),
-                    ),
+                    Center(child: Image(image: AssetImage('assets/icons/eagle.png'), height: 130)),
                     SizedBox(height: Dimensions.standardSpacing),
                     Text(AppText.appTitle, style: AppTheme.titleTextStyle),
                   ],
@@ -109,6 +107,16 @@ class HomePageDrawer extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Dimensions.standardSpacing),
+            _MenuItem(
+              icon: Icons.touch_app,
+              title: AppText.fingerPickerTitle,
+              onTap: () async => Navigator.pushNamed(context, FingerPickerPage.pageRoute),
+            ),
+            _MenuItem(
+              icon: Icons.upload,
+              title: AppText.bggExportPageTitle,
+              onTap: () async => Navigator.pushNamed(context, BggExportPage.pageRoute),
+            ),
             _MenuItem(
               icon: Icons.info,
               title: AppText.aboutPageTitle,

@@ -1,5 +1,6 @@
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/models/bgg/bgg_play_record.dart';
 import 'package:board_games_companion/models/navigation/edit_playthrough_page_arguments.dart';
 import 'package:board_games_companion/models/navigation/player_statistics_page_arguments.dart';
 import 'package:board_games_companion/models/play_stats_filter.dart';
@@ -12,6 +13,7 @@ import 'package:board_games_companion/pages/player_statistics/players_comparison
 import 'package:board_games_companion/pages/player_statistics/players_ranking_page.dart';
 import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
+import 'package:board_games_companion/widgets/player/player_statistics_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,15 +124,48 @@ void main() {
 
     testWidgets('WHEN tapping on the stats of a player THEN their games are opened',
         (tester) async {
-      final viewModel = PlayerViewModel(
-        data.playersStore,
-        data.playthroughsStore,
-        data.scoresStore,
-        data.boardGamesStore,
-      )..setPlayer(alex);
-      await pump(tester, PlayerPage(viewModel: viewModel));
+      final viewModel = PlayerViewModel(data.playersStore)..setPlayer(alex);
+      await pump(tester, PlayerPage(
+          viewModel: viewModel,
+          statisticsViewModel: data.viewModel,
+          extrasStore: data.extrasStore,
+        ));
       await tester.tap(find.text(AppText.playerStatsDifferentGames));
       expect(pushedRoutes.single.name, PlayerGamesPage.pageRoute);
+    });
+
+    testWidgets('WHEN I am known THEN plays with me and elsewhere are kept apart', (tester) async {
+      await tester.runAsync(() async {
+        await data.extrasStore.setMyPlayerId(alex.id);
+        await data.extrasStore.setElsewherePlays(blake.id, [
+          BggPlayRecord(
+            id: 1,
+            boardGameId: '1',
+            boardGameName: 'Played elsewhere',
+            date: DateTime(2024),
+            players: const [BggRecordPlayer(name: 'Dana')],
+          ),
+        ]);
+      });
+      await pump(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: PlayerStatisticsTabs(viewModel: data.viewModel, player: blake),
+          ),
+        ),
+      );
+      expect(find.text('24'), findsWidgets);
+      expect(find.text('Played elsewhere'), findsNothing);
+
+      await tester.tap(find.text(AppText.playerStatsElsewhere));
+      await tester.pumpAndSettle();
+      expect(find.text('Played elsewhere'), findsOneWidget);
+      expect(find.text('24'), findsNothing);
+
+      await tester.tap(find.text('Played elsewhere'));
+      final arguments = pushedRoutes.single.arguments! as PlayerPlaysPageArguments;
+      expect(arguments.isElsewhere, isTrue);
     });
   });
 }

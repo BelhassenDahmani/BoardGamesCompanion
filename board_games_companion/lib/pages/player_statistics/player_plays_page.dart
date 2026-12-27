@@ -62,7 +62,9 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
             style: AppTheme.titleTextStyle,
           ),
           actions: [
-            IconButton(
+            // Friends of friends aren't ranked
+            if (!widget.viewModel.isElsewhere)
+              IconButton(
               icon: const Icon(Icons.leaderboard, color: AppColors.accentColor),
               tooltip: AppText.playersRankingPageTitle,
               onPressed: () => Navigator.pushNamed(
@@ -178,7 +180,7 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
               ? AppText.playerPlaysWon
               : AppText.playerPlaysLost,
       valueColor: (result?.isWin ?? false) ? AppColors.greenColor : AppColors.redColor,
-      onTap: play.boardGame == null
+      onTap: play.boardGame == null || widget.viewModel.isElsewhere
           ? null
           : () => Navigator.pushNamed(
                 context,

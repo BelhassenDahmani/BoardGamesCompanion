@@ -18,20 +18,29 @@ import '../../widgets/common/page_container.dart';
 import '../../widgets/common/ripple_effect.dart';
 import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_image.dart';
-import '../../widgets/player/player_profile_statistics_section.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player/player_statistics_tabs.dart';
+import '../../models/navigation/player_statistics_page_arguments.dart';
+import '../../stores/player_extras_store.dart';
 import '../base_page_state.dart';
+import '../bgg_sync/bgg_import_page.dart';
 import '../home/home_page.dart';
+import '../player_statistics/player_statistics_view_model.dart';
 import 'player_view_model.dart';
 
 class PlayerPage extends StatefulWidget {
   const PlayerPage({
     required this.viewModel,
+    required this.statisticsViewModel,
+    required this.extrasStore,
     super.key,
   });
 
   static const String pageRoute = '/player';
 
   final PlayerViewModel viewModel;
+  final PlayerStatisticsViewModel statisticsViewModel;
+  final PlayerExtrasStore extrasStore;
 
   @override
   PlayerPageState createState() => PlayerPageState();
@@ -40,6 +49,7 @@ class PlayerPage extends StatefulWidget {
 class PlayerPageState extends BasePageState<PlayerPage> {
   final formKey = GlobalKey<FormState>();
   final nameController = TextEditingController();
+  final bggNameController = TextEditingController();
   final nameFocusNode = FocusNode();
   final imagePicker = ImagePicker();
 
@@ -53,11 +63,19 @@ class PlayerPageState extends BasePageState<PlayerPage> {
         widget.viewModel.playerWorkingCopy!.copyWith(name: nameController.text),
       );
     });
+
+    bggNameController.text = widget.viewModel.playerWorkingCopy?.bggName ?? '';
+    bggNameController.addListener(() {
+      widget.viewModel.updatePlayerWorkingCopy(
+        widget.viewModel.playerWorkingCopy!.copyWith(bggName: bggNameController.text.trim()),
+      );
+    });
   }
 
   @override
   void dispose() {
     nameController.dispose();
+    bggNameController.dispose();
     super.dispose();
   }
 
@@ -129,28 +147,38 @@ class PlayerPageState extends BasePageState<PlayerPage> {
                                       );
                                     },
                                   ),
-                                  if (widget.viewModel.isBggUser) ...[
-                                    const SizedBox(height: Dimensions.doubleStandardSpacing),
-                                    Text(
-                                      AppText.playerPagePlayerBggNameTitle,
-                                      style: AppTheme.defaultTextFieldLabelStyle.copyWith(
-                                        fontSize: Dimensions.extraSmallFontSize,
+                                  const SizedBox(height: Dimensions.standardSpacing),
+                                  Observer(
+                                    builder: (_) => TextFormField(
+                                      decoration: const InputDecoration(
+                                        labelText: AppText.playerPagePlayerBggNameTitle,
+                                        labelStyle: AppTheme.defaultTextFieldLabelStyle,
                                       ),
-                                    ),
-                                    Text(
-                                      widget.viewModel.playerWorkingCopy!.bggName!,
                                       style: AppTheme.defaultTextFieldStyle,
+                                      controller: bggNameController,
+                                      autocorrect: false,
+                                      readOnly: widget.viewModel.visualState.isDeleted,
                                     ),
-                                  ],
+                                  ),
+                                  const SizedBox(height: Dimensions.standardSpacing),
+                                  Observer(
+                                    builder: (_) => switch (widget.viewModel.visualState) {
+                                      Create() || Deleted() => const SizedBox.shrink(),
+                                      _ => _PlayerActions(
+                                          viewModel: widget.viewModel,
+                                          extrasStore: widget.extrasStore,
+                                        ),
+                                    },
+                                  ),
                                 ],
                               ),
                             ),
                             Observer(
                               builder: (_) => switch (widget.viewModel.visualState) {
                                 Create() => const SizedBox.shrink(),
-                                _ => PlayerProfileStatisticsSection(
+                                _ => PlayerStatisticsTabs(
+                                    viewModel: widget.statisticsViewModel,
                                     player: widget.viewModel.playerWorkingCopy!,
-                                    statistics: widget.viewModel.statistics,
                                   ),
                               },
                             ),
@@ -387,6 +415,60 @@ class PlayerPageState extends BasePageState<PlayerPage> {
       ),
     );
   }
+}
+
+class _PlayerActions extends StatelessWidget {
+  const _PlayerActions({
+    required this.viewModel,
+    required this.extrasStore,
+  });
+
+  final PlayerViewModel viewModel;
+  final PlayerExtrasStore extrasStore;
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (context) {
+          final player = viewModel.playerWorkingCopy!;
+          final isMe = extrasStore.myPlayerId == player.id;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: Dimensions.standardSpacing,
+                runSpacing: Dimensions.standardSpacing,
+                children: [
+                  InkWell(
+                    onTap: () => extrasStore.setMyPlayerId(isMe ? null : player.id),
+                    child: StatsFilterChip(
+                      label: isMe ? AppText.playerThisIsYou : AppText.playerThisIsMe,
+                      isActive: isMe,
+                      icon: isMe ? Icons.check_box : Icons.check_box_outline_blank,
+                    ),
+                  ),
+                  if (viewModel.isBggUser && !viewModel.hasUnsavedChanges)
+                    InkWell(
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        BggImportPage.pageRoute,
+                        arguments: BggImportPageArguments(player: player),
+                      ),
+                      child: const StatsFilterChip(
+                        label: AppText.playerImportFromBgg,
+                        icon: Icons.download,
+                      ),
+                    ),
+                ],
+              ),
+              if (viewModel.isBggUser && viewModel.hasUnsavedChanges)
+                Text(
+                  AppText.playerImportSaveFirst,
+                  style: AppTheme.theme.textTheme.titleMedium,
+                ),
+            ],
+          );
+        },
+      );
 }
 
 class _DeletedPlayerBanner extends StatelessWidget {

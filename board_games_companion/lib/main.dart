@@ -36,7 +36,9 @@ import 'models/hive/score_game_results.dart';
 import 'models/hive/search_history_entry.dart';
 import 'models/hive/user.dart';
 import 'models/sort_by.dart';
+import 'services/bgg_token_service.dart';
 import 'services/preferences_service.dart';
+import 'stores/player_extras_store.dart';
 
 Future<void> main() async {
   Fimber.plantTree(DebugTree(
@@ -84,6 +86,8 @@ Future<void> main() async {
 
     final preferencesService = getIt<PreferencesService>();
     await preferencesService.initialize();
+    await getIt<BggTokenService>().load();
+    await getIt<PlayerExtrasStore>().load();
 
     LicenseRegistry.addLicense(() async* {
       final license = await rootBundle.loadString('google_fonts/OFL.txt');

@@ -24,6 +24,7 @@ class PlayerGamesPage extends StatefulWidget {
   const PlayerGamesPage({
     required this.viewModel,
     required this.player,
+    this.opponent,
     super.key,
   });
 
@@ -31,6 +32,9 @@ class PlayerGamesPage extends StatefulWidget {
 
   final PlayerStatisticsViewModel viewModel;
   final Player player;
+
+  /// When set, only the games that both players played together are listed.
+  final Player? opponent;
 
   @override
   State<PlayerGamesPage> createState() => _PlayerGamesPageState();
@@ -92,7 +96,9 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
       );
 
   List<PlayerGameStatistics> _games() {
-    final games = (widget.viewModel.statistics(widget.player, const PlayStatsFilter())?.games ??
+    final games = (widget.viewModel
+                .statistics(widget.player, const PlayStatsFilter(), opponent: widget.opponent)
+                ?.games ??
             <PlayerGameStatistics>[])
         .where((game) => matchesSearchQuery(game.boardGame.name, _searchController.text))
         .toList();
@@ -132,6 +138,8 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
           PlayerPlaysPage.pageRoute,
           arguments: PlayerPlaysPageArguments(
             player: widget.player,
+            opponent: widget.opponent,
+            isElsewhere: widget.viewModel.isElsewhere,
             filter: PlayStatsFilter(boardGameId: game.boardGame.id),
           ),
         ),

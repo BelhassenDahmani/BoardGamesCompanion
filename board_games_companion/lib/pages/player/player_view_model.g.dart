@@ -37,13 +37,6 @@ mixin _$PlayerViewModel on _PlayerViewModel, Store {
           () => super.hasUnsavedChanges,
           name: '_PlayerViewModel.hasUnsavedChanges'))
       .value;
-  Computed<PlayerProfileStatistics?>? _$statisticsComputed;
-
-  @override
-  PlayerProfileStatistics? get statistics => (_$statisticsComputed ??=
-          Computed<PlayerProfileStatistics?>(() => super.statistics,
-              name: '_PlayerViewModel.statistics'))
-      .value;
 
   late final _$visualStateAtom =
       Atom(name: '_PlayerViewModel.visualState', context: context);
@@ -158,8 +151,7 @@ playerWorkingCopy: ${playerWorkingCopy},
 playerName: ${playerName},
 isBggUser: ${isBggUser},
 playerAvatarImageUri: ${playerAvatarImageUri},
-hasUnsavedChanges: ${hasUnsavedChanges},
-statistics: ${statistics}
+hasUnsavedChanges: ${hasUnsavedChanges}
     ''';
   }
 }

@@ -30,6 +30,18 @@ import 'pages/home/home_page.dart';
 import 'pages/home/home_view_model.dart';
 import 'pages/player/player_page.dart';
 import 'pages/player/player_view_model.dart';
+import 'pages/bgg_sync/bgg_export_page.dart';
+import 'pages/bgg_sync/bgg_import_page.dart';
+import 'pages/finger_picker/finger_picker_page.dart';
+import 'models/hive/player.dart';
+import 'services/bgg_import_service.dart';
+import 'services/bgg_sync_service.dart';
+import 'services/bgg_token_service.dart';
+import 'stores/board_games_store.dart';
+import 'stores/player_extras_store.dart';
+import 'stores/players_store.dart';
+import 'stores/playthroughs_store.dart';
+import 'stores/scores_store.dart';
 import 'pages/player_statistics/player_games_page.dart';
 import 'pages/player_statistics/player_plays_page.dart';
 import 'pages/player_statistics/player_statistics_view_model.dart';
@@ -117,7 +129,11 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
 
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
-              builder: (BuildContext context) => PlayerPage(viewModel: playersViewModel),
+              builder: (BuildContext context) => PlayerPage(
+                viewModel: playersViewModel,
+                statisticsViewModel: getIt<PlayerStatisticsViewModel>(),
+                extrasStore: getIt<PlayerExtrasStore>(),
+              ),
             );
 
           case PlaythroughsPage.pageRoute:
@@ -143,6 +159,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               pageBuilder: (_, __, ___) => EditPlaythroughPage(
                 viewModel: viewModel,
                 goBackPageRoute: arguments.goBackPageRoute,
+                extrasStore: getIt<PlayerExtrasStore>(),
               ),
               transitionsBuilder: (_, animation, secondaryAnimation, child) => FadeScaleTransition(
                 animation: animation,
@@ -152,7 +169,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
 
           case PlayerPlaysPage.pageRoute:
             final arguments = routeSettings.arguments as PlayerPlaysPageArguments;
-            final viewModel = getIt<PlayerStatisticsViewModel>();
+            final viewModel = _statisticsViewModel(arguments.player, arguments.isElsewhere);
 
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
@@ -166,11 +183,15 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
 
           case PlayerGamesPage.pageRoute:
             final arguments = routeSettings.arguments as PlayerGamesPageArguments;
-            final viewModel = getIt<PlayerStatisticsViewModel>();
+            final viewModel = _statisticsViewModel(arguments.player, arguments.isElsewhere);
 
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
-              builder: (_) => PlayerGamesPage(viewModel: viewModel, player: arguments.player),
+              builder: (_) => PlayerGamesPage(
+                viewModel: viewModel,
+                player: arguments.player,
+                opponent: arguments.opponent,
+              ),
             );
 
           case PlayersRankingPage.pageRoute:
@@ -198,6 +219,40 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               ),
             );
 
+          case BggImportPage.pageRoute:
+            final arguments = routeSettings.arguments as BggImportPageArguments;
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => BggImportPage(
+                player: arguments.player,
+                syncService: getIt<BggSyncService>(),
+                importService: getIt<BggImportService>(),
+                extrasStore: getIt<PlayerExtrasStore>(),
+                playersStore: getIt<PlayersStore>(),
+                playthroughsStore: getIt<PlaythroughsStore>(),
+              ),
+            );
+
+          case BggExportPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => BggExportPage(
+                syncService: getIt<BggSyncService>(),
+                extrasStore: getIt<PlayerExtrasStore>(),
+                playersStore: getIt<PlayersStore>(),
+                playthroughsStore: getIt<PlaythroughsStore>(),
+                scoresStore: getIt<ScoresStore>(),
+                boardGamesStore: getIt<BoardGamesStore>(),
+              ),
+            );
+
+          case FingerPickerPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => const FingerPickerPage(),
+            );
+
           case AboutPage.pageRoute:
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
@@ -209,7 +264,12 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
 
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
-              builder: (BuildContext context) => SettingsPage(viewModel: viewModel),
+              builder: (BuildContext context) => SettingsPage(
+                viewModel: viewModel,
+                tokenService: getIt<BggTokenService>(),
+                extrasStore: getIt<PlayerExtrasStore>(),
+                playersStore: getIt<PlayersStore>(),
+              ),
             );
 
           case PlaythroughNotePage.pageRoute:
@@ -267,5 +327,10 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
         }
       },
     );
+  }
+
+  PlayerStatisticsViewModel _statisticsViewModel(Player player, bool isElsewhere) {
+    final viewModel = getIt<PlayerStatisticsViewModel>();
+    return isElsewhere ? viewModel.elsewhere(player) : viewModel;
   }
 }

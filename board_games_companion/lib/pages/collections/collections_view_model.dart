@@ -193,6 +193,11 @@ abstract class _CollectionsViewModel with Store {
   @computed
   bool get isUserNameEmpty => userName.isNullOrBlank;
 
+  /// Ids of the games with at least one finished play.
+  Set<String> get playedBoardGameIds => _playthroughsStore.finishedPlaythroughs
+      .map((playthrough) => playthrough.boardGameId)
+      .toSet();
+
   @action
   void setSelectedTab(GamesTab newlySelectedTab) => selectedTab = newlySelectedTab;
 

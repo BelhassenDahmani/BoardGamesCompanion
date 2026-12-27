@@ -11,6 +11,7 @@ import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/models/hive/score_game_results.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
 import 'package:board_games_companion/services/rate_and_review_service.dart';
+import 'package:board_games_companion/stores/player_extras_store.dart';
 import 'package:mobx/mobx.dart' show ObservableList, ObservableMap;
 import 'package:mocktail/mocktail.dart';
 
@@ -19,6 +20,7 @@ import 'players_store_mock.dart';
 import 'playthroughs_store_mock.dart';
 import 'rate_and_review_service_mock.dart';
 import 'scores_store_mock.dart';
+import 'temporary_file_service.dart';
 
 /// Stores filled with made up players, games and plays.
 class PlayerStatisticsTestData {
@@ -48,13 +50,14 @@ class PlayerStatisticsTestData {
     when(() => playersStore.loadPlayers()).thenAnswer((_) async {});
     when(() => playersStore.playersById).thenReturn({for (final p in players) p.id: p});
     when(() => playthroughsStore.finishedPlaythroughs).thenReturn(playthroughs);
+    when(() => playthroughsStore.playthroughs).thenReturn(ObservableList.of(playthroughs));
     when(() => scoresStore.scores).thenReturn(ObservableList.of(scores));
     when(() => boardGamesStore.allBoardGamesMap)
         .thenReturn(ObservableMap.of({for (final g in boardGames) g.id: g}));
   }
 
-  static const alex = Player(id: 'alex', name: 'Alex');
-  static const blake = Player(id: 'blake', name: 'Blake Longfellow-Montgomery');
+  static const alex = Player(id: 'alex', name: 'Alex', bggName: 'alex_bgg');
+  static const blake = Player(id: 'blake', name: 'Blake Longfellow-Montgomery', bggName: 'blake_bgg');
   static const casey = Player(id: 'casey', name: 'Casey');
   static const players = [alex, blake, casey];
 
@@ -81,11 +84,18 @@ class PlayerStatisticsTestData {
   final playthroughsStore = MockPlaythroughsStore();
   final scoresStore = MockScoresStore();
   final boardGamesStore = MockBoardGamesStore();
+  final extrasStore = PlayerExtrasStore(TemporaryFileService());
   final playthroughs = <Playthrough>[];
   final scores = <Score>[];
 
   late final viewModel =
-      PlayerStatisticsViewModel(playersStore, playthroughsStore, scoresStore, boardGamesStore);
+      PlayerStatisticsViewModel(
+    playersStore,
+    playthroughsStore,
+    scoresStore,
+    boardGamesStore,
+    extrasStore,
+  );
 
   void _addPlay(
     String boardGameId,

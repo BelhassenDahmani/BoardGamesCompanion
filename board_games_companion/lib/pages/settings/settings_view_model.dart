@@ -16,6 +16,7 @@ import '../../services/score_service.dart';
 import '../../services/user_service.dart';
 import '../../stores/app_store.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/player_extras_store.dart';
 import '../../stores/user_store.dart';
 import 'settings_page_user_visual_states.dart';
 import 'settings_page_visual_states.dart';
@@ -38,6 +39,7 @@ abstract class _SettingsViewModel with Store {
     this._appStore,
     this._userStore,
     this._boardGamesStore,
+    this._extrasStore,
   );
 
   final FileService _fileService;
@@ -51,6 +53,7 @@ abstract class _SettingsViewModel with Store {
   final AppStore _appStore;
   final UserStore _userStore;
   final BoardGamesStore _boardGamesStore;
+  final PlayerExtrasStore _extrasStore;
 
   @observable
   ObservableList<BackupFile> backupFiles = ObservableList.of([]);
@@ -130,6 +133,7 @@ abstract class _SettingsViewModel with Store {
       }
 
       await _preferencesService.initialize();
+      await _extrasStore.load();
       _appStore.setBackupRestore(true);
     } on Exception {
       visualState = const SettingsPageVisualState.restoringFailure();

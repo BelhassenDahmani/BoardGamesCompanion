@@ -26,6 +26,7 @@ class FileService {
     '.tif',
     '.tiff',
     '.hive',
+    '.json',
   };
   static const Set<String> ignoredBackupDirectoryNames = {'flutter_assets', 'backups'};
   static const String backupFileExtension = 'zip';

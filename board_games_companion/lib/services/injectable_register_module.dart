@@ -8,6 +8,7 @@ import 'package:http/http.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:injectable/injectable.dart';
 
+import 'bgg_token_service.dart';
 import 'environment_service.dart';
 
 @module
@@ -34,10 +35,8 @@ abstract class RegisterModule {
   EnvironmentService get environmentService => EnvironmentService();
 
   @singleton
-  BoardGamesGeekService get boardGameGeekService {
-    final headers = <String, String>{
-      'Authorization': 'Bearer ${environmentService.bggApiKey}',
-    };
+  BoardGamesGeekService boardGameGeekService(BggTokenService tokenService) {
+    final headers = tokenService.headers;
     return BoardGamesGeekService(
       gameDetailsCachingHttpClient: CachingHttpClient(
         cacheManger: CacheManager(

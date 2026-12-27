@@ -6,6 +6,7 @@ class PlayerPlaysPageArguments {
     required this.player,
     this.opponent,
     this.filter = const PlayStatsFilter(),
+    this.isElsewhere = false,
   });
 
   final Player player;
@@ -13,12 +14,21 @@ class PlayerPlaysPageArguments {
   /// When set, only the plays that both players took part in are shown.
   final Player? opponent;
   final PlayStatsFilter filter;
+
+  /// Show the plays that the player logged on BGG without the user of the app.
+  final bool isElsewhere;
 }
 
 class PlayerGamesPageArguments {
-  const PlayerGamesPageArguments({required this.player});
+  const PlayerGamesPageArguments({
+    required this.player,
+    this.opponent,
+    this.isElsewhere = false,
+  });
 
   final Player player;
+  final Player? opponent;
+  final bool isElsewhere;
 }
 
 class PlayersRankingPageArguments {
@@ -35,4 +45,10 @@ class PlayersComparisonPageArguments {
 
   final Player? player;
   final Player? opponent;
+}
+
+class BggImportPageArguments {
+  const BggImportPageArguments({required this.player});
+
+  final Player player;
 }

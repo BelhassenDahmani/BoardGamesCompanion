@@ -128,7 +128,8 @@ class AppText {
   static const searchBoardGamesErrorTitle = 'Sorry, we ran into a problem';
   static const searchBoardGamesTimeoutError =
       'Unfortunately our services timed out. Please try searching again.';
-  static const searchBoardGamesGenericError = 'Check your internet connectivity and try again.';
+  static const searchBoardGamesGenericError =
+      'Check your internet connectivity and your BGG token in Settings, then try again.';
 
   static const gamesPageBaseGamesSliverSectionTitleFormat = 'Base games (%s)';
   static const gamesPageExpansionsSliverSectionTitleFormat = '%s Expansions (%s)';
@@ -461,6 +462,79 @@ class AppText {
   static const playerStatsPlaysPerMonthSectionTitle = 'Last 12 months';
   static const playerStatsPlaysPerYearSectionTitle = 'Plays per year';
   static const playerStatsSeeAllGames = 'See all games';
+
+  static const playerStatsWhenStarting = 'Competitive, when going first';
+  static const playerStatsWithMe = 'With me';
+  static const playerStatsOnThisPhone = 'All on this phone';
+  static const playerStatsElsewhere = 'Elsewhere (BGG)';
+  static const playerStatsElsewhereEmpty =
+      "Plays from this player's BGG account that you didn't take part in show up here. They never mix with your own history.";
+  static const playerThisIsMe = 'This is me';
+  static const playerThisIsYou = 'This is you';
+  static const playerImportFromBgg = 'Import from BGG';
+  static const playerImportSaveFirst = 'Update the player to save the username first.';
+
+  static const bggSyncTokenMissing =
+      'Add your BGG token in Settings first. BGG requires it to read any data.';
+  static const bggSyncTokenRefused =
+      'BGG refused your token. Check it in Settings, or on boardgamegeek.com/applications.';
+  static const bggSyncUserNotFound = "BGG doesn't know this username.";
+  static const bggSyncNoConnection = "Couldn't reach BGG. Check your connection and try again.";
+  static const bggSyncUnexpectedAnswer = 'BGG sent an unexpected answer. Try again later.';
+  static const bggSyncBusy = 'BGG is busy. Try again in a few minutes.';
+
+  static const bggImportPageTitle = 'Import plays';
+  static const bggImportPickMe =
+      'Open your own player page first and tap "This is me", so that plays with you can be told apart.';
+  static const bggImportNoUsername = 'Add the BGG username on the player page first.';
+  static const bggImportFetchingFormat = 'Reading plays of %s from BGG...';
+  static const bggImportProgressFormat = '%i of %i';
+  static const bggImportFound = 'Plays found on BGG';
+  static const bggImportAlreadyImported = 'Imported before';
+  static const bggImportDuplicates = 'Already recorded in the app';
+  static const bggImportDuplicatesHint = 'Same day, game and number of players. Skipped.';
+  static const bggImportNewPlays = 'New plays for your history';
+  static const bggImportPossibleDuplicates = 'Possible duplicates';
+  static const bggImportPossibleDuplicatesHint =
+      'Almost the same as a play you recorded. Tick to import them anyway.';
+  static const bggImportElsewhere = 'Plays without you';
+  static const bggImportElsewhereHint = 'Kept apart, under Elsewhere (BGG).';
+  static const bggImportButton = 'Import';
+  static const bggImportImporting = 'Importing...';
+  static const bggImportDone = 'Import finished';
+  static const bggImportAddedFormat = '%i plays added to your history.';
+  static const bggImportElsewhereAddedFormat = '%i plays kept under Elsewhere (BGG).';
+  static const bggImportFailedFormat = "%i plays couldn't be added.";
+  static const bggImportPreviewTitle = 'Before importing';
+
+  static const bggExportPageTitle = 'Missing on BGG';
+  static const bggExportExplanation =
+      "BGG doesn't let other apps add games or plays, so nothing is sent for you. Tap a line to open the game on BGG and add it there. Details of a play are copied, ready to paste.";
+  static const bggExportComparing = 'Comparing with BGG...';
+  static const bggExportGames = 'Owned games';
+  static const bggExportPlays = 'Plays';
+  static const bggExportNothing = 'Nothing is missing.';
+  static const bggExportCopied = 'Play details copied';
+
+  static const settingsBggTitle = 'BGG access';
+  static const settingsBggBody =
+      'BGG requires a personal token to read its data. Ask for one on boardgamegeek.com/applications, then paste it here. It stays on this phone and is left out of the backups.';
+  static const settingsBggTokenHint = 'Paste your BGG token';
+  static const settingsBggTokenSaved = 'A token is saved.';
+  static const settingsBggTokenSave = 'Save token';
+  static const settingsBggTokenRemove = 'Remove token';
+  static const settingsBggGetToken = 'Get a token';
+  static const settingsBggImportPlays = 'Import my plays';
+
+  static const fingerPickerTitle = 'Who starts?';
+  static const fingerPickerInstructions = 'Everyone puts a finger on the screen';
+  static const fingerPickerHold = 'Hold still...';
+  static const fingerPickerWinnersFormat = 'Pick %i';
+  static const fingerPickerTeamsFormat = '%i teams';
+  static const fingerPickerOrder = 'Turn order';
+
+  static const editPlaythroughFirstPlayer = 'Who went first?';
+  static const collectionsNeverPlayedFormat = 'Never played (%i)';
 
   static const playStatsFilterGame = 'All games';
   static const playStatsFilterGamePageTitle = 'Pick a game';

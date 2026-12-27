@@ -36,6 +36,7 @@ import '../../widgets/common/generic_error_message_widget.dart';
 import '../../widgets/common/import_collections_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../playthroughs/playthroughs_page.dart';
 import 'collections_filter_panel.dart';
 import 'collections_view_model.dart';
@@ -66,6 +67,7 @@ class CollectionsPage extends StatefulWidget {
 class CollectionsPageState extends State<CollectionsPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _searchController = TextEditingController();
+  bool _isOnlyNeverPlayed = false;
   late TabController _topTabController;
   late final ScreenshotGenerator _screenshotGenerator;
   late final ReactionDisposer _screenshotGeneratorReacitonDisposer;
@@ -109,15 +111,27 @@ class CollectionsPageState extends State<CollectionsPage>
 
             return Observer(
               builder: (_) {
-                final baseGames = _search(widget.viewModel.baseGamesInCollection);
+                final playedIds = widget.viewModel.playedBoardGameIds;
+                final neverPlayedTotal = widget.viewModel.baseGamesInCollection
+                    .where((boardGame) => !playedIds.contains(boardGame.id))
+                    .length;
+                final baseGames = _search(widget.viewModel.baseGamesInCollection)
+                    .where((boardGame) =>
+                        !_isOnlyNeverPlayed || !playedIds.contains(boardGame.id))
+                    .toList();
                 final expansionsMap = {
                   for (final entry in widget.viewModel.expansionsInCollectionMap.entries)
-                    if (_search(entry.value).isNotEmpty) entry.key: _search(entry.value),
+                    if (!_isOnlyNeverPlayed && _search(entry.value).isNotEmpty)
+                      entry.key: _search(entry.value),
                 };
                 return _Collection(
                   viewModel: widget.viewModel,
                   searchController: _searchController,
                   onSearchChanged: () => setState(() {}),
+                  neverPlayedTotal: neverPlayedTotal,
+                  isOnlyNeverPlayed: _isOnlyNeverPlayed,
+                  onToggleNeverPlayed: () =>
+                      setState(() => _isOnlyNeverPlayed = !_isOnlyNeverPlayed),
                   isCollectionEmpty: widget.viewModel.isCollectionEmpty,
                   hasBaseGames: baseGames.isNotEmpty,
                   baseGames: baseGames,
@@ -197,6 +211,9 @@ class _Collection extends StatelessWidget {
     required this.viewModel,
     required this.searchController,
     required this.onSearchChanged,
+    required this.neverPlayedTotal,
+    required this.isOnlyNeverPlayed,
+    required this.onToggleNeverPlayed,
     required this.isCollectionEmpty,
     required this.hasBaseGames,
     required this.baseGames,
@@ -213,6 +230,9 @@ class _Collection extends StatelessWidget {
   final CollectionsViewModel viewModel;
   final TextEditingController searchController;
   final VoidCallback onSearchChanged;
+  final int neverPlayedTotal;
+  final bool isOnlyNeverPlayed;
+  final VoidCallback onToggleNeverPlayed;
   final bool isCollectionEmpty;
   final bool hasBaseGames;
   final List<BoardGameDetails> baseGames;
@@ -250,6 +270,25 @@ class _Collection extends StatelessWidget {
               controller: searchController,
               hintText: AppText.collectionsSearchHintText,
               onChanged: (_) => onSearchChanged(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(
+                left: Dimensions.standardSpacing,
+                bottom: Dimensions.standardSpacing,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: InkWell(
+                  onTap: onToggleNeverPlayed,
+                  child: StatsFilterChip(
+                    label: sprintf(AppText.collectionsNeverPlayedFormat, [neverPlayedTotal]),
+                    isActive: isOnlyNeverPlayed,
+                    icon: isOnlyNeverPlayed ? Icons.check_box : Icons.check_box_outline_blank,
+                  ),
+                ),
+              ),
             ),
           ),
           if (!hasBaseGames && !hasExpansions)

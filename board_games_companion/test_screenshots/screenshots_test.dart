@@ -3,6 +3,10 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/pages/bgg_sync/bgg_export_page.dart';
+import 'package:board_games_companion/pages/bgg_sync/bgg_import_page.dart';
+import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
+import 'package:board_games_companion/pages/home/home_page_drawer.dart';
 import 'package:board_games_companion/pages/player/player_page.dart';
 import 'package:board_games_companion/pages/player/player_view_model.dart';
 import 'package:board_games_companion/pages/player_statistics/player_games_page.dart';
@@ -11,19 +15,38 @@ import 'package:board_games_companion/pages/player_statistics/players_comparison
 import 'package:board_games_companion/pages/player_statistics/players_ranking_page.dart';
 import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
+import 'package:board_games_companion/services/bgg_import_service.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobx/mobx.dart' show ObservableList;
+import 'package:mocktail/mocktail.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../test/mocks/app_fonts.dart';
+import '../test/mocks/bgg_test_data.dart';
 import '../test/mocks/player_statistics_test_data.dart';
 
 void main() {
   const alex = PlayerStatisticsTestData.alex;
+  const blake = PlayerStatisticsTestData.blake;
   final data = PlayerStatisticsTestData();
 
-  setUpAll(() => loadAppFonts());
+  setUpAll(() async {
+    await loadAppFonts();
+    await data.extrasStore.setMyPlayerId(alex.id);
+    PackageInfo.setMockInitialValues(
+      appName: 'BGC Perso',
+      packageName: 'test',
+      version: '0.1',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+    when(() => data.boardGamesStore.allBoardGames).thenReturn(ObservableList.of([
+      PlayerStatisticsTestData.highest.copyWith(id: '900', isOwned: true),
+    ]));
+  });
 
   final pages = <String, (Widget Function(), double)>{
     'players': (
@@ -36,14 +59,39 @@ void main() {
     ),
     'player': (
       () => PlayerPage(
-            viewModel: PlayerViewModel(
-              data.playersStore,
-              data.playthroughsStore,
-              data.scoresStore,
-              data.boardGamesStore,
-            )..setPlayer(alex),
+            viewModel: PlayerViewModel(data.playersStore)..setPlayer(blake),
+            statisticsViewModel: data.viewModel,
+            extrasStore: data.extrasStore,
           ),
       2100
+    ),
+    'picker': (() => const FingerPickerPage(), 700),
+    'bgg_import': (
+      () => BggImportPage(
+            player: blake,
+            syncService: bggSyncService(friendPlaysXml),
+            importService: BggImportService(
+              data.playersStore,
+              data.playthroughsStore,
+              data.boardGamesStore,
+            ),
+            extrasStore: data.extrasStore,
+            playersStore: data.playersStore,
+            playthroughsStore: data.playthroughsStore,
+          ),
+      500
+    ),
+    'drawer': (() => const Scaffold(body: HomePageDrawer()), 800),
+    'bgg_export': (
+      () => BggExportPage(
+            syncService: bggSyncService(friendPlaysXml),
+            extrasStore: data.extrasStore,
+            playersStore: data.playersStore,
+            playthroughsStore: data.playthroughsStore,
+            scoresStore: data.scoresStore,
+            boardGamesStore: data.boardGamesStore,
+          ),
+      600
     ),
     'ranking': (() => PlayersRankingPage(viewModel: data.viewModel), 700),
     'comparison': (
@@ -74,7 +122,23 @@ void main() {
         ),
       ));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
-      await tester.pumpAndSettle();
+      if (page.key == 'picker') {
+        // The picker keeps pulsing, so it never settles
+        await tester.tap(find.text('2 teams'));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text('2 teams').last);
+        await tester.pump(const Duration(seconds: 1));
+        for (final (index, position)
+            in const [Offset(90, 260), Offset(300, 330), Offset(110, 520), Offset(290, 590)]
+                .indexed) {
+          await tester.startGesture(position, pointer: 20 + index);
+        }
+        await tester.pump(FingerPickerPage.holdDuration);
+        await tester.pump(const Duration(milliseconds: 400));
+      } else {
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         final image = await boundary.toImage();

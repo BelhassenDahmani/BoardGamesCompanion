@@ -20,6 +20,7 @@ class PlayerProfileStatistics {
     required this.headToHeadRecords,
     required this.playsPerMonth,
     required this.playsPerYear,
+    this.startingRecord = const WinRecord(),
     this.rival,
     this.nemesis,
     this.buddy,
@@ -32,6 +33,9 @@ class PlayerProfileStatistics {
 
   final WinRecord competitiveRecord;
   final WinRecord coopRecord;
+
+  /// Competitive plays in which the player went first.
+  final WinRecord startingRecord;
 
   /// Sorted by the number of plays, most played first.
   final List<PlayerGameStatistics> games;

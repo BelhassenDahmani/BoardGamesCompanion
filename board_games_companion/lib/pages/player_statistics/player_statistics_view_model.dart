@@ -9,10 +9,84 @@ import '../../models/hive/score.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/player_extras_store.dart';
 import '../../stores/players_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../stores/scores_store.dart';
+import '../../utilities/bgg_play_converter.dart';
 import '../../utilities/player_statistics_calculator.dart';
+
+/// Where the statistics are calculated from.
+abstract class _PlaysSource {
+  Iterable<Player> get players;
+  List<Playthrough> get finishedPlaythroughs;
+  Iterable<Score> get scores;
+  Map<String, BoardGameDetails> get boardGamesById;
+  Map<String, Player> get playersById;
+  Map<String, String> get firstPlayerIds;
+}
+
+/// Plays recorded in the app.
+class _StoresSource implements _PlaysSource {
+  _StoresSource(
+    this._playersStore,
+    this._playthroughsStore,
+    this._scoresStore,
+    this._boardGamesStore,
+    this._extrasStore,
+  );
+
+  final PlayersStore _playersStore;
+  final PlaythroughsStore _playthroughsStore;
+  final ScoresStore _scoresStore;
+  final BoardGamesStore _boardGamesStore;
+  final PlayerExtrasStore _extrasStore;
+
+  @override
+  Iterable<Player> get players => _playersStore.players;
+
+  @override
+  List<Playthrough> get finishedPlaythroughs => _playthroughsStore.finishedPlaythroughs;
+
+  @override
+  Iterable<Score> get scores => _scoresStore.scores;
+
+  @override
+  Map<String, BoardGameDetails> get boardGamesById => _boardGamesStore.allBoardGamesMap;
+
+  @override
+  Map<String, Player> get playersById => _playersStore.playersById;
+
+  @override
+  Map<String, String> get firstPlayerIds => _extrasStore.firstPlayerIds;
+}
+
+/// Plays that a friend logged on BGG without the user of the app.
+class _ElsewhereSource implements _PlaysSource {
+  _ElsewhereSource(this._plays);
+
+  final ConvertedPlays _plays;
+
+  @override
+  Iterable<Player> get players => _plays.players;
+
+  @override
+  List<Playthrough> get finishedPlaythroughs => _plays.playthroughs;
+
+  @override
+  Iterable<Score> get scores => _plays.scores;
+
+  @override
+  Map<String, BoardGameDetails> get boardGamesById => _plays.boardGamesById;
+
+  @override
+  late final Map<String, Player> playersById = {
+    for (final player in _plays.players) player.id: player,
+  };
+
+  @override
+  Map<String, String> get firstPlayerIds => const {};
+}
 
 /// Shared by the pages that let the user explore the statistics of the players.
 ///
@@ -21,34 +95,62 @@ import '../../utilities/player_statistics_calculator.dart';
 @injectable
 class PlayerStatisticsViewModel {
   PlayerStatisticsViewModel(
-    this._playersStore,
-    this._playthroughsStore,
-    this._scoresStore,
-    this._boardGamesStore,
-  );
+    PlayersStore playersStore,
+    PlaythroughsStore playthroughsStore,
+    ScoresStore scoresStore,
+    BoardGamesStore boardGamesStore,
+    PlayerExtrasStore extrasStore,
+  )   : _extrasStore = extrasStore,
+        isElsewhere = false,
+        _source = _StoresSource(
+          playersStore,
+          playthroughsStore,
+          scoresStore,
+          boardGamesStore,
+          extrasStore,
+        );
 
-  final PlayersStore _playersStore;
-  final PlaythroughsStore _playthroughsStore;
-  final ScoresStore _scoresStore;
-  final BoardGamesStore _boardGamesStore;
+  PlayerStatisticsViewModel._elsewhere(this._extrasStore, this._source) : isElsewhere = true;
+
+  final PlayerExtrasStore _extrasStore;
+  final _PlaysSource _source;
+
+  /// Plays from elsewhere aren't stored in the history of the user and can't be opened.
+  final bool isElsewhere;
+
+  /// The player that is the user of the app, if known.
+  Player? get me => _source.playersById[_extrasStore.myPlayerId];
+
+  bool hasElsewherePlays(Player player) => _extrasStore.elsewherePlays(player.id).isNotEmpty;
+
+  /// Statistics of the plays that [player] logged on BGG without the user of the app.
+  PlayerStatisticsViewModel elsewhere(Player player) => PlayerStatisticsViewModel._elsewhere(
+        _extrasStore,
+        _ElsewhereSource(ConvertedPlays(
+          owner: player,
+          records: _extrasStore.elsewherePlays(player.id),
+          knownPlayers: _source.players.toList(),
+          knownBoardGames: _source.boardGamesById,
+        )),
+      );
 
   /// Every player that finished at least one game, including the deleted ones.
   List<Player> get playersWithPlays {
     final playerIds =
-        _playthroughsStore.finishedPlaythroughs.expand((p) => p.playerIds).toSet();
-    return _playersStore.players.where((player) => playerIds.contains(player.id)).toList()
+        _source.finishedPlaythroughs.expand((p) => p.playerIds).toSet();
+    return _source.players.where((player) => playerIds.contains(player.id)).toList()
       ..sort((player, otherPlayer) => _compareNames(player.name, otherPlayer.name));
   }
 
   List<BoardGameDetails> get playedGames {
     final boardGameIds =
-        _playthroughsStore.finishedPlaythroughs.map((p) => p.boardGameId).toSet();
-    return boardGameIds.map((id) => _boardGamesStore.allBoardGamesMap[id]).nonNulls.toList()
+        _source.finishedPlaythroughs.map((p) => p.boardGameId).toSet();
+    return boardGameIds.map((id) => _source.boardGamesById[id]).nonNulls.toList()
       ..sort((boardGame, otherBoardGame) => _compareNames(boardGame.name, otherBoardGame.name));
   }
 
   BoardGameDetails? boardGame(String? boardGameId) =>
-      _boardGamesStore.allBoardGamesMap[boardGameId];
+      _source.boardGamesById[boardGameId];
 
   PlayerProfileStatistics? statistics(
     Player player,
@@ -90,7 +192,7 @@ class PlayerStatisticsViewModel {
     );
     final records = <({BoardGameDetails boardGame, HeadToHeadRecord record})>[];
     for (final entry in playthroughsByGameId.entries) {
-      final boardGame = _boardGamesStore.allBoardGamesMap[entry.key];
+      final boardGame = _source.boardGamesById[entry.key];
       final record = _calculate(player, entry.value)
           ?.headToHeadRecords
           .firstWhereOrNull((record) => record.opponent.id == opponent.id);
@@ -114,12 +216,12 @@ class PlayerStatisticsViewModel {
       ..sort((playthrough, otherPlaythrough) =>
           otherPlaythrough.startDate.compareTo(playthrough.startDate));
     final scoresByPlaythroughId =
-        groupBy(_scoresStore.scores, (Score score) => score.playthroughId);
-    final playersById = _playersStore.playersById;
+        groupBy(_source.scores, (Score score) => score.playthroughId);
+    final playersById = _source.playersById;
 
     return playthroughs.map((playthrough) {
       final scores = scoresByPlaythroughId[playthrough.id] ?? <Score>[];
-      final boardGame = _boardGamesStore.allBoardGamesMap[playthrough.boardGameId];
+      final boardGame = _source.boardGamesById[playthrough.boardGameId];
       return PlayerPlay(
         playthrough: playthrough,
         boardGame: boardGame,
@@ -140,20 +242,21 @@ class PlayerStatisticsViewModel {
       calculatePlayerProfileStatistics(
         playerId: player.id,
         finishedPlaythroughs: playthroughs,
-        scores: _scoresStore.scores,
-        boardGamesById: _boardGamesStore.allBoardGamesMap,
-        playersById: _playersStore.playersById,
+        scores: _source.scores,
+        boardGamesById: _source.boardGamesById,
+        playersById: _source.playersById,
+        firstPlayerIds: _source.firstPlayerIds,
         now: clock.now(),
       );
 
   List<Playthrough> _playthroughs(PlayStatsFilter filter, List<Player> players) {
     final now = clock.now();
-    return _playthroughsStore.finishedPlaythroughs
+    return _source.finishedPlaythroughs
         .where((playthrough) =>
             players.every((player) => playthrough.playerIds.contains(player.id)) &&
             filter.matches(
               playthrough,
-              _boardGamesStore.allBoardGamesMap[playthrough.boardGameId],
+              _source.boardGamesById[playthrough.boardGameId],
               now,
             ))
         .toList();

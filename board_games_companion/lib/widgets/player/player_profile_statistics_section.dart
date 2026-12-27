@@ -30,12 +30,20 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
   const PlayerProfileStatisticsSection({
     required this.player,
     required this.statistics,
+    this.opponent,
+    this.isElsewhere = false,
     super.key,
   });
 
   static const int _maxNumberOfGamesToDisplay = 10;
 
   final Player player;
+
+  /// When set, the statistics cover only the plays that both players took part in.
+  final Player? opponent;
+
+  /// The statistics cover the plays that the player logged on BGG without the user of the app.
+  final bool isElsewhere;
 
   /// Null when the player hasn't finished any game yet.
   final PlayerProfileStatistics? statistics;
@@ -67,14 +75,16 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
               onPlaysTap: () => _showPlays(context, const PlayStatsFilter()),
               onGamesTap: () => _showGames(context),
             ),
-            const SizedBox(height: Dimensions.doubleStandardSpacing),
-            Center(
-              child: ElevatedIconButton(
-                icon: const DefaultIcon(Icons.compare_arrows),
-                title: AppText.playersComparisonPageTitle,
-                onPressed: () => _compare(context, null),
+            if (!isElsewhere) ...[
+              const SizedBox(height: Dimensions.doubleStandardSpacing),
+              Center(
+                child: ElevatedIconButton(
+                  icon: const DefaultIcon(Icons.compare_arrows),
+                  title: AppText.playersComparisonPageTitle,
+                  onPressed: () => _compare(context, opponent),
+                ),
               ),
-            ),
+            ],
           ],
         ),
         if (statistics.competitiveRecord.hasPlays || statistics.coopRecord.hasPlays)
@@ -96,6 +106,12 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
                   record: statistics.coopRecord,
                   onTap: () =>
                       _showPlays(context, const PlayStatsFilter(playType: PlayType.coop)),
+                ),
+              if (statistics.startingRecord.hasPlays)
+                PlayerStatisticsRow(
+                  title: AppText.playerStatsWhenStarting,
+                  value: formatWinRate(statistics.startingRecord),
+                  subtitle: formatWinsOutOf(statistics.startingRecord),
                 ),
             ],
           ),
@@ -174,20 +190,44 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
   void _showPlays(BuildContext context, PlayStatsFilter filter) => Navigator.pushNamed(
         context,
         PlayerPlaysPage.pageRoute,
-        arguments: PlayerPlaysPageArguments(player: player, filter: filter),
+        arguments: PlayerPlaysPageArguments(
+          player: player,
+          opponent: opponent,
+          filter: filter,
+          isElsewhere: isElsewhere,
+        ),
       );
 
   void _showGames(BuildContext context) => Navigator.pushNamed(
         context,
         PlayerGamesPage.pageRoute,
-        arguments: PlayerGamesPageArguments(player: player),
+        arguments: PlayerGamesPageArguments(
+          player: player,
+          opponent: opponent,
+          isElsewhere: isElsewhere,
+        ),
       );
 
-  void _compare(BuildContext context, Player? opponent) => Navigator.pushNamed(
+  void _compare(BuildContext context, Player? otherPlayer) {
+    if (isElsewhere) {
+      Navigator.pushNamed(
         context,
-        PlayersComparisonPage.pageRoute,
-        arguments: PlayersComparisonPageArguments(player: player, opponent: opponent),
+        PlayerPlaysPage.pageRoute,
+        arguments: PlayerPlaysPageArguments(
+          player: player,
+          opponent: otherPlayer,
+          isElsewhere: true,
+        ),
       );
+      return;
+    }
+
+    Navigator.pushNamed(
+      context,
+      PlayersComparisonPage.pageRoute,
+      arguments: PlayersComparisonPageArguments(player: player, opponent: otherPlayer),
+    );
+  }
 }
 
 class _OverallStatistics extends StatelessWidget {

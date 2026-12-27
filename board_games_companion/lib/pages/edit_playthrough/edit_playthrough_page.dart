@@ -26,6 +26,9 @@ import '../../models/navigation/playthough_note_page_arguments.dart';
 import '../../models/player_score.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
 import '../../widgets/common/page_container.dart';
+import '../../stores/player_extras_store.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player_statistics/statistics_card.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/tile_positioned_rank_ribbon.dart';
 import '../../widgets/player/player_avatar.dart';
@@ -40,6 +43,7 @@ class EditPlaythroughPage extends StatefulWidget {
   const EditPlaythroughPage({
     required this.viewModel,
     required this.goBackPageRoute,
+    this.extrasStore,
     super.key,
   });
 
@@ -47,6 +51,7 @@ class EditPlaythroughPage extends StatefulWidget {
 
   final EditPlaythoughViewModel viewModel;
   final String goBackPageRoute;
+  final PlayerExtrasStore? extrasStore;
 
   @override
   EditPlaythroughPageState createState() => EditPlaythroughPageState();
@@ -101,6 +106,12 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                             widget.viewModel.updateCooperativeGameResult(cooperativeGameResult),
                       ),
                     ),
+                    if (widget.extrasStore != null && widget.viewModel.players.length > 1)
+                      _FirstPlayerSection(
+                        playthroughId: widget.viewModel.playthrough.id,
+                        players: widget.viewModel.players,
+                        extrasStore: widget.extrasStore!,
+                      ),
                     if (widget.viewModel.hasNotes)
                       _NotesSection(
                         notes: widget.viewModel.notes!,
@@ -622,6 +633,52 @@ class _NoScoreSection extends StatelessWidget {
       ],
     );
   }
+}
+
+class _FirstPlayerSection extends StatelessWidget {
+  const _FirstPlayerSection({
+    required this.playthroughId,
+    required this.players,
+    required this.extrasStore,
+  });
+
+  final String playthroughId;
+  final List<Player> players;
+  final PlayerExtrasStore extrasStore;
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+        child: StatisticsCard(
+          title: AppText.editPlaythroughFirstPlayer,
+          children: [
+            Observer(
+              builder: (_) {
+                final firstPlayerId = extrasStore.firstPlayerIds[playthroughId];
+                return Wrap(
+                  spacing: Dimensions.standardSpacing,
+                  runSpacing: Dimensions.standardSpacing,
+                  children: [
+                    for (final player in players)
+                      InkWell(
+                        onTap: () => extrasStore.setFirstPlayerId(
+                          playthroughId,
+                          player.id == firstPlayerId ? null : player.id,
+                        ),
+                        child: StatsFilterChip(
+                          label: player.name ?? '',
+                          isActive: player.id == firstPlayerId,
+                          icon: player.id == firstPlayerId
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      );
 }
 
 class _NotesSection extends StatelessWidget {

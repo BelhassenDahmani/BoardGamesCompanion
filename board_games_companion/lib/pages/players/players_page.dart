@@ -24,6 +24,7 @@ import '../../widgets/common/text/item_property_title_widget.dart';
 import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_avatar.dart';
 import '../../widgets/player/player_image.dart';
+import '../finger_picker/finger_picker_page.dart';
 import '../player/player_page.dart';
 import '../player_statistics/players_comparison_page.dart';
 import '../player_statistics/players_ranking_page.dart';
@@ -275,8 +276,14 @@ class _Tools extends StatelessWidget {
             onChanged: (_) => onSearchChanged(),
           ),
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: Dimensions.standardSpacing,
             children: [
+              ElevatedIconButton(
+                icon: const DefaultIcon(Icons.touch_app),
+                title: AppText.fingerPickerTitle,
+                onPressed: () => Navigator.pushNamed(context, FingerPickerPage.pageRoute),
+              ),
               ElevatedIconButton(
                 icon: const DefaultIcon(Icons.leaderboard),
                 title: AppText.playersRankingPageTitle,
