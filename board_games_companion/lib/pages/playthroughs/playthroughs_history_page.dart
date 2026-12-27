@@ -63,7 +63,7 @@ class PlaythroughsHistoryPageState extends State<PlaythroughsHistoryPage> {
                   icon: Icon(
                     Icons.history,
                     size: Dimensions.emptyPageTitleIconSize,
-                    color: AppColors.primaryColor,
+                    color: AppColors.accentColor,
                   ),
                   padding: EdgeInsets.only(
                     left: Dimensions.doubleStandardSpacing,

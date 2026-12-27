@@ -30,7 +30,8 @@ class BgcFlexibleSpaceBar extends StatelessWidget {
       centerTitle: true,
       title: Container(
         decoration: BoxDecoration(
-          color: AppColors.accentColor.withAlpha(AppStyles.opacity70Percent),
+          color: AppColors.imageLabelBackgroundColor,
+          border: Border.all(color: AppColors.accentColorDark),
           borderRadius: const BorderRadius.all(
             Radius.circular(AppStyles.defaultCornerRadius),
           ),
@@ -42,7 +43,7 @@ class BgcFlexibleSpaceBar extends StatelessWidget {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: AppColors.defaultTextColor,
+              color: AppColors.accentColorLight,
               fontSize: Dimensions.largeFontSize,
             ),
           ),

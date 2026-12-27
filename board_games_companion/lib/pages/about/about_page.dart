@@ -286,7 +286,7 @@ class _PluginsAndLibrariesSection extends StatelessWidget {
             uri: 'https://pub.dev/packages/freezed',
           ),
           DetailsItem(
-            title: 'Google Fonts - Lato Font',
+            title: 'Google Fonts - Cinzel & Inter',
             subtitle: 'Font used across the entire app',
             uri: 'https://pub.dev/packages/google_fonts',
           ),

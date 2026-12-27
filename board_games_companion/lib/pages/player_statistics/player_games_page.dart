@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:sprintf/sprintf.dart';
+
+import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
+import '../../extensions/int_extensions.dart';
+import '../../models/hive/player.dart';
+import '../../models/navigation/player_statistics_page_arguments.dart';
+import '../../models/play_stats_filter.dart';
+import '../../models/player_profile_statistics.dart';
+import '../../widgets/common/bgc_search_field.dart';
+import '../../widgets/common/page_container.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player_statistics/player_statistics_row.dart';
+import 'player_plays_page.dart';
+import 'player_statistics_view_model.dart';
+
+enum _GamesSort { plays, winRate, name }
+
+/// Lists every game a player has played. Tapping on one shows the plays of that game.
+class PlayerGamesPage extends StatefulWidget {
+  const PlayerGamesPage({
+    required this.viewModel,
+    required this.player,
+    super.key,
+  });
+
+  static const String pageRoute = '/playerGames';
+
+  final PlayerStatisticsViewModel viewModel;
+  final Player player;
+
+  @override
+  State<PlayerGamesPage> createState() => _PlayerGamesPageState();
+}
+
+class _PlayerGamesPageState extends State<PlayerGamesPage> {
+  final _searchController = TextEditingController();
+  _GamesSort _sort = _GamesSort.plays;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: Text(
+            sprintf(AppText.playerGamesPageTitleFormat, [widget.player.name ?? '']),
+            style: AppTheme.titleTextStyle,
+          ),
+        ),
+        body: SafeArea(
+          child: PageContainer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                BgcSearchField(
+                  controller: _searchController,
+                  hintText: AppText.playerGamesSearchHint,
+                  onChanged: (_) => setState(() {}),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+                  child: StatsFilterMenu<_GamesSort>(
+                    value: _sort,
+                    label: _sortLabel(_sort),
+                    options: {for (final sort in _GamesSort.values) sort: _sortLabel(sort)},
+                    onSelected: (sort) => setState(() => _sort = sort),
+                  ),
+                ),
+                Expanded(
+                  child: Observer(
+                    builder: (context) {
+                      final games = _games();
+                      return ListView.builder(
+                        padding: const EdgeInsets.all(Dimensions.standardSpacing),
+                        itemCount: games.length,
+                        itemBuilder: (context, index) => _game(context, games[index]),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  List<PlayerGameStatistics> _games() {
+    final games = (widget.viewModel.statistics(widget.player, const PlayStatsFilter())?.games ??
+            <PlayerGameStatistics>[])
+        .where((game) => matchesSearchQuery(game.boardGame.name, _searchController.text))
+        .toList();
+    switch (_sort) {
+      case _GamesSort.plays:
+        // Already sorted by the number of plays
+        break;
+      case _GamesSort.winRate:
+        games.sort((game, otherGame) {
+          final comparison = _winRateOf(otherGame).compareTo(_winRateOf(game));
+          return comparison != 0 ? comparison : otherGame.totalPlays.compareTo(game.totalPlays);
+        });
+      case _GamesSort.name:
+        games.sort((game, otherGame) => game.boardGame.name
+            .toLowerCase()
+            .compareTo(otherGame.boardGame.name.toLowerCase()));
+    }
+
+    return games;
+  }
+
+  /// Games without any recorded result go to the bottom of the list.
+  double _winRateOf(PlayerGameStatistics game) => game.record.hasPlays ? game.record.winRate : -1;
+
+  Widget _game(BuildContext context, PlayerGameStatistics game) => PlayerStatisticsRow(
+        title: game.boardGame.name,
+        subtitle: [
+          formatPlays(game.totalPlays),
+          if (game.totalPlaytimeInSeconds > 0)
+            game.totalPlaytimeInSeconds.toPlaytimeDuration(showSeconds: false),
+          if (game.bestScore != null)
+            sprintf(AppText.playerGamesBestScoreFormat, [game.bestScoreFormatted]),
+        ].join(', '),
+        value: game.record.hasPlays ? formatWinRate(game.record) : '',
+        onTap: () => Navigator.pushNamed(
+          context,
+          PlayerPlaysPage.pageRoute,
+          arguments: PlayerPlaysPageArguments(
+            player: widget.player,
+            filter: PlayStatsFilter(boardGameId: game.boardGame.id),
+          ),
+        ),
+      );
+
+  String _sortLabel(_GamesSort sort) => switch (sort) {
+        _GamesSort.plays => AppText.playerGamesSortByPlays,
+        _GamesSort.winRate => AppText.playerGamesSortByWinRate,
+        _GamesSort.name => AppText.playerGamesSortByName,
+      };
+}

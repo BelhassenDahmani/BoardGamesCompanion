@@ -28,6 +28,7 @@ import '../../stores/board_games_filters_store.dart';
 import '../../utilities/screenshot_generator.dart';
 import '../../widgets/board_games/board_game_tile.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/bgg_community_member_text_widget.dart';
 import '../../widgets/common/bgg_community_member_user_name_text_field_widget.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
@@ -64,6 +65,7 @@ class CollectionsPage extends StatefulWidget {
 
 class CollectionsPageState extends State<CollectionsPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  final _searchController = TextEditingController();
   late TabController _topTabController;
   late final ScreenshotGenerator _screenshotGenerator;
   late final ReactionDisposer _screenshotGeneratorReacitonDisposer;
@@ -107,14 +109,21 @@ class CollectionsPageState extends State<CollectionsPage>
 
             return Observer(
               builder: (_) {
+                final baseGames = _search(widget.viewModel.baseGamesInCollection);
+                final expansionsMap = {
+                  for (final entry in widget.viewModel.expansionsInCollectionMap.entries)
+                    if (_search(entry.value).isNotEmpty) entry.key: _search(entry.value),
+                };
                 return _Collection(
                   viewModel: widget.viewModel,
+                  searchController: _searchController,
+                  onSearchChanged: () => setState(() {}),
                   isCollectionEmpty: widget.viewModel.isCollectionEmpty,
-                  hasBaseGames: widget.viewModel.anyBaseGamesInCollection,
-                  baseGames: widget.viewModel.baseGamesInCollection,
-                  baseGamesTotal: widget.viewModel.baseGamesInCollectionTotal,
-                  hasExpansions: widget.viewModel.anyExpansionsInCollection,
-                  expansionsMap: widget.viewModel.expansionsInCollectionMap,
+                  hasBaseGames: baseGames.isNotEmpty,
+                  baseGames: baseGames,
+                  baseGamesTotal: baseGames.length,
+                  hasExpansions: expansionsMap.isNotEmpty,
+                  expansionsMap: expansionsMap,
                   selectedTab: widget.viewModel.selectedTab,
                   topTabController: _topTabController,
                   analyticsService: widget.analyticsService,
@@ -136,10 +145,15 @@ class CollectionsPageState extends State<CollectionsPage>
 
   @override
   void dispose() {
+    _searchController.dispose();
     _topTabController.dispose();
     _screenshotGeneratorReacitonDisposer();
     super.dispose();
   }
+
+  List<BoardGameDetails> _search(List<BoardGameDetails> boardGames) => boardGames
+      .where((boardGame) => matchesSearchQuery(boardGame.name, _searchController.text))
+      .toList();
 
   Future<void> _shareScreenshot(BuildContext context, File screenshotFile) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -181,6 +195,8 @@ class CollectionsPageState extends State<CollectionsPage>
 class _Collection extends StatelessWidget {
   const _Collection({
     required this.viewModel,
+    required this.searchController,
+    required this.onSearchChanged,
     required this.isCollectionEmpty,
     required this.hasBaseGames,
     required this.baseGames,
@@ -195,6 +211,8 @@ class _Collection extends StatelessWidget {
   });
 
   final CollectionsViewModel viewModel;
+  final TextEditingController searchController;
+  final VoidCallback onSearchChanged;
   final bool isCollectionEmpty;
   final bool hasBaseGames;
   final List<BoardGameDetails> baseGames;
@@ -227,6 +245,20 @@ class _Collection extends StatelessWidget {
             },
           ),
         if (!isCollectionEmpty) ...[
+          SliverToBoxAdapter(
+            child: BgcSearchField(
+              controller: searchController,
+              hintText: AppText.collectionsSearchHintText,
+              onChanged: (_) => onSearchChanged(),
+            ),
+          ),
+          if (!hasBaseGames && !hasExpansions)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(Dimensions.standardSpacing),
+                child: Text(AppText.collectionsSearchNoResults),
+              ),
+            ),
           if (hasBaseGames) ...[
             SliverPersistentHeader(
               delegate: BgcSliverTitleHeaderDelegate.action(
@@ -454,7 +486,7 @@ class _Empty extends StatelessWidget {
                 Icon(
                   Icons.sentiment_dissatisfied_sharp,
                   size: Dimensions.emptyPageTitleIconSize,
-                  color: AppColors.primaryColor,
+                  color: AppColors.accentColor,
                 ),
                 SizedBox(height: Dimensions.doubleStandardSpacing),
                 Text.rich(
@@ -565,7 +597,7 @@ class _EmptyCollection extends StatelessWidget {
                   icon: Icon(
                     Icons.apps_outage,
                     size: Dimensions.emptyPageTitleIconSize,
-                    color: AppColors.primaryColor,
+                    color: AppColors.accentColor,
                   ),
                   subtitle: AppText.collectionsPageNoGamesInCollectionSubtitle,
                 ),

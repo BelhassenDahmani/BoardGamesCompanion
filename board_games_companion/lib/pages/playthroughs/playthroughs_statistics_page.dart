@@ -110,7 +110,7 @@ class _NoStats extends StatelessWidget {
           icon: Icon(
             Icons.query_stats,
             size: Dimensions.emptyPageTitleIconSize,
-            color: AppColors.primaryColor,
+            color: AppColors.accentColor,
           ),
         ),
       ),

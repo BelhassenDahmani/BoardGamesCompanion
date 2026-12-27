@@ -11,19 +11,31 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/date_time_extensions.dart';
 import '../../extensions/int_extensions.dart';
+import '../../models/hive/player.dart';
+import '../../models/navigation/player_statistics_page_arguments.dart';
+import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
-import '../common/section_header.dart';
+import '../../pages/player_statistics/player_games_page.dart';
+import '../../pages/player_statistics/player_plays_page.dart';
+import '../../pages/player_statistics/players_comparison_page.dart';
+import '../common/default_icon.dart';
+import '../common/elevated_icon_button.dart';
 import '../common/stats/vertical_statistics_item.dart';
-import 'player_image.dart';
+import '../player_statistics/player_statistics_row.dart';
+import '../player_statistics/statistics_card.dart';
 
-/// All-time statistics shown at the bottom of a player's page.
+/// All-time statistics shown at the bottom of a player's page. Tapping on any of them shows the
+/// games or the plays behind it.
 class PlayerProfileStatisticsSection extends StatelessWidget {
   const PlayerProfileStatisticsSection({
+    required this.player,
     required this.statistics,
     super.key,
   });
 
   static const int _maxNumberOfGamesToDisplay = 10;
+
+  final Player player;
 
   /// Null when the player hasn't finished any game yet.
   final PlayerProfileStatistics? statistics;
@@ -32,15 +44,9 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final statistics = this.statistics;
     if (statistics == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader.title(title: AppText.playerStatsOverallSectionTitle),
-          const Padding(
-            padding: EdgeInsets.all(Dimensions.standardSpacing),
-            child: Text(AppText.playerStatsNoPlays),
-          ),
-        ],
+      return const StatisticsCard(
+        title: AppText.playerStatsOverallSectionTitle,
+        children: [Text(AppText.playerStatsNoPlays)],
       );
     }
 
@@ -53,136 +59,197 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader.title(title: AppText.playerStatsOverallSectionTitle),
-        _OverallStatistics(statistics: statistics),
-        if (statistics.competitiveRecord.hasPlays || statistics.coopRecord.hasPlays) ...[
-          SectionHeader.title(title: AppText.playerStatsWinRateSectionTitle),
-          _Section(
+        StatisticsCard(
+          title: AppText.playerStatsOverallSectionTitle,
+          children: [
+            _OverallStatistics(
+              statistics: statistics,
+              onPlaysTap: () => _showPlays(context, const PlayStatsFilter()),
+              onGamesTap: () => _showGames(context),
+            ),
+            const SizedBox(height: Dimensions.doubleStandardSpacing),
+            Center(
+              child: ElevatedIconButton(
+                icon: const DefaultIcon(Icons.compare_arrows),
+                title: AppText.playersComparisonPageTitle,
+                onPressed: () => _compare(context, null),
+              ),
+            ),
+          ],
+        ),
+        if (statistics.competitiveRecord.hasPlays || statistics.coopRecord.hasPlays)
+          StatisticsCard(
+            title: AppText.playerStatsWinRateSectionTitle,
             children: [
               if (statistics.competitiveRecord.hasPlays)
                 _WinRate(
                   title: AppText.playerStatsCompetitive,
                   record: statistics.competitiveRecord,
+                  onTap: () => _showPlays(
+                    context,
+                    const PlayStatsFilter(playType: PlayType.competitive),
+                  ),
                 ),
               if (statistics.coopRecord.hasPlays)
-                _WinRate(title: AppText.playerStatsCoop, record: statistics.coopRecord),
+                _WinRate(
+                  title: AppText.playerStatsCoop,
+                  record: statistics.coopRecord,
+                  onTap: () =>
+                      _showPlays(context, const PlayStatsFilter(playType: PlayType.coop)),
+                ),
             ],
           ),
-        ],
-        if (rivalryRecords.isNotEmpty) ...[
-          SectionHeader.title(title: AppText.playerStatsRivalrySectionTitle),
-          _Section(
+        if (rivalryRecords.isNotEmpty)
+          StatisticsCard(
+            title: AppText.playerStatsRivalrySectionTitle,
             children: [
               for (final entry in rivalryRecords.entries)
-                _HeadToHead(record: entry.value, label: entry.key),
+                _HeadToHead(
+                  record: entry.value,
+                  label: entry.key,
+                  onTap: () => _compare(context, entry.value.opponent),
+                ),
             ],
           ),
-        ],
-        if (statistics.headToHeadRecords.isNotEmpty) ...[
-          SectionHeader.title(title: AppText.playerStatsHeadToHeadSectionTitle),
-          _Section(
+        if (statistics.headToHeadRecords.isNotEmpty)
+          StatisticsCard(
+            title: AppText.playerStatsHeadToHeadSectionTitle,
+            count: statistics.headToHeadRecords.length,
             children: [
-              for (final record in statistics.headToHeadRecords) _HeadToHead(record: record),
+              for (final record in statistics.headToHeadRecords)
+                _HeadToHead(record: record, onTap: () => _compare(context, record.opponent)),
             ],
           ),
-        ],
-        if (statistics.games.isNotEmpty) ...[
-          SectionHeader.title(title: AppText.playerStatsGamesSectionTitle),
-          _Section(
+        if (statistics.games.isNotEmpty)
+          StatisticsCard(
+            title: AppText.playerStatsGamesSectionTitle,
             children: [
               for (final game in statistics.games.take(_maxNumberOfGamesToDisplay))
-                _Game(game: game),
+                PlayerStatisticsRow(
+                  title: game.boardGame.name,
+                  subtitle: formatPlays(game.totalPlays),
+                  value: game.record.hasPlays ? formatWinRate(game.record) : '',
+                  onTap: () => _showPlays(
+                    context,
+                    PlayStatsFilter(boardGameId: game.boardGame.id),
+                  ),
+                ),
+              PlayerStatisticsRow(
+                title: AppText.playerStatsSeeAllGames,
+                value: '${statistics.games.length}',
+                onTap: () => _showGames(context),
+              ),
             ],
           ),
-        ],
-        SectionHeader.title(title: AppText.playerStatsPlaysPerMonthSectionTitle),
-        _PlaysPerMonth(playsPerMonth: statistics.playsPerMonth),
-        SectionHeader.title(title: AppText.playerStatsPlaysPerYearSectionTitle),
-        _Section(
+        StatisticsCard(
+          title: AppText.playerStatsPlaysPerMonthSectionTitle,
+          children: [
+            _PlaysPerMonth(
+              playsPerMonth: statistics.playsPerMonth,
+              onTap: (month) => _showPlays(
+                context,
+                PlayStatsFilter.between(month, DateTime(month.year, month.month + 1, 0)),
+              ),
+            ),
+          ],
+        ),
+        StatisticsCard(
+          title: AppText.playerStatsPlaysPerYearSectionTitle,
           children: [
             for (final year in statistics.playsPerYear)
-              _ValueRow(title: '${year.start.year}', value: _formatPlays(year.plays)),
+              PlayerStatisticsRow(
+                title: '${year.start.year}',
+                value: formatPlays(year.plays),
+                onTap: () => _showPlays(
+                  context,
+                  PlayStatsFilter.between(year.start, DateTime(year.start.year, 12, 31)),
+                ),
+              ),
           ],
         ),
       ],
     );
   }
-}
 
-String _formatPlays(int plays) => sprintf(
-      plays == 1 ? AppText.playerStatsPlaysSingularFormat : AppText.playerStatsPlaysPluralFormat,
-      [plays],
-    );
+  void _showPlays(BuildContext context, PlayStatsFilter filter) => Navigator.pushNamed(
+        context,
+        PlayerPlaysPage.pageRoute,
+        arguments: PlayerPlaysPageArguments(player: player, filter: filter),
+      );
 
-String _formatWinRate(WinRecord record) =>
-    sprintf(AppText.playerStatsWinRateFormat, [(record.winRate * 100).round()]);
+  void _showGames(BuildContext context) => Navigator.pushNamed(
+        context,
+        PlayerGamesPage.pageRoute,
+        arguments: PlayerGamesPageArguments(player: player),
+      );
 
-class _Section extends StatelessWidget {
-  const _Section({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(Dimensions.standardSpacing),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final child in children)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.halfStandardSpacing),
-                child: child,
-              ),
-          ],
-        ),
+  void _compare(BuildContext context, Player? opponent) => Navigator.pushNamed(
+        context,
+        PlayersComparisonPage.pageRoute,
+        arguments: PlayersComparisonPageArguments(player: player, opponent: opponent),
       );
 }
 
 class _OverallStatistics extends StatelessWidget {
-  const _OverallStatistics({required this.statistics});
+  const _OverallStatistics({
+    required this.statistics,
+    required this.onPlaysTap,
+    required this.onGamesTap,
+  });
 
   static const double _iconSize = 28;
 
   final PlayerProfileStatistics statistics;
+  final VoidCallback onPlaysTap;
+  final VoidCallback onGamesTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(Dimensions.standardSpacing),
-        child: Wrap(
-          alignment: WrapAlignment.spaceAround,
-          spacing: Dimensions.doubleStandardSpacing,
-          runSpacing: Dimensions.doubleStandardSpacing,
-          children: [
-            VerticalStatisticsItem.withMaterialIcon(
+  Widget build(BuildContext context) => Wrap(
+        alignment: WrapAlignment.spaceAround,
+        spacing: Dimensions.doubleStandardSpacing,
+        runSpacing: Dimensions.doubleStandardSpacing,
+        children: [
+          InkWell(
+            onTap: onPlaysTap,
+            child: VerticalStatisticsItem.withMaterialIcon(
               icon: Icons.casino,
               iconColor: AppColors.playedGamesStatColor,
               iconSize: _iconSize,
               text: '${statistics.totalPlays}',
               subtitle: AppText.playerStatsTotalPlays,
             ),
-            VerticalStatisticsItem.withMaterialIcon(
+          ),
+          InkWell(
+            onTap: onGamesTap,
+            child: VerticalStatisticsItem.withMaterialIcon(
               icon: Icons.grid_on,
               iconColor: AppColors.averagePlayerCountStatColor,
               iconSize: _iconSize,
               text: '${statistics.differentGamesPlayed}',
               subtitle: AppText.playerStatsDifferentGames,
             ),
-            VerticalStatisticsItem.withMaterialIcon(
+          ),
+          InkWell(
+            onTap: onGamesTap,
+            child: VerticalStatisticsItem.withMaterialIcon(
               icon: Icons.timelapse,
               iconColor: AppColors.totalPlaytimeStatColor,
               iconSize: _iconSize,
               text: statistics.totalPlaytimeInSeconds.toPlaytimeDuration(showSeconds: false),
               subtitle: AppText.playerStatsTotalPlaytime,
             ),
-            VerticalStatisticsItem.withFontAwesomeIcon(
+          ),
+          InkWell(
+            onTap: onPlaysTap,
+            child: VerticalStatisticsItem.withFontAwesomeIcon(
               icon: FontAwesomeIcons.calendar,
               iconColor: AppColors.averagePlaytimeStatColor,
               iconSize: _iconSize,
               text: statistics.lastTimePlayed.toDaysAgo(),
               subtitle: AppText.playerStatsLastPlayed,
             ),
-          ],
-        ),
+          ),
+        ],
       );
 }
 
@@ -190,30 +257,34 @@ class _WinRate extends StatelessWidget {
   const _WinRate({
     required this.title,
     required this.record,
+    required this.onTap,
   });
 
   final String title;
   final WinRecord record;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _ValueRow(
+          PlayerStatisticsRow(
             title: title,
-            value: _formatWinRate(record),
-            subtitle: sprintf(AppText.playerStatsWinsOutOfFormat, [record.wins, record.plays]),
+            value: formatWinRate(record),
+            subtitle: formatWinsOutOf(record),
+            hasSeparator: false,
+            onTap: onTap,
           ),
-          const SizedBox(height: Dimensions.halfStandardSpacing),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
             child: LinearProgressIndicator(
               value: record.winRate,
               minHeight: Dimensions.standardSpacing,
               color: AppColors.accentColor,
-              backgroundColor: AppColors.primaryColor,
+              backgroundColor: AppColors.lineColor,
             ),
           ),
+          const SizedBox(height: Dimensions.halfStandardSpacing),
         ],
       );
 }
@@ -221,110 +292,50 @@ class _WinRate extends StatelessWidget {
 class _HeadToHead extends StatelessWidget {
   const _HeadToHead({
     required this.record,
+    required this.onTap,
     this.label,
   });
 
-  static const Size _avatarSize = Size(40, 40);
-
   final HeadToHeadRecord record;
+  final VoidCallback onTap;
   final String? label;
 
   @override
   Widget build(BuildContext context) {
     final opponentName = record.opponent.name ?? '';
-    final result = record.ties == 0
-        ? sprintf(AppText.playerStatsHeadToHeadFormat, [record.wins, record.losses])
-        : sprintf(
-            AppText.playerStatsHeadToHeadWithTiesFormat,
-            [record.wins, record.losses, record.ties],
-          );
-
-    return Row(
-      children: [
-        SizedBox.fromSize(
-          size: _avatarSize,
-          child: PlayerImage(
-            imageUri: record.opponent.avatarImageUri,
-            avatarImageSize: _avatarSize,
-          ),
-        ),
-        const SizedBox(width: Dimensions.standardSpacing),
-        Expanded(
-          child: _ValueRow(
-            title: label == null ? opponentName : '$label: $opponentName',
-            subtitle: sprintf(
-              AppText.playerStatsPlaysTogetherFormat,
-              [_formatPlays(record.sharedPlays)],
-            ),
-            value: record.competitivePlays == 0 ? '' : result,
-          ),
-        ),
-      ],
+    return PlayerStatisticsRow(
+      leading: PlayerStatisticsAvatar(player: record.opponent),
+      title: label == null ? opponentName : '$label: $opponentName',
+      subtitle:
+          sprintf(AppText.playerStatsPlaysTogetherFormat, [formatPlays(record.sharedPlays)]),
+      value: formatHeadToHead(record),
+      onTap: onTap,
     );
   }
 }
 
-class _Game extends StatelessWidget {
-  const _Game({required this.game});
-
-  final PlayerGameStatistics game;
-
-  @override
-  Widget build(BuildContext context) => _ValueRow(
-        title: game.boardGame.name,
-        subtitle: _formatPlays(game.totalPlays),
-        value: game.record.hasPlays ? _formatWinRate(game.record) : '',
-      );
-}
-
-class _ValueRow extends StatelessWidget {
-  const _ValueRow({
-    required this.title,
-    required this.value,
-    this.subtitle,
-  });
-
-  final String title;
-  final String value;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTheme.theme.textTheme.bodyLarge),
-                if (subtitle != null)
-                  Text(subtitle!, style: AppTheme.theme.textTheme.titleMedium),
-              ],
-            ),
-          ),
-          const SizedBox(width: Dimensions.standardSpacing),
-          Text(value, style: AppTheme.theme.textTheme.displaySmall),
-        ],
-      );
-}
-
 class _PlaysPerMonth extends StatelessWidget {
-  const _PlaysPerMonth({required this.playsPerMonth});
+  const _PlaysPerMonth({
+    required this.playsPerMonth,
+    required this.onTap,
+  });
 
   static const double _maxBarHeight = 80;
 
   final List<PeriodPlays> playsPerMonth;
+  final ValueChanged<DateTime> onTap;
 
   @override
   Widget build(BuildContext context) {
     final highestNumberOfPlays = playsPerMonth.map((month) => month.plays).reduce(max);
 
-    return Padding(
-      padding: const EdgeInsets.all(Dimensions.standardSpacing),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final month in playsPerMonth)
-            Expanded(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final month in playsPerMonth)
+          Expanded(
+            child: InkWell(
+              onTap: month.plays == 0 ? null : () => onTap(month.start),
               child: Column(
                 children: [
                   Text(
@@ -350,8 +361,8 @@ class _PlaysPerMonth extends StatelessWidget {
                 ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

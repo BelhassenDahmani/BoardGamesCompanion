@@ -24,7 +24,8 @@ class BoardGameName extends StatelessWidget {
       ),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.accentColor.withAlpha(AppStyles.opacity70Percent),
+          color: AppColors.imageLabelBackgroundColor,
+          border: Border.all(color: AppColors.accentColorDark),
           borderRadius: const BorderRadius.all(Radius.circular(AppStyles.defaultCornerRadius)),
         ),
         child: Padding(
@@ -33,7 +34,7 @@ class BoardGameName extends StatelessWidget {
             name,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.defaultTextColor,
+              color: AppColors.accentColorLight,
               fontSize: fontSize,
             ),
           ),

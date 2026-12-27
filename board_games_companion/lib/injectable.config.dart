@@ -24,6 +24,7 @@ import 'pages/edit_playthrough/playthrough_note_view_model.dart' as _i181;
 import 'pages/home/home_view_model.dart' as _i768;
 import 'pages/hot_board_games/hot_board_games_view_model.dart' as _i24;
 import 'pages/player/player_view_model.dart' as _i316;
+import 'pages/player_statistics/player_statistics_view_model.dart' as _i731;
 import 'pages/players/players_view_model.dart' as _i441;
 import 'pages/plays/plays_view_model.dart' as _i877;
 import 'pages/playthroughs/playthrough_migration_view_model.dart' as _i272;
@@ -145,6 +146,13 @@ _i174.GetIt $initGetIt(
       () => _i441.PlayersViewModel(gh<_i182.PlayersStore>()));
   gh.factory<_i950.PlaythroughPlayersSelectionViewModel>(() =>
       _i950.PlaythroughPlayersSelectionViewModel(gh<_i182.PlayersStore>()));
+  gh.factory<_i731.PlayerStatisticsViewModel>(
+      () => _i731.PlayerStatisticsViewModel(
+            gh<_i182.PlayersStore>(),
+            gh<_i85.PlaythroughsStore>(),
+            gh<_i145.ScoresStore>(),
+            gh<_i839.BoardGamesStore>(),
+          ));
   gh.factory<_i316.PlayerViewModel>(() => _i316.PlayerViewModel(
         gh<_i182.PlayersStore>(),
         gh<_i85.PlaythroughsStore>(),

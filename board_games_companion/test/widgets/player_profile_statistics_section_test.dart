@@ -5,20 +5,20 @@ import 'package:board_games_companion/models/player_profile_statistics.dart';
 import 'package:board_games_companion/widgets/player/player_profile_statistics_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   Future<void> pump(WidgetTester tester, PlayerProfileStatistics? statistics) async {
     tester.view
-      ..physicalSize = const Size(360, 2400)
+      ..physicalSize = const Size(360, 3000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: PlayerProfileStatisticsSection(statistics: statistics),
+          child: PlayerProfileStatisticsSection(
+            player: const Player(id: 'me', name: 'Me'),
+            statistics: statistics,
+          ),
         ),
       ),
     ));

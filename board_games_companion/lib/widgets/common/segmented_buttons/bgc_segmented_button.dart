@@ -26,7 +26,7 @@ class BgcSegmentedButton<TValue> extends StatelessWidget {
     if (_isSelected) {
       return Expanded(
         child: ElevatedContainer(
-          backgroundColor: AppColors.accentColor,
+          backgroundColor: AppColors.accentColorDark,
           child: _child,
         ),
       );

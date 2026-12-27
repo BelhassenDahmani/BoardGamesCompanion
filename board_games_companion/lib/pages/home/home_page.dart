@@ -147,6 +147,7 @@ class HomePageState extends BasePageState<HomePage> with SingleTickerProviderSta
                       builder: (_) {
                         return SpeedDial(
                           icon: Icons.search,
+                          foregroundColor: AppColors.onAccentColor,
                           backgroundColor: AppColors.accentColor,
                           activeBackgroundColor: AppColors.redColor,
                           overlayColor: AppColors.dialogBackgroundColor,
@@ -159,7 +160,11 @@ class HomePageState extends BasePageState<HomePage> with SingleTickerProviderSta
                               SpeedDialChild(
                                 child: const Icon(Icons.grid_on),
                                 backgroundColor: AppColors.accentColor,
-                                foregroundColor: Colors.white,
+                                foregroundColor: AppColors.onAccentColor,
+                                labelStyle: const TextStyle(
+                                  color: AppColors.onAccentColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
                                 label: AppText.homePageSearchCollectionsDialOptionText,
                                 labelBackgroundColor: AppColors.accentColor,
                                 shape: const CircleBorder(),
@@ -168,7 +173,11 @@ class HomePageState extends BasePageState<HomePage> with SingleTickerProviderSta
                             SpeedDialChild(
                               child: const FaIcon(FontAwesomeIcons.globe),
                               backgroundColor: AppColors.greenColor,
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppColors.onAccentColor,
+                              labelStyle: const TextStyle(
+                                color: AppColors.onAccentColor,
+                                fontWeight: FontWeight.bold,
+                              ),
                               label: AppText.homePageSearchOnlineDialOptionText,
                               labelBackgroundColor: AppColors.greenColor,
                               shape: const CircleBorder(),

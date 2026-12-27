@@ -26,14 +26,15 @@ class PlayerAvatarSubtitle extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: const BorderRadius.all(Radius.circular(AppStyles.defaultCornerRadius)),
-            color: AppColors.accentColor.withAlpha(AppStyles.opacity70Percent),
+            color: AppColors.imageLabelBackgroundColor,
+          border: Border.all(color: AppColors.accentColorDark),
           ),
           child: Padding(
             padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
             child: Text(
               player.name ?? '',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.defaultTextColor),
+              style: const TextStyle(color: AppColors.accentColorLight),
             ),
           ),
         ),

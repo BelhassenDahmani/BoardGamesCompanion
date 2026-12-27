@@ -11,6 +11,7 @@ import 'models/navigation/board_game_details_page_arguments.dart';
 import 'models/navigation/create_board_game_page_arguments.dart';
 import 'models/navigation/edit_playthrough_page_arguments.dart';
 import 'models/navigation/player_page_arguments.dart';
+import 'models/navigation/player_statistics_page_arguments.dart';
 import 'models/navigation/playthough_note_page_arguments.dart';
 import 'models/navigation/playthrough_migration_page_arguments.dart';
 import 'models/navigation/playthroughs_page_arguments.dart';
@@ -29,6 +30,11 @@ import 'pages/home/home_page.dart';
 import 'pages/home/home_view_model.dart';
 import 'pages/player/player_page.dart';
 import 'pages/player/player_view_model.dart';
+import 'pages/player_statistics/player_games_page.dart';
+import 'pages/player_statistics/player_plays_page.dart';
+import 'pages/player_statistics/player_statistics_view_model.dart';
+import 'pages/player_statistics/players_comparison_page.dart';
+import 'pages/player_statistics/players_ranking_page.dart';
 import 'pages/playthroughs/playthrough_migration_page.dart';
 import 'pages/playthroughs/playthrough_migration_view_model.dart';
 import 'pages/playthroughs/playthrough_players_selection_page.dart';
@@ -141,6 +147,54 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               transitionsBuilder: (_, animation, secondaryAnimation, child) => FadeScaleTransition(
                 animation: animation,
                 child: child,
+              ),
+            );
+
+          case PlayerPlaysPage.pageRoute:
+            final arguments = routeSettings.arguments as PlayerPlaysPageArguments;
+            final viewModel = getIt<PlayerStatisticsViewModel>();
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => PlayerPlaysPage(
+                viewModel: viewModel,
+                player: arguments.player,
+                opponent: arguments.opponent,
+                initialFilter: arguments.filter,
+              ),
+            );
+
+          case PlayerGamesPage.pageRoute:
+            final arguments = routeSettings.arguments as PlayerGamesPageArguments;
+            final viewModel = getIt<PlayerStatisticsViewModel>();
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => PlayerGamesPage(viewModel: viewModel, player: arguments.player),
+            );
+
+          case PlayersRankingPage.pageRoute:
+            final arguments = routeSettings.arguments as PlayersRankingPageArguments;
+            final viewModel = getIt<PlayerStatisticsViewModel>();
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => PlayersRankingPage(
+                viewModel: viewModel,
+                initialFilter: arguments.filter,
+              ),
+            );
+
+          case PlayersComparisonPage.pageRoute:
+            final arguments = routeSettings.arguments as PlayersComparisonPageArguments;
+            final viewModel = getIt<PlayerStatisticsViewModel>();
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => PlayersComparisonPage(
+                viewModel: viewModel,
+                initialPlayer: arguments.player,
+                initialOpponent: arguments.opponent,
               ),
             );
 

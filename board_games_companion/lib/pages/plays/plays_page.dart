@@ -408,7 +408,7 @@ class _NoPlaysStatsSliver extends StatelessWidget {
               icon: Icon(
                 FontAwesomeIcons.dice,
                 size: Dimensions.emptyPageTitleIconSize,
-                color: AppColors.primaryColor,
+                color: AppColors.accentColor,
               ),
               subtitle: AppText.playsPageOverallStatsNoPlayesSubtitle,
             ),
@@ -440,7 +440,7 @@ class _NoPlaysInPeriodEmptyPageSliver extends StatelessWidget {
               icon: Icon(
                 Icons.query_stats,
                 size: Dimensions.emptyPageTitleIconSize,
-                color: AppColors.primaryColor,
+                color: AppColors.accentColor,
               ),
               subtitle: AppText.playsPageOverallStatsTimePeriodSubtitle,
             ),
@@ -1709,7 +1709,7 @@ class _NoPlaythroughsSliver extends StatelessWidget {
               FaIcon(
                 FontAwesomeIcons.dice,
                 size: Dimensions.emptyPageTitleIconSize,
-                color: AppColors.primaryColor,
+                color: AppColors.accentColor,
               ),
               SizedBox(height: Dimensions.doubleStandardSpacing),
               Text.rich(
@@ -1748,7 +1748,7 @@ class _NoBoardGamesSliver extends StatelessWidget {
               FaIcon(
                 Icons.grid_on,
                 size: Dimensions.emptyPageTitleIconSize,
-                color: AppColors.primaryColor,
+                color: AppColors.accentColor,
               ),
               SizedBox(height: Dimensions.doubleStandardSpacing),
               Text.rich(
@@ -1792,7 +1792,7 @@ class _NoBoardGamesToShuffleSliver extends StatelessWidget {
                   FaIcon(
                     FontAwesomeIcons.arrowsSpin,
                     size: Dimensions.emptyPageTitleIconSize,
-                    color: AppColors.primaryColor,
+                    color: AppColors.accentColor,
                   ),
                   SizedBox(height: Dimensions.doubleStandardSpacing),
                   Text.rich(

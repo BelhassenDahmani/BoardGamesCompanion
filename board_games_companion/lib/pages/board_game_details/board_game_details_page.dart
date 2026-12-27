@@ -209,7 +209,7 @@ class _Error extends StatelessWidget {
                 const Icon(
                   Icons.error,
                   size: Dimensions.emptyPageTitleIconSize,
-                  color: AppColors.primaryColor,
+                  color: AppColors.accentColor,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
                 const Text(

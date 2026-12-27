@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../common/app_colors.dart';
+
 class DividerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.black;
+    final paint = Paint()..color = AppColors.lineColor;
     canvas.drawLine(
       const Offset(0, 0),
       Offset(size.width, 0),

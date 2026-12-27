@@ -13,7 +13,7 @@ class BoardGameRatingHexagon extends StatelessWidget {
       double width = Dimensions.boardGameDetailsHexagonSize,
       double height = Dimensions.boardGameDetailsHexagonSize,
       double fontSize = Dimensions.boardGameDetailsHexagonFontSize,
-      Color fontColor = AppColors.defaultTextColor,
+      Color fontColor = AppColors.onAccentColor,
       Color hexColor = AppColors.accentColor,
       int hexColorOpacity = AppStyles.opacity90Percent})
       : _rating = rating,

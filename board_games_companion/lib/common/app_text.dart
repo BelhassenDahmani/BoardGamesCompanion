@@ -269,6 +269,7 @@ class AppText {
       '''It looks there's no players that match the search phrase ''';
   static const playerPageSearchHintText = 'Search for players';
 
+  static const collectionsSearchNoResults = 'No games match your search.';
   static const collectionsSearchHintText = 'Search in your collections';
   static const onlineSearchHintText = 'Search online';
 
@@ -459,4 +460,63 @@ class AppText {
   static const playerStatsGamesSectionTitle = 'Most played games';
   static const playerStatsPlaysPerMonthSectionTitle = 'Last 12 months';
   static const playerStatsPlaysPerYearSectionTitle = 'Plays per year';
+  static const playerStatsSeeAllGames = 'See all games';
+
+  static const playStatsFilterGame = 'All games';
+  static const playStatsFilterGamePageTitle = 'Pick a game';
+  static const playStatsFilterClear = 'Clear';
+  static const playStatsFilterPeriodAllTime = 'All time';
+  static const playStatsFilterPeriodLast30Days = 'Last 30 days';
+  static const playStatsFilterPeriodLast12Months = 'Last 12 months';
+  static const playStatsFilterPeriodThisYear = 'This year';
+  static const playStatsFilterPeriodLastYear = 'Last year';
+  static const playStatsFilterPeriodCustom = 'Pick dates...';
+  static const playStatsFilterTypeAll = 'All types';
+  static const playStatsFilterTypeCompetitive = 'Competitive';
+  static const playStatsFilterTypeCoop = 'Co-op';
+  static const playStatsFilterPlayersAll = 'Any players';
+  static const playStatsFilterPlayersSolo = 'Solo';
+  static const playStatsFilterPlayersFormat = '%i players';
+  static const playStatsFilterPlayersOrMoreFormat = '%i+ players';
+  static const playStatsNoResults = 'No plays match these filters.';
+
+  static const playersRankingPageTitle = 'Ranking';
+  static const playersRankingWins = 'Wins';
+  static const playersRankingWinRate = 'Win rate';
+  static const playersRankingPlays = 'Plays';
+  static const playersRankingDifferentGames = 'Different games';
+  static const playersRankingPlaytime = 'Playtime';
+  static const playersRankingBestScore = 'Best score';
+  static const playersRankingAverageScore = 'Avg. score';
+  static const playersRankingMinimumPlaysFormat = 'Min. %i plays';
+  static const playersRankingNoMinimumPlays = 'No minimum';
+  static const playersRankingScoresHint = 'Pick a game to also rank by best or average score.';
+
+  static const playersComparisonPageTitle = 'Compare';
+  static const playersComparisonPickPlayer = 'Pick a player';
+  static const playersComparisonInstructions = 'Pick two players to compare them.';
+  static const playersComparisonOnlyTogether = 'Only plays together';
+  static const playersComparisonCompetitiveWinRate = 'Competitive win rate';
+  static const playersComparisonCoopWinRate = 'Co-op win rate';
+  static const playersComparisonLastPlayed = 'Last played';
+  static const playersComparisonMostPlayedGame = 'Most played game';
+  static const playersComparisonByGame = 'Game by game';
+  static const playersComparisonNoPlaysTogether = 'No plays together match these filters.';
+
+  static const playerPlaysPageTitleFormat = '%s - plays';
+  static const playerPlaysPageTogetherTitleFormat = '%s & %s - plays';
+  static const playerPlaysAllResults = 'All results';
+  static const playerPlaysWon = 'Won';
+  static const playerPlaysLost = 'Lost';
+  static const playerPlaysPlaceFormat = '%i%s of %i';
+  static const playerPlaysPointsFormat = '%s pts';
+  static const playerPlaysWithFormat = 'with %s';
+  static const playerPlaysRemovedGame = 'Removed game';
+
+  static const playerGamesPageTitleFormat = '%s - games';
+  static const playerGamesSearchHint = 'Search for a game';
+  static const playerGamesSortByPlays = 'Most played';
+  static const playerGamesSortByWinRate = 'Best win rate';
+  static const playerGamesSortByName = 'Name';
+  static const playerGamesBestScoreFormat = 'best %s';
 }

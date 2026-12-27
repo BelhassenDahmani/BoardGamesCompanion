@@ -41,12 +41,12 @@ class ElevatedIconButton extends StatelessWidget {
               return AppColors.darkGreyColor.withValues(alpha: .4);
             }
 
-            return AppColors.defaultTextColor;
+            return AppColors.onAccentColor;
           },
         ),
         textStyle: const WidgetStatePropertyAll(
           TextStyle(
-            color: AppColors.defaultTextColor,
+            color: AppColors.onAccentColor,
             fontWeight: FontWeight.bold,
           ),
         ),

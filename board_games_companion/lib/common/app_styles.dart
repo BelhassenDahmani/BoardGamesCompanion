@@ -18,7 +18,7 @@ class AppStyles {
   static const double boardGameTileImageCircularRadius = 15;
   static const double boardGameTileImageShadowBlur = 1.5;
 
-  static const Color defaultShadowColor = Colors.blueGrey;
+  static const Color defaultShadowColor = AppColors.blackColor;
 
   static const int opacity10Percent = 10 * _maxOpacityDecimal ~/ _hundredPercent;
   static const int opacity20Percent = 20 * _maxOpacityDecimal ~/ _hundredPercent;
@@ -38,7 +38,7 @@ class AppStyles {
     fontSize: 32,
   );
 
-  static const double panelContainerCornerRadius = defaultCornerRadius * 3;
+  static const double panelContainerCornerRadius = 12;
 
   static const BoxDecoration tileGradientBoxDecoration = BoxDecoration(
     gradient: LinearGradient(
@@ -46,11 +46,12 @@ class AppStyles {
       end: Alignment.bottomRight,
       stops: [0.2, 0.5, 0.9],
       colors: [
-        AppColors.endDefaultPageBackgroundColorGradient,
-        AppColors.startDefaultPageBackgroundColorGradient,
-        AppColors.endDefaultPageBackgroundColorGradient,
+        AppColors.primaryColor,
+        AppColors.primaryColorLight,
+        AppColors.primaryColor,
       ],
     ),
+    border: Border.fromBorderSide(BorderSide(color: AppColors.lineColor)),
     borderRadius: AppTheme.defaultBorderRadius,
   );
 }

@@ -1,0 +1,113 @@
+import 'package:board_games_companion/common/enums/game_classification.dart';
+import 'package:board_games_companion/common/enums/game_family.dart';
+import 'package:board_games_companion/common/enums/playthrough_status.dart';
+import 'package:board_games_companion/models/hive/board_game_details.dart';
+import 'package:board_games_companion/models/hive/board_game_settings.dart';
+import 'package:board_games_companion/models/hive/no_score_game_result.dart';
+import 'package:board_games_companion/models/hive/player.dart';
+import 'package:board_games_companion/models/hive/playthrough.dart';
+import 'package:board_games_companion/models/hive/score.dart';
+import 'package:board_games_companion/models/hive/score_game_results.dart';
+import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
+import 'package:mobx/mobx.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'board_games_store_mock.dart';
+import 'players_store_mock.dart';
+import 'playthroughs_store_mock.dart';
+import 'scores_store_mock.dart';
+
+/// Stores filled with made up players, games and plays.
+class PlayerStatisticsTestData {
+  PlayerStatisticsTestData() {
+    for (var i = 0; i < 24; i++) {
+      final isCoop = i % 6 == 5;
+      _addPlay(
+        isCoop ? coop.id : (i.isEven ? highest.id : lowest.id),
+        i % 4 == 0 ? [alex, blake] : [alex, blake, casey],
+        daysAgo: i * 17,
+        isCoop: isCoop,
+        seed: i,
+      );
+    }
+
+    when(() => playersStore.players).thenReturn(ObservableList.of(players));
+    when(() => playersStore.activePlayers).thenReturn(players);
+    when(() => playersStore.deletedPlayers).thenReturn([]);
+    when(() => playersStore.loadPlayers()).thenAnswer((_) async {});
+    when(() => playersStore.playersById).thenReturn({for (final p in players) p.id: p});
+    when(() => playthroughsStore.finishedPlaythroughs).thenReturn(playthroughs);
+    when(() => scoresStore.scores).thenReturn(ObservableList.of(scores));
+    when(() => boardGamesStore.allBoardGamesMap)
+        .thenReturn(ObservableMap.of({for (final g in boardGames) g.id: g}));
+  }
+
+  static const alex = Player(id: 'alex', name: 'Alex');
+  static const blake = Player(id: 'blake', name: 'Blake Longfellow-Montgomery');
+  static const casey = Player(id: 'casey', name: 'Casey');
+  static const players = [alex, blake, casey];
+
+  static const highest = BoardGameDetails(
+    id: 'highest',
+    name: 'The Very Long Name of a Board Game (Second Edition)',
+  );
+  static const lowest = BoardGameDetails(
+    id: 'lowest',
+    name: 'Fewest Points',
+    settings: BoardGameSettings(gameFamily: GameFamily.LowestScore),
+  );
+  static const coop = BoardGameDetails(
+    id: 'coop',
+    name: 'Together',
+    settings: BoardGameSettings(
+      gameFamily: GameFamily.Cooperative,
+      gameClassification: GameClassification.NoScore,
+    ),
+  );
+  static const boardGames = [highest, lowest, coop];
+
+  final playersStore = MockPlayersStore();
+  final playthroughsStore = MockPlaythroughsStore();
+  final scoresStore = MockScoresStore();
+  final boardGamesStore = MockBoardGamesStore();
+  final playthroughs = <Playthrough>[];
+  final scores = <Score>[];
+
+  late final viewModel =
+      PlayerStatisticsViewModel(playersStore, playthroughsStore, scoresStore, boardGamesStore);
+
+  void _addPlay(
+    String boardGameId,
+    List<Player> players, {
+    required int daysAgo,
+    required bool isCoop,
+    required int seed,
+  }) {
+    final id = 'play$seed';
+    final start = DateTime.now().subtract(Duration(days: daysAgo, hours: 1));
+    playthroughs.add(Playthrough(
+      id: id,
+      boardGameId: boardGameId,
+      playerIds: players.map((p) => p.id).toList(),
+      scoreIds: const [],
+      startDate: start,
+      endDate: start.add(Duration(minutes: 60 + seed)),
+      status: PlaythroughStatus.Finished,
+    ));
+    for (var i = 0; i < players.length; i++) {
+      scores.add(Score(
+        id: '$id-$i',
+        playerId: players[i].id,
+        boardGameId: boardGameId,
+        playthroughId: id,
+        scoreGameResult: isCoop ? null : ScoreGameResult(points: 40.0 + (seed * 7 + i * 11) % 23),
+        noScoreGameResult: isCoop
+            ? NoScoreGameResult(
+                cooperativeGameResult:
+                    seed == 5 ? CooperativeGameResult.loss : CooperativeGameResult.win,
+              )
+            : null,
+      ));
+    }
+  }
+}

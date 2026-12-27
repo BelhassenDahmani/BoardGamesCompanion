@@ -14,6 +14,8 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/player_page_arguments.dart';
+import '../../models/navigation/player_statistics_page_arguments.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/generic_error_message_widget.dart';
@@ -23,6 +25,8 @@ import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_avatar.dart';
 import '../../widgets/player/player_image.dart';
 import '../player/player_page.dart';
+import '../player_statistics/players_comparison_page.dart';
+import '../player_statistics/players_ranking_page.dart';
 import 'players_view_model.dart';
 
 typedef PlayerTapped = void Function(Player player, bool isChecked);
@@ -42,12 +46,25 @@ class PlayersPage extends StatefulWidget {
 }
 
 class PlayersPageState extends State<PlayersPage> {
+  final _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
 
     widget.viewModel.loadPlayers();
   }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<Player> _search(List<Player> players) => players
+      .where((player) =>
+          matchesSearchQuery('${player.name} ${player.bggName ?? ''}', _searchController.text))
+      .toList();
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -98,11 +115,19 @@ class PlayersPageState extends State<PlayersPage> {
                         onToggleShowDeletedPlayers: () =>
                             widget.viewModel.toggleShowDeletedPlayers(),
                       ),
+                      // Selected players have to stay visible when deleting, so there is no search
+                      if (!widget.viewModel.visualState.isDeletePlayersMode)
+                        SliverToBoxAdapter(
+                          child: _Tools(
+                            searchController: _searchController,
+                            onSearchChanged: () => setState(() {}),
+                          ),
+                        ),
                       Observer(
                         builder: (_) {
                           return widget.viewModel.visualState.maybeWhen(
                             activePlayers: (activePlayers) => _Players(
-                              players: activePlayers,
+                              players: _search(activePlayers),
                               isDeletePlayersMode: false,
                               onPlayerTap: (player, isChecked) =>
                                   _playerTapped(widget.viewModel, player, isChecked),
@@ -118,8 +143,8 @@ class PlayersPageState extends State<PlayersPage> {
                                   widget.viewModel.toggleDeletePlayersMode(),
                             ),
                             allPlayersPlayers: (activePlayers, deletedPlayers) => _AllPlayers(
-                              activePlayers: activePlayers,
-                              deletedPlayers: deletedPlayers,
+                              activePlayers: _search(activePlayers),
+                              deletedPlayers: _search(deletedPlayers),
                               onPlayerTap: (player, isChecked) =>
                                   _playerTapped(widget.viewModel, player, isChecked),
                             ),
@@ -232,6 +257,50 @@ class _AppBar extends StatelessWidget {
   }
 }
 
+class _Tools extends StatelessWidget {
+  const _Tools({
+    required this.searchController,
+    required this.onSearchChanged,
+  });
+
+  final TextEditingController searchController;
+  final VoidCallback onSearchChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          BgcSearchField(
+            controller: searchController,
+            hintText: AppText.playerPageSearchHintText,
+            onChanged: (_) => onSearchChanged(),
+          ),
+          Wrap(
+            spacing: Dimensions.standardSpacing,
+            children: [
+              ElevatedIconButton(
+                icon: const DefaultIcon(Icons.leaderboard),
+                title: AppText.playersRankingPageTitle,
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  PlayersRankingPage.pageRoute,
+                  arguments: const PlayersRankingPageArguments(),
+                ),
+              ),
+              ElevatedIconButton(
+                icon: const DefaultIcon(Icons.compare_arrows),
+                title: AppText.playersComparisonPageTitle,
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  PlayersComparisonPage.pageRoute,
+                  arguments: const PlayersComparisonPageArguments(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+}
+
 class _NoPlayers extends StatelessWidget {
   const _NoPlayers();
 
@@ -253,7 +322,7 @@ class _NoPlayers extends StatelessWidget {
             Icon(
               Icons.people,
               size: Dimensions.emptyPageTitleIconSize,
-              color: AppColors.primaryColor,
+              color: AppColors.accentColor,
             ),
             SizedBox(height: Dimensions.doubleStandardSpacing),
             Text(
@@ -288,7 +357,7 @@ class _NoDeletedPlayers extends StatelessWidget {
             Icon(
               Icons.delete_sweep,
               size: Dimensions.emptyPageTitleIconSize,
-              color: AppColors.primaryColor,
+              color: AppColors.accentColor,
             ),
           ],
         ),
@@ -369,6 +438,7 @@ class _Players extends StatelessWidget {
         children: [
           for (final player in players)
             _Player(
+              key: ValueKey(player.id),
               player: player,
               onPlayerTap: onPlayerTap,
               onPlayerLongPress: onPlayerLongPress,
@@ -383,6 +453,7 @@ class _Players extends StatelessWidget {
 
 class _Player extends StatefulWidget {
   const _Player({
+    super.key,
     required this.player,
     required this.onPlayerTap,
     required this.onPlayerLongPress,
@@ -694,6 +765,7 @@ class _FloatingActionButtonState extends State<_FloatingActionButton> {
             )
           : SpeedDial(
               icon: Icons.menu,
+              foregroundColor: AppColors.onAccentColor,
               backgroundColor: AppColors.accentColor,
               activeBackgroundColor: AppColors.redColor,
               overlayColor: AppColors.dialogBackgroundColor,
@@ -702,7 +774,11 @@ class _FloatingActionButtonState extends State<_FloatingActionButton> {
                 SpeedDialChild(
                   child: const Icon(Icons.create),
                   backgroundColor: AppColors.accentColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onAccentColor,
+                  labelStyle: const TextStyle(
+                    color: AppColors.onAccentColor,
+                    fontWeight: FontWeight.bold,
+                  ),
                   label: AppText.playersPageCreatePlayerButtonText,
                   labelBackgroundColor: AppColors.accentColor,
                   shape: const CircleBorder(),
@@ -716,7 +792,11 @@ class _FloatingActionButtonState extends State<_FloatingActionButton> {
                   SpeedDialChild(
                     child: const Icon(Icons.search),
                     backgroundColor: AppColors.greenColor,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.onAccentColor,
+                    labelStyle: const TextStyle(
+                      color: AppColors.onAccentColor,
+                      fontWeight: FontWeight.bold,
+                    ),
                     label: AppText.playersPageSearchPlayerButtonText,
                     labelBackgroundColor: AppColors.greenColor,
                     shape: const CircleBorder(),

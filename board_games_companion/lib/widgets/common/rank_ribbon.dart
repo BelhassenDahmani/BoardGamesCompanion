@@ -23,7 +23,7 @@ class RankRibbon extends StatelessWidget {
           height: 34,
           width: 26,
           colorFilter: ColorFilter.mode(
-            AppColors.accentColor.withAlpha(AppStyles.opacity70Percent),
+            AppColors.accentColor.withAlpha(AppStyles.opacity90Percent),
             BlendMode.srcIn,
           ),
         ),
@@ -32,7 +32,8 @@ class RankRibbon extends StatelessWidget {
             child: Text(
               '#${_rank.toString()}',
               style: const TextStyle(
-                color: AppColors.defaultTextColor,
+                fontWeight: FontWeight.bold,
+                color: AppColors.onAccentColor,
                 fontSize: Dimensions.smallFontSize,
               ),
             ),

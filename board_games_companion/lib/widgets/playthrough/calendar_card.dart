@@ -28,7 +28,7 @@ class CalendarCard extends StatelessWidget {
         elevation: AppStyles.defaultElevation,
         borderRadius: AppTheme.defaultBorderRadius,
         child: RippleEffect(
-          backgroundColor: AppColors.whiteColor,
+          backgroundColor: AppColors.primaryColorLight,
           borderRadius: AppTheme.defaultBorderRadius,
           onTap: onTap,
           child: Column(
@@ -47,7 +47,7 @@ class CalendarCard extends StatelessWidget {
                   child: Text(
                     _date.toShortMonth('-'),
                     style: const TextStyle(
-                      color: AppColors.defaultTextColor,
+                      color: AppColors.onAccentColor,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -59,7 +59,7 @@ class CalendarCard extends StatelessWidget {
                   child: Text(
                     _date?.day.toString() ?? '-',
                     style: const TextStyle(
-                        color: AppColors.invertedTextColor,
+                        color: AppColors.defaultTextColor,
                         fontWeight: FontWeight.bold,
                         fontSize: Dimensions.doubleExtraLargeFontSize),
                   ),
@@ -80,7 +80,7 @@ class CalendarCard extends StatelessWidget {
                 _date.toShortWeek('-'),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.invertedTextColor,
+                  color: AppColors.defaultTextColor,
                 ),
               ),
             ],

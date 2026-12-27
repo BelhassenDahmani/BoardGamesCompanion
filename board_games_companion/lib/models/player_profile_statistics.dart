@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'hive/board_game_details.dart';
 import 'hive/player.dart';
+import 'hive/playthrough.dart';
 
 /// All-time statistics of a single player across every game recorded in the app.
 ///
@@ -47,6 +48,8 @@ class PlayerProfileStatistics {
   final HeadToHeadRecord? rival;
   final HeadToHeadRecord? nemesis;
   final HeadToHeadRecord? buddy;
+
+  int get totalWins => competitiveRecord.wins + coopRecord.wins;
 }
 
 /// Wins out of the plays that had a recorded result.
@@ -70,11 +73,24 @@ class PlayerGameStatistics {
     required this.boardGame,
     required this.totalPlays,
     required this.record,
+    this.totalPlaytimeInSeconds = 0,
+    this.bestScore,
+    this.averageScore,
   });
 
   final BoardGameDetails boardGame;
   final int totalPlays;
+  final int totalPlaytimeInSeconds;
   final WinRecord record;
+
+  /// The highest or the lowest score, depending on the settings of the game.
+  final double? bestScore;
+  final double? averageScore;
+
+  String? get bestScoreFormatted => bestScore?.toStringAsFixed(bestScore! % 1 == 0 ? 0 : 1);
+
+  String? get averageScoreFormatted =>
+      averageScore?.toStringAsFixed(boardGame.settings?.averageScorePrecision ?? 0);
 }
 
 /// [wins], [losses] and [ties] are counted a pair at a time, within the competitive plays only.
@@ -96,6 +112,63 @@ class HeadToHeadRecord {
   final int sharedPlays;
 
   int get competitivePlays => wins + losses + ties;
+}
+
+/// The outcome of a single play for a single player.
+@immutable
+class PlayResult {
+  const PlayResult({
+    required this.isCoop,
+    required this.isWin,
+    this.place,
+    this.numberOfRankedPlayers,
+  });
+
+  final bool isCoop;
+  final bool isWin;
+
+  /// One based, null for co-op plays.
+  final int? place;
+  final int? numberOfRankedPlayers;
+}
+
+@immutable
+class PlayerPlay {
+  const PlayerPlay({
+    required this.playthrough,
+    required this.boardGame,
+    required this.opponents,
+    required this.result,
+    required this.score,
+  });
+
+  final Playthrough playthrough;
+
+  /// Null when the game has been removed from the app.
+  final BoardGameDetails? boardGame;
+  final List<Player> opponents;
+
+  /// Null when the result wasn't recorded or there was nobody to play against.
+  final PlayResult? result;
+  final String? score;
+}
+
+enum RankingMetric { wins, winRate, plays, differentGames, playtime, bestScore, averageScore }
+
+@immutable
+class PlayerRanking {
+  const PlayerRanking({
+    required this.rank,
+    required this.player,
+    required this.statistics,
+    required this.value,
+  });
+
+  /// Players with the same value share the same rank.
+  final int rank;
+  final Player player;
+  final PlayerProfileStatistics statistics;
+  final num value;
 }
 
 @immutable

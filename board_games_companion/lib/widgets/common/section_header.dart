@@ -96,8 +96,11 @@ class SectionHeader extends StatelessWidget {
       elevation: Dimensions.defaultElevation,
       color: AppColors.primaryColor,
       borderRadius: borderRadius,
-      child: SizedBox(
+      child: Container(
         height: height,
+        decoration: borderRadius == null
+            ? const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.lineColor)))
+            : null,
         child: Padding(
           padding: padding,
           child: Row(

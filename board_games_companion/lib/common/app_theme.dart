@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 import 'app_styles.dart';
@@ -7,9 +6,15 @@ import 'dimensions.dart';
 
 // ignore: avoid_classes_with_only_static_members
 class AppTheme {
+  static const String _titleFontFamily = 'Cinzel';
+  static const String _fontFamily = 'Inter';
+
   static const TextStyle titleTextStyle = TextStyle(
+    fontFamily: _titleFontFamily,
+    fontWeight: FontWeight.w700,
+    letterSpacing: .8,
     fontSize: Dimensions.largeFontSize,
-    color: AppColors.defaultTextColor,
+    color: AppColors.accentColor,
   );
 
   static const TextStyle subTitleTextStyle = TextStyle(
@@ -38,7 +43,7 @@ class AppTheme {
 
   // MK Material fonts https://miro.medium.com/max/1400/1*Jlt_w6Bs7KAae42rYkFlwg.png
   static ThemeData get theme {
-    final originalTextTheme = GoogleFonts.latoTextTheme();
+    final originalTextTheme = ThemeData.light().textTheme.apply(fontFamily: _fontFamily);
     final originalBodyLarge = originalTextTheme.bodyLarge!;
     final originalBodyMedium = originalTextTheme.bodyMedium!;
     final originalHeadlineSmall = originalTextTheme.headlineSmall!;
@@ -127,7 +132,7 @@ class AppTheme {
 
     return ThemeData.light().copyWith(
       cardColor: AppColors.primaryColorLight, // LicensePage after loading
-      scaffoldBackgroundColor: AppColors.primaryColorLight, // LicensePage when loading
+      scaffoldBackgroundColor: AppColors.pageBackgroundColor, // LicensePage when loading
       primaryColor: AppColors.primaryColor,
       primaryColorLight: AppColors.primaryColorLight,
       highlightColor: AppColors.accentColor,
@@ -141,7 +146,7 @@ class AppTheme {
       timePickerTheme: originalTimePickerTheme.copyWith(
         backgroundColor: AppColors.primaryColorLight,
         dialBackgroundColor: AppColors.accentColor,
-        dialTextColor: AppColors.invertedTextColor,
+        dialTextColor: AppColors.onAccentColor,
         dialHandColor: AppColors.whiteColor,
         helpTextStyle: const TextStyle(
           color: AppColors.defaultTextColor,
@@ -195,7 +200,7 @@ class AppTheme {
         ),
         enabledBorder: const UnderlineInputBorder(
           borderSide: BorderSide(
-            color: AppColors.primaryColor,
+            color: AppColors.lineColor,
           ),
         ),
         focusedBorder: const UnderlineInputBorder(
@@ -220,7 +225,7 @@ class AppTheme {
             actionTextColor: AppColors.accentColor,
           ),
       dividerTheme: ThemeData.light().dividerTheme.copyWith(
-            color: AppColors.accentColor,
+            color: AppColors.lineColor,
             space: 0.5,
             thickness: 0.5,
           ),
@@ -233,7 +238,7 @@ class AppTheme {
           ),
       appBarTheme: ThemeData.light().appBarTheme.copyWith(
             backgroundColor: AppColors.primaryColor,
-            // foregroundColor: Colors.black,
+            shape: const Border(bottom: BorderSide(color: AppColors.lineColor)),
           ),
       tabBarTheme: ThemeData.light().tabBarTheme.copyWith(
             dividerHeight: 0,

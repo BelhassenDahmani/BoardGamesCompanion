@@ -117,6 +117,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
           ),
           floatingActionButton: SpeedDial(
             icon: Icons.menu,
+            foregroundColor: AppColors.onAccentColor,
             backgroundColor: AppColors.accentColor,
             activeBackgroundColor: AppColors.redColor,
             overlayColor: AppColors.dialogBackgroundColor,
@@ -128,7 +129,11 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               SpeedDialChild(
                 child: const Icon(Icons.save),
                 backgroundColor: AppColors.accentColor,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onAccentColor,
+                labelStyle: const TextStyle(
+                  color: AppColors.onAccentColor,
+                  fontWeight: FontWeight.bold,
+                ),
                 label: AppText.save,
                 labelBackgroundColor: AppColors.accentColor,
                 shape: const CircleBorder(),
@@ -138,7 +143,11 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                 SpeedDialChild(
                   child: const Icon(Icons.stop),
                   backgroundColor: AppColors.blueColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onAccentColor,
+                  labelStyle: const TextStyle(
+                    color: AppColors.onAccentColor,
+                    fontWeight: FontWeight.bold,
+                  ),
                   label: AppText.stop,
                   labelBackgroundColor: AppColors.blueColor,
                   shape: const CircleBorder(),
@@ -147,7 +156,11 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               SpeedDialChild(
                 child: const Icon(Icons.note_add),
                 backgroundColor: AppColors.greenColor,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onAccentColor,
+                labelStyle: const TextStyle(
+                  color: AppColors.onAccentColor,
+                  fontWeight: FontWeight.bold,
+                ),
                 label: AppText.editPlaythroughAddNote,
                 labelBackgroundColor: AppColors.greenColor,
                 shape: const CircleBorder(),
@@ -156,7 +169,11 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               SpeedDialChild(
                 child: const Icon(Icons.delete),
                 backgroundColor: AppColors.redColor,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onAccentColor,
+                labelStyle: const TextStyle(
+                  color: AppColors.onAccentColor,
+                  fontWeight: FontWeight.bold,
+                ),
                 label: AppText.delete,
                 labelBackgroundColor: AppColors.redColor,
                 shape: const CircleBorder(),

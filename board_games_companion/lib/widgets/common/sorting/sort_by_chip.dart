@@ -22,7 +22,7 @@ class SortByChip extends StatelessWidget {
       builder: (_) {
         Widget orderByIcon = Container();
         final orderByIconColor =
-            sortBy.selected ? AppColors.defaultTextColor : AppColors.accentColor;
+            sortBy.selected ? AppColors.onAccentColor : AppColors.accentColor;
         switch (sortBy.orderBy) {
           case OrderBy.Ascending:
             orderByIcon = Icon(Icons.arrow_drop_up, color: orderByIconColor);
@@ -37,7 +37,7 @@ class SortByChip extends StatelessWidget {
           label: Text(
             sortBy.name,
             style: TextStyle(
-              color: sortBy.selected ? AppColors.defaultTextColor : AppColors.secondaryTextColor,
+              color: sortBy.selected ? AppColors.onAccentColor : AppColors.secondaryTextColor,
             ),
           ),
           selected: sortBy.selected,

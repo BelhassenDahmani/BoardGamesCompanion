@@ -149,6 +149,7 @@ class PlayerPageState extends BasePageState<PlayerPage> {
                               builder: (_) => switch (widget.viewModel.visualState) {
                                 Create() => const SizedBox.shrink(),
                                 _ => PlayerProfileStatisticsSection(
+                                    player: widget.viewModel.playerWorkingCopy!,
                                     statistics: widget.viewModel.statistics,
                                   ),
                               },

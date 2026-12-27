@@ -6,7 +6,7 @@ import '../../common/dimensions.dart';
 class DefaultIcon extends StatelessWidget {
   const DefaultIcon(
     IconData icon, {
-    Color color = AppColors.defaultTextColor,
+    Color color = AppColors.onAccentColor,
     super.key,
   })  : _icon = icon,
         _color = color;

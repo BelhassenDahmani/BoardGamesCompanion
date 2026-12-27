@@ -889,7 +889,7 @@ class _NoPlayers extends StatelessWidget {
         icon: Icon(
           Icons.people,
           size: Dimensions.emptyPageTitleIconSize,
-          color: AppColors.primaryColor,
+          color: AppColors.accentColor,
         ),
       ),
     );

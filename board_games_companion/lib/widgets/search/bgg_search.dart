@@ -460,8 +460,10 @@ class _SearchResultGamePrices extends StatelessWidget {
                   shape: const RoundedRectangleBorder(borderRadius: AppTheme.defaultBorderRadius),
                   label: Text(
                     currencyFormat.format(lowestPrice),
-                    style:
-                        AppTheme.theme.textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold),
+                    style: AppTheme.theme.textTheme.bodyMedium!.copyWith(
+                      color: AppColors.onAccentColor,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 if (lowestPriceStoreName != null) ...[
@@ -533,7 +535,7 @@ class _SearchError extends StatelessWidget {
             icon: const Icon(
               FontAwesomeIcons.faceSadTear,
               size: Dimensions.emptyPageTitleIconSize,
-              color: AppColors.primaryColor,
+              color: AppColors.accentColor,
             ),
             subtitle: error.when(
               timout: () => AppText.searchBoardGamesTimeoutError,
@@ -572,7 +574,7 @@ class _NoSearchResults extends StatelessWidget {
             icon: Icon(
               FontAwesomeIcons.faceSadTear,
               size: Dimensions.emptyPageTitleIconSize,
-              color: AppColors.primaryColor,
+              color: AppColors.accentColor,
             ),
             subtitle:
                 'The search is done using the BoardGamesGeek database, which is the biggest community based catalog of games but some of the titles might still be missing.\n\nYou can create any missing games and add them to your collections manually by clicking the below button.',

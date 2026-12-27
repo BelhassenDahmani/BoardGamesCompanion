@@ -1,0 +1,249 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:sprintf/sprintf.dart';
+
+import '../../common/app_colors.dart';
+import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
+import '../../models/hive/board_game_details.dart';
+import '../../models/play_stats_filter.dart';
+import 'search_selection_page.dart';
+
+/// Lets the user narrow down the plays by game, period, type and number of players.
+class PlayStatsFilterBar extends StatelessWidget {
+  const PlayStatsFilterBar({
+    required this.filter,
+    required this.playedGames,
+    required this.onChanged,
+    this.additionalFilters = const [],
+    super.key,
+  });
+
+  static final DateFormat _dateFormat = DateFormat('d MMM y');
+
+  final PlayStatsFilter filter;
+  final List<BoardGameDetails> playedGames;
+  final ValueChanged<PlayStatsFilter> onChanged;
+  final List<Widget> additionalFilters;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(Dimensions.standardSpacing),
+        child: Wrap(
+          spacing: Dimensions.standardSpacing,
+          runSpacing: Dimensions.standardSpacing,
+          children: [
+            InkWell(
+              onTap: () => _pickGame(context),
+              child: StatsFilterChip(
+                label: _gameName ?? AppText.playStatsFilterGame,
+                isActive: filter.boardGameId != null,
+              ),
+            ),
+            StatsFilterMenu<PlayStatsPeriod>(
+              value: filter.period,
+              label: _periodLabel(filter.period),
+              isActive: filter.period != PlayStatsPeriod.allTime,
+              options: {
+                for (final period in PlayStatsPeriod.values)
+                  period: period == PlayStatsPeriod.custom
+                      ? AppText.playStatsFilterPeriodCustom
+                      : _periodLabel(period),
+              },
+              onSelected: (period) => _pickPeriod(context, period),
+            ),
+            StatsFilterMenu<PlayType>(
+              value: filter.playType,
+              label: _playTypeLabel(filter.playType),
+              isActive: filter.playType != PlayType.all,
+              options: {
+                for (final playType in PlayType.values) playType: _playTypeLabel(playType),
+              },
+              onSelected: (playType) => onChanged(filter.withPlayType(playType)),
+            ),
+            StatsFilterMenu<int>(
+              value: filter.numberOfPlayers ?? 0,
+              label: _playersLabel(filter.numberOfPlayers ?? 0),
+              isActive: filter.numberOfPlayers != null,
+              options: {
+                for (var players = 0; players <= PlayStatsFilter.maxNumberOfPlayers; players++)
+                  players: _playersLabel(players),
+              },
+              onSelected: (players) =>
+                  onChanged(filter.withNumberOfPlayers(players == 0 ? null : players)),
+            ),
+            ...additionalFilters,
+            if (filter.isActive)
+              InkWell(
+                onTap: () => onChanged(const PlayStatsFilter()),
+                child: const StatsFilterChip(
+                  label: AppText.playStatsFilterClear,
+                  icon: Icons.clear,
+                ),
+              ),
+          ],
+        ),
+      );
+
+  String? get _gameName {
+    for (final game in playedGames) {
+      if (game.id == filter.boardGameId) {
+        return game.name;
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> _pickGame(BuildContext context) async {
+    final game = await Navigator.push<BoardGameDetails>(
+      context,
+      MaterialPageRoute<BoardGameDetails>(
+        settings: const RouteSettings(name: SearchSelectionPage.gamesPageRoute),
+        builder: (_) => SearchSelectionPage<BoardGameDetails>(
+          title: AppText.playStatsFilterGamePageTitle,
+          searchHint: AppText.playerGamesSearchHint,
+          items: playedGames,
+          nameOf: (game) => game.name,
+        ),
+      ),
+    );
+    if (game != null) {
+      onChanged(filter.withBoardGameId(game.id));
+    }
+  }
+
+  Future<void> _pickPeriod(BuildContext context, PlayStatsPeriod period) async {
+    if (period != PlayStatsPeriod.custom) {
+      onChanged(filter.withPeriod(period));
+      return;
+    }
+
+    final now = DateTime.now();
+    final customPeriod = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(1970),
+      lastDate: now,
+      locale: const Locale('en', 'GB'),
+      initialDateRange: filter.customPeriod == null || filter.customPeriod!.end.isAfter(now)
+          ? null
+          : filter.customPeriod,
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: Theme.of(context).colorScheme.copyWith(primary: AppColors.accentColor),
+        ),
+        child: child!,
+      ),
+    );
+    if (customPeriod != null) {
+      onChanged(filter.withPeriod(PlayStatsPeriod.custom, customPeriod: customPeriod));
+    }
+  }
+
+  String _periodLabel(PlayStatsPeriod period) => switch (period) {
+        PlayStatsPeriod.allTime => AppText.playStatsFilterPeriodAllTime,
+        PlayStatsPeriod.last30Days => AppText.playStatsFilterPeriodLast30Days,
+        PlayStatsPeriod.last12Months => AppText.playStatsFilterPeriodLast12Months,
+        PlayStatsPeriod.thisYear => AppText.playStatsFilterPeriodThisYear,
+        PlayStatsPeriod.lastYear => AppText.playStatsFilterPeriodLastYear,
+        PlayStatsPeriod.custom => filter.customPeriod == null
+            ? AppText.playStatsFilterPeriodCustom
+            : '${_dateFormat.format(filter.customPeriod!.start)} - '
+                '${_dateFormat.format(filter.customPeriod!.end)}',
+      };
+
+  String _playTypeLabel(PlayType playType) => switch (playType) {
+        PlayType.all => AppText.playStatsFilterTypeAll,
+        PlayType.competitive => AppText.playStatsFilterTypeCompetitive,
+        PlayType.coop => AppText.playStatsFilterTypeCoop,
+      };
+
+  String _playersLabel(int players) => switch (players) {
+        0 => AppText.playStatsFilterPlayersAll,
+        1 => AppText.playStatsFilterPlayersSolo,
+        PlayStatsFilter.maxNumberOfPlayers =>
+          sprintf(AppText.playStatsFilterPlayersOrMoreFormat, [players]),
+        _ => sprintf(AppText.playStatsFilterPlayersFormat, [players]),
+      };
+}
+
+class StatsFilterMenu<T> extends StatelessWidget {
+  const StatsFilterMenu({
+    required this.value,
+    required this.label,
+    required this.options,
+    required this.onSelected,
+    this.isActive = false,
+    super.key,
+  });
+
+  final T value;
+  final String label;
+  final Map<T, String> options;
+  final ValueChanged<T> onSelected;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<T>(
+        initialValue: value,
+        color: AppColors.primaryColorLight,
+        onSelected: (option) => onSelected(option),
+        itemBuilder: (_) => [
+          for (final option in options.entries)
+            PopupMenuItem<T>(
+              value: option.key,
+              child: Text(option.value, style: AppTheme.theme.textTheme.bodyLarge),
+            ),
+        ],
+        child: StatsFilterChip(label: label, isActive: isActive),
+      );
+}
+
+class StatsFilterChip extends StatelessWidget {
+  const StatsFilterChip({
+    required this.label,
+    this.isActive = false,
+    this.icon = Icons.arrow_drop_down,
+    super.key,
+  });
+
+  final String label;
+  final bool isActive;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final foregroundColor = isActive ? AppColors.accentColorLight : AppColors.defaultTextColor;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimensions.oneAndHalfStandardSpacing,
+        vertical: Dimensions.standardSpacing,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor,
+        borderRadius: BorderRadius.circular(Dimensions.trippleStandardSpacing),
+        border: Border.all(
+          color: isActive ? AppColors.accentColorDark : AppColors.lineColor,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.theme.textTheme.bodyMedium?.copyWith(color: foregroundColor),
+            ),
+          ),
+          Icon(
+            icon,
+            size: Dimensions.defaultButtonIconSize,
+            color: AppColors.accentColor,
+          ),
+        ],
+      ),
+    );
+  }
+}

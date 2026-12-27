@@ -231,7 +231,10 @@ class _Keypad extends StatelessWidget {
         backgroundColor: AppColors.accentColor,
         splashColor: AppColors.primaryColor,
         onTap: onTap,
-        child: Text(symbol, style: AppTheme.theme.textTheme.displayLarge),
+        child: Text(
+          symbol,
+          style: AppTheme.theme.textTheme.displayLarge?.copyWith(color: AppColors.onAccentColor),
+        ),
       );
 
   Widget get _undoKey => _Key(
@@ -239,7 +242,7 @@ class _Keypad extends StatelessWidget {
         onTap: canUndo ? onUndo : null,
         child: Icon(
           Icons.undo,
-          color: canUndo ? AppColors.defaultTextColor : AppColors.disabledIconIconColor,
+          color: canUndo ? AppColors.onAccentColor : AppColors.disabledIconIconColor,
           size: Dimensions.defaultButtonIconSize,
           semanticLabel: AppText.enterScoreSheetUndoButtonText,
         ),
@@ -250,7 +253,7 @@ class _Keypad extends StatelessWidget {
         onTap: canConfirm ? onConfirm : null,
         child: Icon(
           Icons.done,
-          color: canConfirm ? AppColors.defaultTextColor : AppColors.disabledIconIconColor,
+          color: canConfirm ? AppColors.onAccentColor : AppColors.disabledIconIconColor,
           size: Dimensions.defaultButtonIconSize,
           semanticLabel: AppText.enterScoreSheetConfirmButtonText,
         ),
