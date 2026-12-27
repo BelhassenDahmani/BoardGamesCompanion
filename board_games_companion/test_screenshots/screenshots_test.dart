@@ -261,6 +261,8 @@ void main() {
         if (page.key == 'community_games') {
           await tester.tap(find.text(AppText.communityGames));
           await tester.pumpAndSettle();
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+          await tester.pumpAndSettle();
         }
         if (page.key == 'plays_tab') {
           await tester.tap(find.text(AppText.playSearchFilters));

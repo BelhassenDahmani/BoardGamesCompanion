@@ -112,6 +112,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                     ),
                     SliverToBoxAdapter(child: _summary(context, suggestions)),
                     GamesSliver(
+                      maxDetailLines: 6,
                       games: [
                         for (final suggestion in suggestions) _suggestion(context, suggestion),
                       ],

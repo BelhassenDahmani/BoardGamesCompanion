@@ -54,9 +54,12 @@ class GamesLayoutMenu extends StatelessWidget {
 
 /// Shows games the way the user has chosen with the [GamesLayoutMenu].
 class GamesSliver extends StatelessWidget {
-  const GamesSliver({required this.games, super.key});
+  const GamesSliver({required this.games, this.maxDetailLines = 3, super.key});
 
   final List<GameEntry> games;
+
+  /// How much of the details fits under a photo.
+  final int maxDetailLines;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<GamesLayout>(
@@ -64,7 +67,7 @@ class GamesSliver extends StatelessWidget {
         builder: (_, layout, __) => SliverPadding(
           padding: const EdgeInsets.all(Dimensions.standardSpacing),
           sliver: layout == GamesLayout.photos
-              ? _GamesGrid(games: games)
+              ? _GamesGrid(games: games, maxDetailLines: maxDetailLines)
               : SliverList.builder(
                   itemCount: games.length,
                   itemBuilder: (_, index) => PlayerStatisticsRow(
@@ -119,18 +122,18 @@ class GamePhoto extends StatelessWidget {
 }
 
 class _GamesGrid extends StatelessWidget {
-  const _GamesGrid({required this.games});
+  const _GamesGrid({required this.games, required this.maxDetailLines});
 
-  static const int _maxDetailLines = 3;
   static const double _lineHeight = 1.3;
 
   final List<GameEntry> games;
+  final int maxDetailLines;
 
   @override
   Widget build(BuildContext context) {
     final hasValues = games.any((game) => game.value.isNotEmpty);
     final hasDetails = games.any((game) => game.details?.isNotEmpty ?? false);
-    final numberOfLines = (hasValues ? 1 : 0) + (hasDetails ? _maxDetailLines : 0);
+    final numberOfLines = (hasValues ? 1 : 0) + (hasDetails ? maxDetailLines : 0);
     final textHeight = (MediaQuery.textScalerOf(context).scale(Dimensions.smallFontSize) *
             _lineHeight *
             numberOfLines)
@@ -180,7 +183,7 @@ class _GamesGrid extends StatelessWidget {
           ),
           if (hasValues) _text(game.value, 1, AppColors.accentColorLight),
           if (game.details?.isNotEmpty ?? false)
-            Expanded(child: _text(game.details!, _maxDetailLines, AppColors.secondaryTextColor)),
+            Expanded(child: _text(game.details!, maxDetailLines, AppColors.secondaryTextColor)),
         ],
       ),
     );

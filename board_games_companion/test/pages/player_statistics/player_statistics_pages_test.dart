@@ -1,7 +1,7 @@
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
-import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/models/bgg/bgg_play_record.dart';
+import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/models/navigation/edit_playthrough_page_arguments.dart';
 import 'package:board_games_companion/models/navigation/player_statistics_page_arguments.dart';
