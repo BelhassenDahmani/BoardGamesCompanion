@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_theme.dart';
 
 class ElevatedIconButton extends StatelessWidget {
   const ElevatedIconButton({
@@ -47,6 +48,7 @@ class ElevatedIconButton extends StatelessWidget {
         textStyle: const WidgetStatePropertyAll(
           TextStyle(
             color: AppColors.onAccentColor,
+            fontFamily: AppTheme.fontFamily,
             fontWeight: FontWeight.bold,
           ),
         ),

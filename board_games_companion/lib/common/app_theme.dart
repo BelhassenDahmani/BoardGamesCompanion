@@ -7,7 +7,7 @@ import 'dimensions.dart';
 // ignore: avoid_classes_with_only_static_members
 class AppTheme {
   static const String _titleFontFamily = 'Cinzel';
-  static const String _fontFamily = 'Inter';
+  static const String fontFamily = 'Inter';
 
   static const TextStyle titleTextStyle = TextStyle(
     fontFamily: _titleFontFamily,
@@ -43,7 +43,7 @@ class AppTheme {
 
   // MK Material fonts https://miro.medium.com/max/1400/1*Jlt_w6Bs7KAae42rYkFlwg.png
   static ThemeData get theme {
-    final originalTextTheme = ThemeData.light().textTheme.apply(fontFamily: _fontFamily);
+    final originalTextTheme = ThemeData.light().textTheme.apply(fontFamily: fontFamily);
     final originalBodyLarge = originalTextTheme.bodyLarge!;
     final originalBodyMedium = originalTextTheme.bodyMedium!;
     final originalHeadlineSmall = originalTextTheme.headlineSmall!;
