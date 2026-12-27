@@ -68,7 +68,7 @@ class PlaySearch {
     required List<String> Function(String playthroughId) expansionNamesOf,
     required DateTime now,
   }) =>
-      plays.where((play) => _matches(play, expansionNamesOf(play.id), now)).toList()
+      plays.where((play) => _matches(play, expansionNamesOf(play.playthrough.id), now)).toList()
         ..sort((play, otherPlay) {
           final comparison = _compare(play, otherPlay);
           return comparison != 0
