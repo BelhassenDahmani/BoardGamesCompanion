@@ -714,4 +714,168 @@ class AppText {
   static const reviewBusiestDay = 'Busiest day';
   static const reviewLongestPlay = 'Longest play';
   static const reviewAndMoreFormat = '%s and %i more';
+
+  static const communityPageTitle = 'Community';
+  static const communityIntro =
+      'Create an account to join your friends, see the games you all own and plan the next one.';
+  static const communityEmail = 'Email';
+  static const communityPassword = 'Password (8 characters or more)';
+  static const communitySignIn = 'Sign in';
+  static const communitySignUp = 'Create an account';
+  static const communityHaveAccount = 'I already have an account';
+  static const communityNoAccount = "I don't have an account yet";
+  static const communityPasswordWarning =
+      'Keep your password somewhere safe. A forgotten one can not be recovered by email yet.';
+  static const communityUsername = 'Username';
+  static const communityUsernameHint =
+      'Your friends will find you by this name. 3 to 20 characters: letters, digits, dots and underscores.';
+  static const communitySave = 'Save';
+  static const communityAccount = 'Account';
+  static const communityChangePassword = 'Change the password';
+  static const communityNewPassword = 'New password';
+  static const communityPasswordChanged = 'The password is changed.';
+  static const communitySignOut = 'Sign out';
+  static const communityDeleteAccount = 'Delete the account';
+  static const communityDeleteAccountWarning =
+      'Your account, your shared games and the tables you host will be deleted from the server for good. Everything on this phone stays.';
+  static const communityInvitations = 'Invitations';
+  static const communityInvitedByFormat = 'invited by %s';
+  static const communityFriendRequest = 'wants to be your friend';
+  static const communityAccept = 'Accept';
+  static const communityDecline = 'Decline';
+  static const communityMyTables = 'My next tables';
+  static const communityOpenTables = 'Seats to take';
+  static const communityMine = 'My communities';
+  static const communityCreate = 'Create a community';
+  static const communityName = 'Name';
+  static const communityJoin = 'Join with a code';
+  static const communityCode = 'Code';
+  static const communitySharingNotice =
+      'Members see your username and the names of the games you own. You can stop sharing your games at any time.';
+  static const communityFriends = 'Friends';
+  static const communityAddFriend = 'Add a friend';
+  static const communityFriendPending = 'waiting for an answer';
+  static const communityRemoveFriendFormat = 'Remove %s from your friends?';
+  static const communityRemove = 'Remove';
+  static const communityRetry = 'Try again';
+
+  static const communityTables = 'Tables';
+  static const communityGames = 'Games';
+  static const communityMembers = 'Members';
+  static const communityNewTable = 'New table';
+  static const communityNoTables = 'No table here yet.';
+  static const communityNoGames = 'No games found.';
+  static const communitySearchTables = 'Game, player or place';
+  static const communitySearchMembers = 'Search for a member';
+  static const communityUpcoming = 'Upcoming';
+  static const communityPast = 'Past';
+  static const communityFreeSeats = 'Free seats';
+  static const communityJoined = 'I take part';
+  static const communitySortDate = 'By date';
+  static const communitySortSeats = 'Most free seats';
+  static const communityAnyOwner = 'Any owner';
+  static const communityNotMine = "I don't own";
+  static const communityHideExpansions = 'Hide expansions';
+  static const communitySortOwners = 'Most owners';
+  static const communityAnyPlayers = 'Any players';
+  static const communityMinutesFormat = '%i min';
+  static const communityOwner = 'owner';
+  static const communityYou = 'you';
+  static const communityInvited = 'invited';
+  static const communityInviteMember = 'Invite someone';
+  static const communityInviteFriend = 'Invite a friend';
+  static const communityInviteUsername = 'Invite by username';
+  static const communityCopyCode = 'Copied';
+  static const communityRenewCode = 'Get a new code';
+  static const communityShareMyGames = 'Show my games here';
+  static const communityRename = 'Rename';
+  static const communityLeave = 'Leave the community';
+  static const communityLeaveWarning = 'The tables you host here will be cancelled.';
+  static const communityDelete = 'Delete the community';
+  static const communityDeleteWarning = 'It disappears for all members, with all its tables.';
+  static const communityGive = 'Make owner';
+  static const communityGiveWarningFormat = '%s will run the community instead of you.';
+  static const communityRemoveMember = 'Remove from the community';
+  static const communityRemoveMemberWarningFormat =
+      '%s will not see anything here anymore. The code changes too.';
+  static const communityClosed = 'This community is not available anymore.';
+
+  static const tableTitle = 'Table';
+  static const tableEditTitle = 'Change the table';
+  static const tableGame = 'Game';
+  static const tablePickGame = 'Pick from the games of the community';
+  static const tableDate = 'Date';
+  static const tableTime = 'Time';
+  static const tableSeats = 'Seats, you included';
+  static const tableLocation = 'Place';
+  static const tableNotes = 'Notes';
+  static const tableWho = 'Who can join?';
+  static const tableOpen = 'Open';
+  static const tableOpenDescription = 'Any member can take a free seat.';
+  static const tableClosed = 'Closed';
+  static const tableClosedDescription = 'Everybody sees it, only the invited can join.';
+  static const tableHidden = 'Hidden';
+  static const tableHiddenDescription = 'Only the invited see it and can join.';
+  static const tableInvite = 'Invite';
+  static const tableNeedsGame = 'Which game is it? Pick one or type its name.';
+  static const tableNeedsFuture = 'The table has to start in the future.';
+  static const tableHostFormat = 'Hosted by %s';
+  static const tableSeatsFormat = '%i of %i seats taken';
+  static const tableFull = 'full';
+  static const tableFreeFormat = '%i free';
+  static const tablePlayers = 'Players';
+  static const tableWaiting = 'Waiting list';
+  static const tableInvitedPlayers = 'Invited';
+  static const tableDeclined = 'Not coming';
+  static const tableJoin = 'Take a seat';
+  static const tableWait = 'Join the waiting list';
+  static const tableLeave = 'Give up my seat';
+  static const tableDecline = "I'm not coming";
+  static const tableEdit = 'Change';
+  static const tableCancel = 'Cancel the table';
+  static const tableCancelWarning = 'All players will see it as cancelled.';
+  static const tableCancelled = 'Cancelled';
+  static const tableRemovePlayerFormat = 'Remove %s from the table?';
+  static const tablePlay = 'Log this play';
+  static const tableYes = 'Yes';
+
+  static const communityErrorOffline = 'No answer from the server. Check your connection.';
+  static const communityErrorUnknown = 'Something went wrong';
+  static const communityErrorSignInAgain = 'Please sign in again.';
+  static const communityErrorConfirmEmail =
+      'Confirm your email address with the link you received, then sign in.';
+  static const Map<String, String> communityErrors = {
+    'invalid_credentials': 'Wrong email or password.',
+    'user_already_exists': 'There is already an account with this email.',
+    'email_exists': 'There is already an account with this email.',
+    'email_address_invalid': 'This email address is not valid.',
+    'email_address_not_authorized': 'The server can not send emails to this address.',
+    'email_not_confirmed': communityErrorConfirmEmail,
+    'over_email_send_rate_limit': 'Too many emails were sent. Try again in an hour.',
+    'over_request_rate_limit': 'Too many attempts. Try again in a few minutes.',
+    'validation_failed': 'Check the email and the password.',
+    'weak_password': 'This password is too weak.',
+    'same_password': 'This is already your password.',
+    'signup_disabled': 'New accounts are closed.',
+    'no_profile': 'Pick a username first.',
+    'invalid_username':
+        'Use 3 to 20 characters: letters without accents, digits, dots and underscores.',
+    'username_taken': 'Somebody already has this username.',
+    'user_not_found': 'Nobody has this username.',
+    'that_is_you': 'This is you.',
+    'invalid_name': 'The name needs 2 to 40 characters.',
+    'too_many': 'That is too many.',
+    'wrong_code': 'This code does not work.',
+    'already_member': 'Already a member.',
+    'no_invite': 'This invitation is gone.',
+    'not_member': 'You are not a member of this community.',
+    'not_owner': 'Only the owner can do this.',
+    'still_owner': 'You own a community. Make somebody else the owner, or delete it first.',
+    'not_host': 'Only the host can do this.',
+    'host_stays': 'The host can not leave, but can cancel the table.',
+    'too_few_seats': 'More players have already joined.',
+    'invite_only': 'Only invited players can join.',
+    'table_not_found': 'This table is not available anymore.',
+    'table_over': 'This table is over.',
+  };
 }

@@ -26,9 +26,11 @@ import 'pages/hot_board_games/hot_board_games_view_model.dart' as _i24;
 import 'pages/player/player_view_model.dart' as _i316;
 import 'pages/player_statistics/player_statistics_view_model.dart' as _i731;
 import 'services/bgg_import_service.dart' as _i744;
+import 'services/community_client.dart' as _i746;
 import 'services/expansions_service.dart' as _i745;
 import 'services/bgg_sync_service.dart' as _i742;
 import 'services/bgg_token_service.dart' as _i741;
+import 'stores/community_store.dart' as _i747;
 import 'stores/player_extras_store.dart' as _i743;
 import 'pages/players/players_view_model.dart' as _i441;
 import 'pages/plays/plays_view_model.dart' as _i877;
@@ -95,6 +97,8 @@ _i174.GetIt $initGetIt(
       () => _i741.BggTokenService(gh<_i207.FileService>()));
   gh.singleton<_i742.BggSyncService>(
       () => _i742.BggSyncService(gh<_i741.BggTokenService>()));
+  gh.singleton<_i746.CommunityClient>(
+      () => _i746.CommunityClient(gh<_i207.FileService>()));
   gh.singleton<_i743.PlayerExtrasStore>(
       () => _i743.PlayerExtrasStore(gh<_i207.FileService>()));
   gh.singleton<_i667.BoardGamesGeekService>(() =>
@@ -174,6 +178,10 @@ _i174.GetIt $initGetIt(
             gh<_i839.BoardGamesStore>(),
             gh<_i743.PlayerExtrasStore>(),
           ));
+  gh.singleton<_i747.CommunityStore>(() => _i747.CommunityStore(
+        gh<_i746.CommunityClient>(),
+        gh<_i839.BoardGamesStore>(),
+      ));
   gh.singleton<_i745.ExpansionsService>(() => _i745.ExpansionsService(
         gh<_i839.BoardGamesStore>(),
         gh<_i85.PlaythroughsStore>(),

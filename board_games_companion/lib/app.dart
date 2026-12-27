@@ -25,6 +25,10 @@ import 'pages/bgg_sync/bgg_export_page.dart';
 import 'pages/bgg_sync/bgg_import_page.dart';
 import 'pages/board_game_details/board_game_details_page.dart';
 import 'pages/board_game_details/board_game_details_view_model.dart';
+import 'pages/community/community_details_page.dart';
+import 'pages/community/community_page.dart';
+import 'pages/community/game_table_form_page.dart';
+import 'pages/community/game_table_page.dart';
 import 'pages/create_board_game/create_board_game_page.dart';
 import 'pages/create_board_game/create_board_game_view_model.dart';
 import 'pages/edit_playthrough/edit_playthrough_page.dart';
@@ -59,6 +63,7 @@ import 'services/bgg_token_service.dart';
 import 'services/expansions_service.dart';
 import 'services/preferences_service.dart';
 import 'stores/board_games_store.dart';
+import 'stores/community_store.dart';
 import 'stores/player_extras_store.dart';
 import 'stores/players_store.dart';
 import 'stores/playthroughs_store.dart';
@@ -205,6 +210,47 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
               builder: (_) => PeriodReviewPage(viewModel: getIt<PlayerStatisticsViewModel>()),
+            );
+
+          case CommunityPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => CommunityPage(store: getIt<CommunityStore>()),
+            );
+
+          case CommunityDetailsPage.pageRoute:
+            final communityId = routeSettings.arguments as String;
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => CommunityDetailsPage(
+                store: getIt<CommunityStore>(),
+                communityId: communityId,
+              ),
+            );
+
+          case GameTableFormPage.pageRoute:
+            final arguments = routeSettings.arguments as GameTableFormArguments;
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => GameTableFormPage(
+                store: getIt<CommunityStore>(),
+                arguments: arguments,
+              ),
+            );
+
+          case GameTablePage.pageRoute:
+            final tableId = routeSettings.arguments as String;
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => GameTablePage(
+                store: getIt<CommunityStore>(),
+                boardGamesStore: getIt<BoardGamesStore>(),
+                playersStore: getIt<PlayersStore>(),
+                tableId: tableId,
+              ),
             );
 
           case EditPlaythroughPage.pageRoute:

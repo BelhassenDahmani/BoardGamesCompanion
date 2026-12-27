@@ -10,6 +10,7 @@ import '../../common/dimensions.dart';
 import '../../utilities/launcher_helper.dart';
 import '../about/about_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
+import '../community/community_page.dart';
 import '../expansions/expansions_page.dart';
 import '../finger_picker/finger_picker_page.dart';
 import '../game_suggestions/game_suggestions_page.dart';
@@ -114,6 +115,11 @@ class HomePageDrawer extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   const SizedBox(height: Dimensions.standardSpacing),
+                  _MenuItem(
+                    icon: Icons.groups,
+                    title: AppText.communityPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, CommunityPage.pageRoute),
+                  ),
                   _MenuItem(
                     icon: Icons.lightbulb,
                     title: AppText.suggestionsPageTitle,

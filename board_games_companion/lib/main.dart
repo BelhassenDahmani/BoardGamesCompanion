@@ -38,6 +38,7 @@ import 'models/hive/user.dart';
 import 'models/sort_by.dart';
 import 'services/bgg_token_service.dart';
 import 'services/preferences_service.dart';
+import 'stores/community_store.dart';
 import 'stores/player_extras_store.dart';
 
 Future<void> main() async {
@@ -87,6 +88,7 @@ Future<void> main() async {
     final preferencesService = getIt<PreferencesService>();
     await preferencesService.initialize();
     await getIt<BggTokenService>().load();
+    await getIt<CommunityStore>().load();
     await getIt<PlayerExtrasStore>().load();
 
     LicenseRegistry.addLicense(() async* {

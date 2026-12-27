@@ -1,0 +1,383 @@
+import 'dart:convert';
+
+import 'package:collection/collection.dart';
+import 'package:injectable/injectable.dart';
+import 'package:mobx/mobx.dart';
+
+import '../models/community/community_models.dart';
+import '../models/hive/board_game_details.dart';
+import '../services/community_client.dart';
+import 'board_games_store.dart';
+
+/// The account, friends, communities and planned tables of the user, as last seen on the server.
+///
+/// Every method that talks to the server throws a [CommunityException] when it fails.
+@singleton
+class CommunityStore {
+  CommunityStore(this._client, this._boardGamesStore);
+
+  static const String _tableColumns =
+      '*,community:communities(name),players:table_players(user_id,status,profile:profiles(username))';
+  static const Duration _pastTables = Duration(days: 60);
+
+  final CommunityClient _client;
+  final BoardGamesStore _boardGamesStore;
+
+  final Observable<bool> _isSignedIn = Observable(false);
+  final Observable<bool> _isLoaded = Observable(false);
+  final Observable<CommunityUser?> _me = Observable(null);
+  final ObservableList<Friendship> friendships = ObservableList();
+  final ObservableList<Community> communities = ObservableList();
+  final ObservableList<CommunityInvite> invites = ObservableList();
+  final ObservableList<GameTable> tables = ObservableList();
+  final ObservableMap<String, CommunityDetails> _details = ObservableMap();
+
+  String? _lastSharedGames;
+
+  bool get isSignedIn => _isSignedIn.value;
+  bool get isLoaded => _isLoaded.value;
+
+  /// Null until the user picks a username.
+  CommunityUser? get me => _me.value;
+
+  List<CommunityUser> get friends => friendships
+      .where((friendship) => friendship.isAccepted)
+      .map((friendship) => friendship.user)
+      .toList();
+
+  Community? community(String id) => communities.firstWhereOrNull((c) => c.id == id);
+  CommunityDetails? details(String communityId) => _details[communityId];
+
+  GameTable? table(String id) =>
+      tables.firstWhereOrNull((table) => table.id == id) ??
+      _details.values
+          .expand((details) => details.tables)
+          .firstWhereOrNull((table) => table.id == id);
+
+  Future<void> load() async {
+    await _client.load();
+    runInAction(() => _isSignedIn.value = _client.isSignedIn);
+  }
+
+  Future<void> signUp(String email, String password) async {
+    await _client.signUp(email, password);
+    await _signedIn();
+  }
+
+  Future<void> signIn(String email, String password) async {
+    await _client.signIn(email, password);
+    await _signedIn();
+  }
+
+  Future<void> signOut() async {
+    await _client.signOut();
+    _clear();
+  }
+
+  Future<void> deleteAccount() async {
+    await _client.call('delete_account');
+    await _client.forget();
+    _clear();
+  }
+
+  Future<void> changePassword(String password) => _client.changePassword(password);
+
+  Future<void> createProfile(String username) => _change('create_profile', {'p_username': username});
+
+  /// Loads everything but the details of the communities.
+  Future<void> refresh() async {
+    try {
+      await _refresh();
+    } finally {
+      // The session might have expired for good
+      if (!_client.isSignedIn && isSignedIn) {
+        _clear();
+      }
+    }
+  }
+
+  Future<void> _refresh() async {
+    final userId = _client.userId;
+    if (userId == null) {
+      return;
+    }
+
+    final profiles = await _client.select('profiles', {'id': 'eq.$userId', 'select': 'id,username'});
+    if (profiles.isEmpty) {
+      runInAction(() {
+        _me.value = null;
+        _isLoaded.value = true;
+      });
+      return;
+    }
+
+    final [friendshipRows, memberRows, inviteRows, tableRows] = await Future.wait([
+      _client.select('friendships', {
+        'select': 'requester_id,is_accepted,'
+            'requester:profiles!friendships_requester_id_fkey(id,username),'
+            'addressee:profiles!friendships_addressee_id_fkey(id,username)',
+      }),
+      _client.select('community_members', {
+        'user_id': 'eq.$userId',
+        'select': 'shares_games,community:communities(id,name,owner_id)',
+      }),
+      _client.select('community_invites', {
+        'user_id': 'eq.$userId',
+        'select': 'community:communities(id,name),'
+            'inviter:profiles!community_invites_invited_by_fkey(username)',
+      }),
+      _client.select('game_tables', {
+        'starts_at': 'gte.${_sinceYesterday()}',
+        'is_cancelled': 'is.false',
+        'order': 'starts_at',
+        'select': _tableColumns,
+      }),
+    ]);
+
+    runInAction(() {
+      _me.value = CommunityUser.fromJson(profiles.single);
+      _replace(friendships, [
+        for (final row in friendshipRows)
+          Friendship(
+            user: CommunityUser.fromJson(
+              row[row['requester_id'] == userId ? 'addressee' : 'requester'] as Json,
+            ),
+            isAccepted: row['is_accepted'] as bool,
+            isSentByMe: row['requester_id'] == userId,
+          ),
+      ]..sort((friendship, other) => friendship.user.username.compareTo(other.user.username)));
+      _replace(communities, [
+        for (final row in memberRows)
+          Community(
+            id: (row['community'] as Json)['id'] as String,
+            name: (row['community'] as Json)['name'] as String,
+            ownerId: (row['community'] as Json)['owner_id'] as String,
+            sharesGames: row['shares_games'] as bool,
+          ),
+      ]..sort((community, other) =>
+          community.name.toLowerCase().compareTo(other.name.toLowerCase())));
+      _replace(invites, [
+        for (final row in inviteRows)
+          CommunityInvite(
+            communityId: (row['community'] as Json)['id'] as String,
+            communityName: (row['community'] as Json)['name'] as String,
+            invitedBy: (row['inviter'] as Json?)?['username'] as String? ?? '?',
+          ),
+      ]);
+      _replace(tables, tableRows.map((row) => GameTable.fromJson(row)).toList());
+      _isLoaded.value = true;
+    });
+
+    await _shareGames();
+  }
+
+  Future<void> loadCommunity(String communityId) async {
+    await refresh();
+    if (community(communityId) == null) {
+      runInAction(() => _details.remove(communityId));
+      return;
+    }
+
+    final inCommunity = {'community_id': 'eq.$communityId'};
+    final [memberRows, inviteRows, tableRows, codeRows] = await Future.wait([
+      _client.select('community_members', {
+        ...inCommunity,
+        'select': 'user:profiles(id,username)',
+      }),
+      _client.select('community_invites', {
+        ...inCommunity,
+        'select': 'user:profiles!community_invites_user_id_fkey(id,username)',
+      }),
+      _client.select('game_tables', {
+        ...inCommunity,
+        'starts_at': 'gte.${_toServer(DateTime.now().subtract(_pastTables))}',
+        'order': 'starts_at',
+        'select': _tableColumns,
+      }),
+      _client.select('community_codes', {...inCommunity, 'select': 'code'}),
+    ]);
+    final gameRows = await _client.call('community_games', {'p_community': communityId});
+
+    List<CommunityUser> usersOf(List<Json> rows) =>
+        rows.map((row) => CommunityUser.fromJson(row['user'] as Json)).toList()
+          ..sort((user, otherUser) => user.username.compareTo(otherUser.username));
+    final members = usersOf(memberRows);
+    runInAction(() => _details[communityId] = CommunityDetails(
+          members: members,
+          invited: usersOf(inviteRows),
+          games: groupCommunityGames((gameRows as List<dynamic>).cast<Json>(), members),
+          tables: tableRows.map((row) => GameTable.fromJson(row)).toList(),
+          code: codeRows.firstOrNull?['code'] as String?,
+        ));
+  }
+
+  Future<void> sendFriendRequest(String username) =>
+      _change('send_friend_request', {'p_username': username});
+  Future<void> acceptFriend(String userId) => _change('accept_friend', {'p_user': userId});
+  Future<void> removeFriend(String userId) => _change('remove_friend', {'p_user': userId});
+
+  Future<void> createCommunity(String name) => _change('create_community', {'p_name': name});
+  Future<void> joinWithCode(String code) => _change('join_with_code', {'p_code': code});
+  Future<void> answerInvite(String communityId, {required bool isAccepted}) =>
+      _change('answer_invite', {'p_community': communityId, 'p_accept': isAccepted});
+
+  Future<void> renameCommunity(String communityId, String name) =>
+      _changeCommunity(communityId, 'rename_community', {'p_name': name});
+  Future<void> renewCode(String communityId) => _changeCommunity(communityId, 'renew_code');
+  Future<void> deleteCommunity(String communityId) =>
+      _changeCommunity(communityId, 'delete_community');
+  Future<void> giveCommunity(String communityId, String userId) =>
+      _changeCommunity(communityId, 'give_community', {'p_user': userId});
+  Future<void> inviteToCommunity(String communityId, String username) =>
+      _changeCommunity(communityId, 'invite_to_community', {'p_username': username});
+
+  /// Removing oneself means leaving.
+  Future<void> removeMember(String communityId, String userId) =>
+      _changeCommunity(communityId, 'remove_member', {'p_user': userId});
+  Future<void> setSharesGames(String communityId, {required bool sharesGames}) =>
+      _changeCommunity(communityId, 'set_shares_games', {'p_shares': sharesGames});
+
+  /// Creates a table, or changes the one with [tableId]. The [invitedIds] get invited to it.
+  Future<void> saveTable({
+    required String? tableId,
+    required String communityId,
+    required String? gameId,
+    required String gameName,
+    required DateTime startsAt,
+    required String location,
+    required String notes,
+    required int seats,
+    required TableVisibility visibility,
+    Set<String> invitedIds = const {},
+  }) async {
+    final id = await _client.call('save_table', {
+      'p_table': tableId,
+      'p_community': communityId,
+      'p_game_id': gameId,
+      'p_game_name': gameName,
+      'p_starts_at': _toServer(startsAt),
+      'p_location': location,
+      'p_notes': notes,
+      'p_seats': seats,
+      'p_visibility': visibility.name,
+    });
+    if (invitedIds.isNotEmpty) {
+      await _client.call('invite_to_table', {'p_table': id, 'p_users': invitedIds.toList()});
+    }
+    await loadCommunity(communityId);
+  }
+
+  Future<void> cancelTable(GameTable table) => _changeTable(table, 'cancel_table');
+  Future<void> joinTable(GameTable table) => _changeTable(table, 'join_table');
+  Future<void> leaveTable(GameTable table) => _changeTable(table, 'leave_table');
+  Future<void> inviteToTable(GameTable table, Set<String> userIds) =>
+      _changeTable(table, 'invite_to_table', {'p_users': userIds.toList()});
+  Future<void> removeFromTable(GameTable table, String userId) =>
+      _changeTable(table, 'remove_from_table', {'p_user': userId});
+
+  Future<void> _change(String function, Json parameters) async {
+    await _client.call(function, parameters);
+    await refresh();
+  }
+
+  Future<void> _changeCommunity(
+    String communityId,
+    String function, [
+    Json parameters = const {},
+  ]) async {
+    await _client.call(function, {'p_community': communityId, ...parameters});
+    await loadCommunity(communityId);
+  }
+
+  Future<void> _changeTable(
+    GameTable table,
+    String function, [
+    Json parameters = const {},
+  ]) async {
+    await _client.call(function, {'p_table': table.id, ...parameters});
+    await loadCommunity(table.communityId);
+  }
+
+  /// Sends the owned games, but only when something has changed.
+  Future<void> _shareGames() async {
+    if (!communities.any((community) => community.sharesGames)) {
+      return;
+    }
+
+    final games = [
+      for (final game in _boardGamesStore.allBoardGames)
+        if (game.isOwned ?? false) _toSharedGame(game),
+    ];
+    final sharedGames = jsonEncode(games);
+    if (sharedGames != _lastSharedGames) {
+      await _client.call('share_games', {'p_games': games});
+      _lastSharedGames = sharedGames;
+    }
+  }
+
+  /// Only what is needed to plan a game: no ratings, prices or plays.
+  Json _toSharedGame(BoardGameDetails game) => {
+        'game_id': game.id,
+        'name': game.name,
+        'min_players': _known(game.minPlayers),
+        'max_players': _known(game.maxPlayers),
+        'minutes': _known(game.maxPlaytime ?? game.minPlaytime),
+        'is_expansion': game.isExpansion ?? false,
+      };
+
+  /// Zero means unknown on BGG.
+  int? _known(int? value) => (value ?? 0) > 0 ? value : null;
+
+  Future<void> _signedIn() async {
+    runInAction(() => _isSignedIn.value = true);
+    await refresh();
+  }
+
+  void _clear() {
+    _lastSharedGames = null;
+    runInAction(() {
+      _isSignedIn.value = false;
+      _isLoaded.value = false;
+      _me.value = null;
+      friendships.clear();
+      communities.clear();
+      invites.clear();
+      tables.clear();
+      _details.clear();
+    });
+  }
+
+  void _replace<T>(ObservableList<T> list, List<T> items) => list
+    ..clear()
+    ..addAll(items);
+
+  String _sinceYesterday() => _toServer(DateTime.now().subtract(const Duration(hours: 12)));
+
+  String _toServer(DateTime date) => date.toUtc().toIso8601String();
+}
+
+/// One entry per game, with all its owners.
+///
+/// Games created by hand have a different id on every phone, so the name counts as well.
+List<CommunityGame> groupCommunityGames(List<Json> rows, List<CommunityUser> members) {
+  final membersById = {for (final member in members) member.id: member};
+  final games = groupBy(rows, (Json row) => (row['name'] as String).trim().toLowerCase());
+  return [
+    for (final sameGames in games.values)
+      CommunityGame(
+        id: sameGames.first['game_id'] as String,
+        name: sameGames.first['name'] as String,
+        owners: {
+          for (final row in sameGames)
+            if (membersById.containsKey(row['user_id'])) membersById[row['user_id']]!,
+        }.toList(),
+        minPlayers: _firstKnown(sameGames, 'min_players'),
+        maxPlayers: _firstKnown(sameGames, 'max_players'),
+        minutes: _firstKnown(sameGames, 'minutes'),
+        isExpansion: sameGames.any((row) => row['is_expansion'] as bool),
+      ),
+  ]..sort((game, otherGame) => game.name.toLowerCase().compareTo(otherGame.name.toLowerCase()));
+}
+
+int? _firstKnown(List<Json> rows, String column) =>
+    rows.map((row) => row[column] as int?).nonNulls.firstOrNull;

@@ -1,0 +1,574 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:sprintf/sprintf.dart';
+
+import '../../common/app_colors.dart';
+import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
+import '../../models/community/community_models.dart';
+import '../../stores/community_store.dart';
+import '../../widgets/common/bgc_search_field.dart';
+import '../../widgets/common/default_icon.dart';
+import '../../widgets/common/elevated_icon_button.dart';
+import '../../widgets/common/loading_indicator_widget.dart';
+import '../../widgets/common/page_container.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player_statistics/player_statistics_row.dart';
+import '../../widgets/player_statistics/search_selection_page.dart';
+import '../../widgets/player_statistics/statistics_card.dart';
+import 'community_widgets.dart';
+import 'game_table_form_page.dart';
+import 'game_table_row.dart';
+
+enum _GamesSort { name, owners, shortest }
+
+enum _TablesSort { date, seats }
+
+/// The tables, games and members of one community.
+class CommunityDetailsPage extends StatefulWidget {
+  const CommunityDetailsPage({
+    required this.store,
+    required this.communityId,
+    super.key,
+  });
+
+  static const String pageRoute = '/communityDetails';
+
+  final CommunityStore store;
+  final String communityId;
+
+  @override
+  State<CommunityDetailsPage> createState() => _CommunityDetailsPageState();
+}
+
+class _CommunityDetailsPageState extends State<CommunityDetailsPage> with CommunityActions {
+  static const int _maxNumberOfPlayers = 12;
+  static const List<int> _timeLimits = [30, 60, 90, 120, 180];
+
+  final _tablesSearchController = TextEditingController();
+  final _gamesSearchController = TextEditingController();
+  final _membersSearchController = TextEditingController();
+
+  bool _isPast = false;
+  bool _isOnlyFree = false;
+  bool _isOnlyJoined = false;
+  _TablesSort _tablesSort = _TablesSort.date;
+
+  int _numberOfPlayers = 0;
+  int _maxMinutes = 0;
+  String _ownerId = '';
+  bool _isOnlyNotMine = false;
+  bool _isHidingExpansions = true;
+  _GamesSort _gamesSort = _GamesSort.name;
+
+  CommunityStore get _store => widget.store;
+  String get _id => widget.communityId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _tablesSearchController.dispose();
+    _gamesSearchController.dispose();
+    _membersSearchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (mounted) {
+      await run(() => _store.loadCommunity(_id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (context) {
+          final community = _store.community(_id);
+          final details = _store.details(_id);
+          return DefaultTabController(
+            length: 3,
+            child: Scaffold(
+              appBar: AppBar(
+                title: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
+                bottom: const TabBar(
+                  tabs: [
+                    Tab(text: AppText.communityTables),
+                    Tab(text: AppText.communityGames),
+                    Tab(text: AppText.communityMembers),
+                  ],
+                ),
+              ),
+              body: SafeArea(
+                child: PageContainer(
+                  child: community == null
+                      ? const Center(child: Text(AppText.communityClosed))
+                      : details == null
+                          ? _loading()
+                          : TabBarView(
+                              children: [
+                                _list(_tables(context, details)),
+                                _list(_games(context, details)),
+                                _list(_members(community, details)),
+                              ],
+                            ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+  Widget _loading() => isBusy
+      ? const LoadingIndicator()
+      : Center(
+          child: ElevatedIconButton(
+            title: AppText.communityRetry,
+            icon: const DefaultIcon(Icons.refresh),
+            onPressed: () => _refresh(),
+          ),
+        );
+
+  Widget _list(List<Widget> children) => RefreshIndicator(
+        onRefresh: () => _refresh(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (isBusy) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+            SliverList.builder(
+              itemCount: children.length,
+              itemBuilder: (_, index) => children[index],
+            ),
+          ],
+        ),
+      );
+
+  Widget _padded(Widget child) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+        child: child,
+      );
+
+  // ------------------------------------------------------------------ tables
+
+  List<Widget> _tables(BuildContext context, CommunityDetails details) {
+    final now = DateTime.now();
+    final myId = _store.me?.id;
+    final tables = details.tables.where((table) {
+      final status = table.statusOf(myId);
+      return table.isOver(now) == _isPast &&
+          (!_isOnlyFree || table.freeSeats > 0) &&
+          (!_isOnlyJoined ||
+              status == TablePlayerStatus.joined ||
+              status == TablePlayerStatus.waiting) &&
+          matchesSearchQuery(
+            [
+              table.gameName,
+              table.location,
+              ...table.players.map((player) => player.user.username),
+            ].join(' '),
+            _tablesSearchController.text,
+          );
+    }).toList();
+    if (_tablesSort == _TablesSort.seats) {
+      tables.sort((table, otherTable) => otherTable.freeSeats.compareTo(table.freeSeats));
+    } else if (_isPast) {
+      tables.sort((table, otherTable) => otherTable.startsAt.compareTo(table.startsAt));
+    }
+
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: Dimensions.standardSpacing),
+        child: Center(
+          child: ElevatedIconButton(
+            title: AppText.communityNewTable,
+            icon: const DefaultIcon(Icons.add),
+            onPressed: () => _plan(context),
+          ),
+        ),
+      ),
+      BgcSearchField(
+        controller: _tablesSearchController,
+        hintText: AppText.communitySearchTables,
+        onChanged: (_) => setState(() {}),
+      ),
+      CommunityFilters(
+        children: [
+          StatsFilterMenu<bool>(
+            value: _isPast,
+            label: _isPast ? AppText.communityPast : AppText.communityUpcoming,
+            isActive: _isPast,
+            options: const {false: AppText.communityUpcoming, true: AppText.communityPast},
+            onSelected: (isPast) => setState(() => _isPast = isPast),
+          ),
+          CommunityToggle(
+            label: AppText.communityFreeSeats,
+            isActive: _isOnlyFree,
+            onChanged: (isActive) => setState(() => _isOnlyFree = isActive),
+          ),
+          CommunityToggle(
+            label: AppText.communityJoined,
+            isActive: _isOnlyJoined,
+            onChanged: (isActive) => setState(() => _isOnlyJoined = isActive),
+          ),
+          StatsFilterMenu<_TablesSort>(
+            value: _tablesSort,
+            label: _tablesSortLabel(_tablesSort),
+            options: {for (final sort in _TablesSort.values) sort: _tablesSortLabel(sort)},
+            onSelected: (sort) => setState(() => _tablesSort = sort),
+          ),
+        ],
+      ),
+      const SizedBox(height: Dimensions.standardSpacing),
+      if (tables.isEmpty) _padded(const Text(AppText.communityNoTables)),
+      for (final table in tables) _padded(GameTableRow(table: table)),
+    ];
+  }
+
+  String _tablesSortLabel(_TablesSort sort) => switch (sort) {
+        _TablesSort.date => AppText.communitySortDate,
+        _TablesSort.seats => AppText.communitySortSeats,
+      };
+
+  Future<void> _plan(BuildContext context, [CommunityGame? game]) => Navigator.pushNamed(
+        context,
+        GameTableFormPage.pageRoute,
+        arguments: GameTableFormArguments(communityId: _id, game: game),
+      );
+
+  // ------------------------------------------------------------------ games
+
+  List<Widget> _games(BuildContext context, CommunityDetails details) {
+    final me = _store.me;
+    final games = details.games
+        .where((game) =>
+            (_numberOfPlayers == 0 || game.isFor(_numberOfPlayers)) &&
+            (_maxMinutes == 0 || (game.minutes ?? 0) <= _maxMinutes) &&
+            (_ownerId.isEmpty || game.owners.any((owner) => owner.id == _ownerId)) &&
+            (!_isOnlyNotMine || !game.owners.contains(me)) &&
+            (!_isHidingExpansions || !game.isExpansion) &&
+            matchesSearchQuery(
+              '${game.name} ${game.owners.map((owner) => owner.username).join(' ')}',
+              _gamesSearchController.text,
+            ))
+        .toList();
+    int compareNames(CommunityGame game, CommunityGame otherGame) =>
+        game.name.toLowerCase().compareTo(otherGame.name.toLowerCase());
+    int byThenName(int comparison, CommunityGame game, CommunityGame otherGame) =>
+        comparison != 0 ? comparison : compareNames(game, otherGame);
+    const unknownMinutes = 1 << 30;
+    games.sort((game, otherGame) => switch (_gamesSort) {
+          _GamesSort.name => compareNames(game, otherGame),
+          _GamesSort.owners => byThenName(
+              otherGame.owners.length.compareTo(game.owners.length), game, otherGame),
+          _GamesSort.shortest => byThenName(
+              (game.minutes ?? unknownMinutes).compareTo(otherGame.minutes ?? unknownMinutes),
+              game,
+              otherGame,
+            ),
+        });
+    final ownerName = [
+      for (final member in details.members)
+        if (member.id == _ownerId) member.username,
+    ];
+
+    return [
+      BgcSearchField(
+        controller: _gamesSearchController,
+        hintText: AppText.playerGamesSearchHint,
+        onChanged: (_) => setState(() {}),
+      ),
+      CommunityFilters(
+        children: [
+          StatsFilterMenu<int>(
+            value: _numberOfPlayers,
+            label: _playersLabel(_numberOfPlayers),
+            isActive: _numberOfPlayers > 0,
+            options: {
+              for (var count = 0; count <= _maxNumberOfPlayers; count++)
+                count: _playersLabel(count),
+            },
+            onSelected: (count) => setState(() => _numberOfPlayers = count),
+          ),
+          StatsFilterMenu<int>(
+            value: _maxMinutes,
+            label: _timeLabel(_maxMinutes),
+            isActive: _maxMinutes > 0,
+            options: {
+              for (final minutes in [0, ..._timeLimits]) minutes: _timeLabel(minutes),
+            },
+            onSelected: (minutes) => setState(() => _maxMinutes = minutes),
+          ),
+          StatsFilterMenu<String>(
+            value: _ownerId,
+            label: ownerName.isEmpty ? AppText.communityAnyOwner : ownerName.first,
+            isActive: _ownerId.isNotEmpty,
+            options: {
+              '': AppText.communityAnyOwner,
+              for (final member in details.members) member.id: member.username,
+            },
+            onSelected: (ownerId) => setState(() => _ownerId = ownerId),
+          ),
+          CommunityToggle(
+            label: AppText.communityNotMine,
+            isActive: _isOnlyNotMine,
+            onChanged: (isActive) => setState(() => _isOnlyNotMine = isActive),
+          ),
+          CommunityToggle(
+            label: AppText.communityHideExpansions,
+            isActive: _isHidingExpansions,
+            onChanged: (isActive) => setState(() => _isHidingExpansions = isActive),
+          ),
+          StatsFilterMenu<_GamesSort>(
+            value: _gamesSort,
+            label: _gamesSortLabel(_gamesSort),
+            options: {for (final sort in _GamesSort.values) sort: _gamesSortLabel(sort)},
+            onSelected: (sort) => setState(() => _gamesSort = sort),
+          ),
+        ],
+      ),
+      Padding(
+        padding: const EdgeInsets.all(Dimensions.standardSpacing),
+        child: Text(
+          games.isEmpty ? AppText.communityNoGames : '${AppText.communityGames}: ${games.length}',
+          style: AppTheme.theme.textTheme.displaySmall,
+        ),
+      ),
+      for (final game in games)
+        _padded(PlayerStatisticsRow(
+          title: game.name,
+          subtitle: [
+            game.owners.map((owner) => owner.username).join(', '),
+            _describe(game),
+          ].where((text) => text.isNotEmpty).join('\n'),
+          onTap: () => _plan(context, game),
+        )),
+    ];
+  }
+
+  String _describe(CommunityGame game) => [
+        if (game.minPlayers != null && game.maxPlayers != null)
+          sprintf(AppText.playStatsFilterPlayersTextFormat, [
+            game.minPlayers == game.maxPlayers
+                ? '${game.minPlayers}'
+                : '${game.minPlayers}-${game.maxPlayers}',
+          ]),
+        if (game.minutes != null) sprintf(AppText.communityMinutesFormat, [game.minutes]),
+      ].join(', ');
+
+  String _playersLabel(int count) => count == 0
+      ? AppText.communityAnyPlayers
+      : sprintf(AppText.playStatsFilterPlayersTextFormat, ['$count']);
+
+  String _timeLabel(int minutes) => minutes == 0
+      ? AppText.suggestionsAnyTime
+      : sprintf(
+          AppText.suggestionsMaxTimeFormat,
+          [sprintf(AppText.communityMinutesFormat, [minutes])],
+        );
+
+  String _gamesSortLabel(_GamesSort sort) => switch (sort) {
+        _GamesSort.name => AppText.playerGamesSortByName,
+        _GamesSort.owners => AppText.communitySortOwners,
+        _GamesSort.shortest => AppText.suggestionsSortShortest,
+      };
+
+  // ------------------------------------------------------------------ members
+
+  List<Widget> _members(Community community, CommunityDetails details) {
+    final myId = _store.me?.id;
+    final isMine = community.ownerId == myId;
+    bool isFound(CommunityUser user) =>
+        matchesSearchQuery(user.username, _membersSearchController.text);
+
+    return [
+      BgcSearchField(
+        controller: _membersSearchController,
+        hintText: AppText.communitySearchMembers,
+        onChanged: (_) => setState(() {}),
+      ),
+      StatisticsCard(
+        title: AppText.communityMembers,
+        count: details.members.length,
+        children: [
+          for (final member in details.members.where((member) => isFound(member)))
+            PlayerStatisticsRow(
+              leading: CommunityUserAvatar(user: member),
+              title: member.username,
+              subtitle: [
+                if (member.id == community.ownerId) AppText.communityOwner,
+                if (member.id == myId) AppText.communityYou,
+              ].join(', '),
+              onTap: isMine && member.id != myId ? () => _manageMember(member) : null,
+            ),
+          for (final user in details.invited.where((user) => isFound(user)))
+            PlayerStatisticsRow(
+              leading: CommunityUserAvatar(user: user),
+              title: user.username,
+              subtitle: AppText.communityInvited,
+            ),
+          PlayerStatisticsRow(
+            title: AppText.communityInviteFriend,
+            leading: const Icon(Icons.group_add),
+            onTap: () => _inviteFriend(details),
+          ),
+          PlayerStatisticsRow(
+            title: AppText.communityInviteUsername,
+            leading: const Icon(Icons.person_add),
+            hasSeparator: false,
+            onTap: () => _inviteByUsername(),
+          ),
+        ],
+      ),
+      if (details.code != null)
+        StatisticsCard(
+          title: AppText.communityCode,
+          children: [
+            PlayerStatisticsRow(
+              title: details.code!,
+              leading: const Icon(Icons.copy),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                await Clipboard.setData(ClipboardData(text: details.code!));
+                messenger.showSnackBar(const SnackBar(content: Text(AppText.communityCopyCode)));
+              },
+            ),
+            PlayerStatisticsRow(
+              title: AppText.communityRenewCode,
+              leading: const Icon(Icons.refresh),
+              hasSeparator: false,
+              onTap: () => run(() => _store.renewCode(_id)),
+            ),
+          ],
+        ),
+      StatisticsCard(
+        title: community.name,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: AppColors.accentColor,
+            title: Text(
+              AppText.communityShareMyGames,
+              style: AppTheme.theme.textTheme.bodyLarge,
+            ),
+            value: community.sharesGames,
+            onChanged: isBusy
+                ? null
+                : (sharesGames) =>
+                    run(() => _store.setSharesGames(_id, sharesGames: sharesGames)),
+          ),
+          if (isMine) ...[
+            PlayerStatisticsRow(title: AppText.communityRename, onTap: () => _rename(community)),
+            PlayerStatisticsRow(
+              title: AppText.communityDelete,
+              hasSeparator: false,
+              onTap: () => _confirmAndRun(
+                AppText.communityDelete,
+                AppText.communityDeleteWarning,
+                () => _store.deleteCommunity(_id),
+              ),
+            ),
+          ] else
+            PlayerStatisticsRow(
+              title: AppText.communityLeave,
+              hasSeparator: false,
+              onTap: () => _confirmAndRun(
+                AppText.communityLeave,
+                AppText.communityLeaveWarning,
+                () => _store.removeMember(_id, myId!),
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  Future<void> _confirmAndRun(
+    String title,
+    String content,
+    Future<void> Function() action,
+  ) async {
+    if (await confirm(title, content) && mounted) {
+      await run(action);
+    }
+  }
+
+  Future<void> _rename(Community community) async {
+    final name = await askForText(
+      AppText.communityRename,
+      AppText.communityName,
+      initialText: community.name,
+    );
+    if (name != null && mounted) {
+      await run(() => _store.renameCommunity(_id, name));
+    }
+  }
+
+  Future<void> _inviteByUsername() async {
+    final username = await askForText(AppText.communityInviteMember, AppText.communityUsername);
+    if (username != null && mounted) {
+      await run(() => _store.inviteToCommunity(_id, username));
+    }
+  }
+
+  Future<void> _inviteFriend(CommunityDetails details) async {
+    final friend = await Navigator.push<CommunityUser>(
+      context,
+      MaterialPageRoute<CommunityUser>(
+        settings: const RouteSettings(name: SearchSelectionPage.playersPageRoute),
+        builder: (_) => SearchSelectionPage<CommunityUser>(
+          title: AppText.communityInviteFriend,
+          searchHint: AppText.communitySearchMembers,
+          items: _store.friends
+              .where((friend) =>
+                  !details.members.contains(friend) && !details.invited.contains(friend))
+              .toList(),
+          nameOf: (friend) => friend.username,
+          leadingOf: (friend) => CommunityUserAvatar(user: friend),
+        ),
+      ),
+    );
+    if (friend != null && mounted) {
+      await run(() => _store.inviteToCommunity(_id, friend.username));
+    }
+  }
+
+  Future<void> _manageMember(CommunityUser member) async {
+    final isRemoving = await showDialog<bool>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(member.username),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(AppText.communityGive, style: AppTheme.theme.textTheme.bodyLarge),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(AppText.communityRemoveMember, style: AppTheme.theme.textTheme.bodyLarge),
+          ),
+        ],
+      ),
+    );
+    if (isRemoving == null || !mounted) {
+      return;
+    }
+
+    await (isRemoving
+        ? _confirmAndRun(
+            AppText.communityRemoveMember,
+            sprintf(AppText.communityRemoveMemberWarningFormat, [member.username]),
+            () => _store.removeMember(_id, member.id),
+          )
+        : _confirmAndRun(
+            AppText.communityGive,
+            sprintf(AppText.communityGiveWarningFormat, [member.username]),
+            () => _store.giveCommunity(_id, member.id),
+          ));
+  }
+}

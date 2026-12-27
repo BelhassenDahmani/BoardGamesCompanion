@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+
+import '../../common/app_colors.dart';
+import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
+import '../../models/community/community_models.dart';
+import '../../services/community_client.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+
+/// Runs one server call at a time and tells the user when it fails.
+mixin CommunityActions<T extends StatefulWidget> on State<T> {
+  bool isBusy = false;
+
+  Future<bool> run(Future<void> Function() action, {String? successMessage}) async {
+    if (isBusy) {
+      return false;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    void show(String message) => messenger.showSnackBar(SnackBar(
+          margin: Dimensions.snackbarMargin,
+          behavior: SnackBarBehavior.floating,
+          content: Text(message),
+        ));
+    setState(() => isBusy = true);
+    try {
+      await action();
+      if (successMessage != null) {
+        show(successMessage);
+      }
+      return true;
+    } on CommunityException catch (e) {
+      show(e.message);
+      return false;
+    } finally {
+      if (mounted) {
+        setState(() => isBusy = false);
+      }
+    }
+  }
+
+  Future<bool> confirm(String title, String content) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(content),
+          actions: [
+            CommunityTextButton(
+              title: AppText.cancel,
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            CommunityTextButton(
+              title: AppText.tableYes,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// Returns null when cancelled.
+  Future<String?> askForText(
+    String title,
+    String label, {
+    String initialText = '',
+    String? notice,
+    bool isPassword = false,
+  }) async {
+    final controller = TextEditingController(text: initialText);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CommunityTextField(controller: controller, label: label, isPassword: isPassword),
+            if (notice != null) Text(notice, style: AppTheme.theme.textTheme.titleMedium),
+          ],
+        ),
+        actions: [
+          CommunityTextButton(title: AppText.cancel, onPressed: () => Navigator.pop(context)),
+          CommunityTextButton(
+            title: AppText.ok,
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+          ),
+        ],
+      ),
+    );
+    return (text?.isEmpty ?? true) ? null : text;
+  }
+}
+
+class CommunityTextButton extends StatelessWidget {
+  const CommunityTextButton({
+    required this.title,
+    required this.onPressed,
+    this.color = AppColors.accentColor,
+    super.key,
+  });
+
+  final String title;
+  final VoidCallback? onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: onPressed,
+        child: Text(title, style: TextStyle(color: color)),
+      );
+}
+
+class CommunityTextField extends StatelessWidget {
+  const CommunityTextField({
+    required this.controller,
+    required this.label,
+    this.isPassword = false,
+    this.keyboardType,
+    this.maxLines = 1,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool isPassword;
+  final TextInputType? keyboardType;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: Dimensions.standardSpacing),
+        child: TextField(
+          controller: controller,
+          obscureText: isPassword,
+          autocorrect: false,
+          enableSuggestions: !isPassword,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          style: AppTheme.theme.textTheme.bodyLarge,
+          decoration: InputDecoration(labelText: label),
+        ),
+      );
+}
+
+/// A filter that is either on or off.
+class CommunityToggle extends StatelessWidget {
+  const CommunityToggle({
+    required this.label,
+    required this.isActive,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final bool isActive;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: () => onChanged(!isActive),
+        child: StatsFilterChip(
+          label: label,
+          isActive: isActive,
+          icon: isActive ? Icons.check_box : Icons.check_box_outline_blank,
+        ),
+      );
+}
+
+class CommunityFilters extends StatelessWidget {
+  const CommunityFilters({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+        child: Wrap(
+          spacing: Dimensions.standardSpacing,
+          runSpacing: Dimensions.standardSpacing,
+          children: children,
+        ),
+      );
+}
+
+class CommunityUserAvatar extends StatelessWidget {
+  const CommunityUserAvatar({required this.user, super.key});
+
+  final CommunityUser user;
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+        backgroundColor: AppColors.accentColor,
+        foregroundColor: AppColors.onAccentColor,
+        child: Text(user.username.substring(0, 1).toUpperCase()),
+      );
+}

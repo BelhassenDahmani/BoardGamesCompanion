@@ -1,0 +1,699 @@
+-- TN Dice Companion: accounts, friends, communities, shared games and tables.
+-- Paste the whole file in the SQL Editor of Supabase and press Run. It can be run again safely.
+--
+-- Nobody reads or writes anything without an account. The app only reads tables, every change
+-- goes through one of the functions below, which check who is asking.
+
+begin;
+
+create schema if not exists private;
+
+-- ------------------------------------------------------------------ tables
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  username text not null check (username ~ '^[a-z0-9_.]{3,20}$'),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists profiles_username on public.profiles (username);
+
+create table if not exists public.friendships (
+  requester_id uuid not null references public.profiles (id) on delete cascade,
+  addressee_id uuid not null references public.profiles (id) on delete cascade,
+  is_accepted boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (requester_id, addressee_id),
+  check (requester_id <> addressee_id)
+);
+create unique index if not exists friendships_pair on public.friendships
+  (least(requester_id, addressee_id), greatest(requester_id, addressee_id));
+
+create table if not exists public.communities (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 40),
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- Kept apart, only the owner reads it.
+create table if not exists public.community_codes (
+  community_id uuid primary key references public.communities (id) on delete cascade,
+  code text not null unique
+);
+
+create table if not exists public.community_members (
+  community_id uuid not null references public.communities (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  shares_games boolean not null default true,
+  joined_at timestamptz not null default now(),
+  primary key (community_id, user_id)
+);
+create index if not exists community_members_user on public.community_members (user_id);
+
+create table if not exists public.community_invites (
+  community_id uuid not null references public.communities (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  invited_by uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (community_id, user_id)
+);
+
+create table if not exists public.shared_games (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  game_id text not null check (char_length(game_id) <= 64),
+  name text not null check (char_length(name) <= 200),
+  min_players int,
+  max_players int,
+  minutes int,
+  is_expansion boolean not null default false,
+  primary key (user_id, game_id)
+);
+
+create table if not exists public.game_tables (
+  id uuid primary key default gen_random_uuid(),
+  community_id uuid not null references public.communities (id) on delete cascade,
+  host_id uuid not null references public.profiles (id) on delete cascade,
+  game_id text check (char_length(game_id) <= 64),
+  game_name text not null check (char_length(game_name) between 1 and 200),
+  starts_at timestamptz not null,
+  location text not null default '' check (char_length(location) <= 200),
+  notes text not null default '' check (char_length(notes) <= 1000),
+  seats int not null check (seats between 2 and 30),
+  visibility text not null check (visibility in ('open', 'closed', 'hidden')),
+  is_cancelled boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists game_tables_community on public.game_tables (community_id, starts_at);
+
+create table if not exists public.table_players (
+  table_id uuid not null references public.game_tables (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  status text not null check (status in ('invited', 'joined', 'waiting', 'declined')),
+  updated_at timestamptz not null default clock_timestamp(),
+  primary key (table_id, user_id)
+);
+
+-- ------------------------------------------------------------------ who may see what
+
+create or replace function private.is_member(p_community uuid, p_user uuid default auth.uid())
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.community_members
+    where community_id = p_community and user_id = p_user
+  );
+$$;
+
+create or replace function private.can_see_community(p_community uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select private.is_member(p_community) or exists (
+    select 1 from public.community_invites
+    where community_id = p_community and user_id = auth.uid()
+  );
+$$;
+
+create or replace function private.can_see_table(p_table uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.game_tables t
+    where t.id = p_table
+      and private.is_member(t.community_id)
+      and (
+        t.visibility <> 'hidden'
+        or t.host_id = auth.uid()
+        or exists (
+          select 1 from public.table_players p
+          where p.table_id = t.id and p.user_id = auth.uid()
+        )
+      )
+  );
+$$;
+
+create or replace function private.can_see_profile(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_user = auth.uid()
+    or exists (
+      select 1 from public.friendships
+      where (requester_id = p_user and addressee_id = auth.uid())
+         or (addressee_id = p_user and requester_id = auth.uid())
+    )
+    or exists (
+      select 1 from public.community_members mine
+      join public.community_members theirs using (community_id)
+      where mine.user_id = auth.uid() and theirs.user_id = p_user
+    )
+    or exists (
+      select 1 from public.community_invites
+      where user_id = auth.uid() and invited_by = p_user
+    )
+    or exists (
+      select 1 from public.community_invites i
+      where i.user_id = p_user and private.is_member(i.community_id)
+    );
+$$;
+
+do $$
+declare
+  v_table text;
+begin
+  foreach v_table in array array[
+    'profiles', 'friendships', 'communities', 'community_codes', 'community_members',
+    'community_invites', 'shared_games', 'game_tables', 'table_players'
+  ] loop
+    execute format('alter table public.%I enable row level security', v_table);
+    execute format('drop policy if exists "read" on public.%I', v_table);
+    execute format('revoke all on public.%I from anon, authenticated, public', v_table);
+    execute format('grant select on public.%I to authenticated', v_table);
+  end loop;
+end;
+$$;
+
+create policy "read" on public.profiles for select to authenticated
+  using (private.can_see_profile(id));
+create policy "read" on public.friendships for select to authenticated
+  using (auth.uid() in (requester_id, addressee_id));
+create policy "read" on public.communities for select to authenticated
+  using (private.can_see_community(id));
+create policy "read" on public.community_codes for select to authenticated
+  using (exists (
+    select 1 from public.communities c where c.id = community_id and c.owner_id = auth.uid()
+  ));
+create policy "read" on public.community_members for select to authenticated
+  using (private.is_member(community_id));
+create policy "read" on public.community_invites for select to authenticated
+  using (user_id = auth.uid() or private.is_member(community_id));
+-- The games of others come from the community_games function
+create policy "read" on public.shared_games for select to authenticated
+  using (user_id = auth.uid());
+create policy "read" on public.game_tables for select to authenticated
+  using (private.can_see_table(id));
+create policy "read" on public.table_players for select to authenticated
+  using (private.can_see_table(table_id));
+
+-- ------------------------------------------------------------------ helpers
+
+create or replace function private.me()
+returns uuid language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.profiles where id = auth.uid()) then
+    raise exception 'no_profile';
+  end if;
+  return auth.uid();
+end;
+$$;
+
+create or replace function private.require_member(p_community uuid)
+returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_member(p_community) then
+    raise exception 'not_member';
+  end if;
+end;
+$$;
+
+create or replace function private.require_owner(p_community uuid)
+returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (
+    select 1 from public.communities where id = p_community and owner_id = auth.uid()
+  ) then
+    raise exception 'not_owner';
+  end if;
+end;
+$$;
+
+create or replace function private.new_code()
+returns text language sql volatile set search_path = '' as $$
+  select upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+$$;
+
+create or replace function private.find_user(p_username text)
+returns uuid language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_user uuid;
+begin
+  select id into v_user from public.profiles where username = lower(trim(p_username));
+  if v_user is null then
+    raise exception 'user_not_found';
+  end if;
+  return v_user;
+end;
+$$;
+
+-- Gives the free seats to the ones who have been waiting the longest.
+create or replace function private.fill_seats(p_table uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_free int;
+begin
+  select t.seats - (
+    select count(*) from public.table_players p where p.table_id = t.id and p.status = 'joined'
+  ) into v_free from public.game_tables t where t.id = p_table for update;
+  if v_free > 0 then
+    update public.table_players set status = 'joined'
+    where table_id = p_table and user_id in (
+      select user_id from public.table_players
+      where table_id = p_table and status = 'waiting'
+      order by updated_at limit v_free
+    );
+  end if;
+end;
+$$;
+
+-- What a player leaves behind when leaving a community.
+create or replace function private.remove_from_community(p_community uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_table uuid;
+begin
+  update public.game_tables set is_cancelled = true
+  where community_id = p_community and host_id = p_user and starts_at > now();
+  for v_table in
+    select t.id from public.game_tables t
+    join public.table_players p on p.table_id = t.id
+    where t.community_id = p_community and p.user_id = p_user and t.starts_at > now()
+  loop
+    delete from public.table_players where table_id = v_table and user_id = p_user;
+    perform private.fill_seats(v_table);
+  end loop;
+  delete from public.community_members where community_id = p_community and user_id = p_user;
+end;
+$$;
+
+-- ------------------------------------------------------------------ account
+
+create or replace function public.create_profile(p_username text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'no_profile';
+  end if;
+  if lower(trim(p_username)) !~ '^[a-z0-9_.]{3,20}$' then
+    raise exception 'invalid_username';
+  end if;
+  insert into public.profiles (id, username) values (auth.uid(), lower(trim(p_username)));
+exception when unique_violation then
+  raise exception 'username_taken';
+end;
+$$;
+
+create or replace function public.delete_account()
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (
+    select 1 from public.communities c
+    join public.community_members m on m.community_id = c.id and m.user_id <> c.owner_id
+    where c.owner_id = auth.uid()
+  ) then
+    raise exception 'still_owner';
+  end if;
+  perform private.remove_from_community(community_id, user_id)
+  from public.community_members where user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+-- ------------------------------------------------------------------ friends
+
+create or replace function public.send_friend_request(p_username text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_user uuid := private.find_user(p_username);
+begin
+  if v_user = v_me then
+    raise exception 'that_is_you';
+  end if;
+  -- Both asked, so both agree
+  update public.friendships set is_accepted = true
+  where requester_id = v_user and addressee_id = v_me;
+  if not found then
+    insert into public.friendships (requester_id, addressee_id) values (v_me, v_user)
+    on conflict do nothing;
+  end if;
+end;
+$$;
+
+create or replace function public.accept_friend(p_user uuid)
+returns void language sql security definer set search_path = '' as $$
+  update public.friendships set is_accepted = true
+  where requester_id = p_user and addressee_id = auth.uid();
+$$;
+
+-- Also declines or withdraws a request.
+create or replace function public.remove_friend(p_user uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.friendships
+  where (requester_id = p_user and addressee_id = auth.uid())
+     or (addressee_id = p_user and requester_id = auth.uid());
+$$;
+
+-- ------------------------------------------------------------------ communities
+
+create or replace function public.create_community(p_name text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_id uuid;
+begin
+  if char_length(trim(p_name)) not between 2 and 40 then
+    raise exception 'invalid_name';
+  end if;
+  if (select count(*) from public.communities where owner_id = v_me) >= 20 then
+    raise exception 'too_many';
+  end if;
+  insert into public.communities (name, owner_id) values (trim(p_name), v_me) returning id into v_id;
+  insert into public.community_codes values (v_id, private.new_code());
+  insert into public.community_members (community_id, user_id) values (v_id, v_me);
+  return v_id;
+end;
+$$;
+
+create or replace function public.rename_community(p_community uuid, p_name text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_owner(p_community);
+  if char_length(trim(p_name)) not between 2 and 40 then
+    raise exception 'invalid_name';
+  end if;
+  update public.communities set name = trim(p_name) where id = p_community;
+end;
+$$;
+
+create or replace function public.delete_community(p_community uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_owner(p_community);
+  delete from public.communities where id = p_community;
+end;
+$$;
+
+create or replace function public.give_community(p_community uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_owner(p_community);
+  if not private.is_member(p_community, p_user) then
+    raise exception 'not_member';
+  end if;
+  update public.communities set owner_id = p_user where id = p_community;
+  -- The previous owner shouldn't be able to let anybody in
+  update public.community_codes set code = private.new_code() where community_id = p_community;
+end;
+$$;
+
+create or replace function public.renew_code(p_community uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_owner(p_community);
+  update public.community_codes set code = private.new_code() where community_id = p_community;
+end;
+$$;
+
+create or replace function public.join_with_code(p_code text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_id uuid;
+begin
+  select community_id into v_id from public.community_codes where code = upper(trim(p_code));
+  if v_id is null then
+    raise exception 'wrong_code';
+  end if;
+  insert into public.community_members (community_id, user_id) values (v_id, v_me)
+  on conflict do nothing;
+  delete from public.community_invites where community_id = v_id and user_id = v_me;
+  return v_id;
+end;
+$$;
+
+create or replace function public.invite_to_community(p_community uuid, p_username text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_user uuid;
+begin
+  perform private.require_member(p_community);
+  v_user := private.find_user(p_username);
+  if private.is_member(p_community, v_user) then
+    raise exception 'already_member';
+  end if;
+  insert into public.community_invites (community_id, user_id, invited_by)
+  values (p_community, v_user, v_me) on conflict do nothing;
+end;
+$$;
+
+create or replace function public.answer_invite(p_community uuid, p_accept boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+begin
+  delete from public.community_invites where community_id = p_community and user_id = v_me;
+  if not found then
+    raise exception 'no_invite';
+  end if;
+  if p_accept then
+    insert into public.community_members (community_id, user_id) values (p_community, v_me)
+    on conflict do nothing;
+  end if;
+end;
+$$;
+
+-- For leaving, and for the owner to remove somebody.
+create or replace function public.remove_member(p_community uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_user <> private.me() then
+    perform private.require_owner(p_community);
+  elsif exists (select 1 from public.communities where id = p_community and owner_id = p_user) then
+    raise exception 'still_owner';
+  end if;
+  perform private.remove_from_community(p_community, p_user);
+  if p_user <> auth.uid() then
+    -- Otherwise the old code would let them straight back in
+    update public.community_codes set code = private.new_code() where community_id = p_community;
+  end if;
+end;
+$$;
+
+-- ------------------------------------------------------------------ games
+
+create or replace function public.set_shares_games(p_community uuid, p_shares boolean)
+returns void language sql security definer set search_path = '' as $$
+  update public.community_members set shares_games = p_shares
+  where community_id = p_community and user_id = auth.uid();
+$$;
+
+-- Replaces everything that was shared before.
+create or replace function public.share_games(p_games jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+begin
+  if jsonb_typeof(p_games) <> 'array' or jsonb_array_length(p_games) > 3000 then
+    raise exception 'too_many';
+  end if;
+  delete from public.shared_games where user_id = v_me;
+  insert into public.shared_games
+    (user_id, game_id, name, min_players, max_players, minutes, is_expansion)
+  select v_me, g.game_id, left(g.name, 200), g.min_players, g.max_players, g.minutes,
+    coalesce(g.is_expansion, false)
+  from jsonb_to_recordset(p_games) as g(
+    game_id text, name text, min_players int, max_players int, minutes int, is_expansion boolean
+  )
+  on conflict do nothing;
+end;
+$$;
+
+-- One JSON value, because the API cuts long lists.
+create or replace function public.community_games(p_community uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.require_member(p_community);
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'user_id', g.user_id, 'game_id', g.game_id, 'name', g.name, 'min_players', g.min_players,
+      'max_players', g.max_players, 'minutes', g.minutes, 'is_expansion', g.is_expansion
+    ))
+    from public.shared_games g
+    join public.community_members m on m.user_id = g.user_id
+    where m.community_id = p_community and m.shares_games
+  ), '[]'::jsonb);
+end;
+$$;
+
+-- ------------------------------------------------------------------ tables
+
+create or replace function private.require_host(p_table uuid)
+returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (
+    select 1 from public.game_tables
+    where id = p_table and host_id = auth.uid() and private.is_member(community_id)
+  ) then
+    raise exception 'not_host';
+  end if;
+end;
+$$;
+
+-- Creates a table, or changes it when there is a p_table.
+create or replace function public.save_table(
+  p_table uuid, p_community uuid, p_game_id text, p_game_name text, p_starts_at timestamptz,
+  p_location text, p_notes text, p_seats int, p_visibility text
+)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_id uuid := p_table;
+begin
+  if p_table is null then
+    perform private.require_member(p_community);
+    insert into public.game_tables
+      (community_id, host_id, game_id, game_name, starts_at, location, notes, seats, visibility)
+    values (p_community, v_me, p_game_id, trim(p_game_name), p_starts_at, trim(p_location),
+      trim(p_notes), p_seats, p_visibility)
+    returning id into v_id;
+    insert into public.table_players (table_id, user_id, status) values (v_id, v_me, 'joined');
+    return v_id;
+  end if;
+
+  perform private.require_host(p_table);
+  perform 1 from public.game_tables where id = p_table for update;
+  if p_seats < (
+    select count(*) from public.table_players where table_id = p_table and status = 'joined'
+  ) then
+    raise exception 'too_few_seats';
+  end if;
+  update public.game_tables set game_id = p_game_id, game_name = trim(p_game_name),
+    starts_at = p_starts_at, location = trim(p_location), notes = trim(p_notes), seats = p_seats,
+    visibility = p_visibility
+  where id = p_table;
+  perform private.fill_seats(p_table);
+  return v_id;
+end;
+$$;
+
+create or replace function public.cancel_table(p_table uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_host(p_table);
+  update public.game_tables set is_cancelled = true where id = p_table;
+end;
+$$;
+
+create or replace function public.invite_to_table(p_table uuid, p_users uuid[])
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_host(p_table);
+  insert into public.table_players (table_id, user_id, status)
+  select t.id, m.user_id, 'invited'
+  from public.game_tables t
+  join public.community_members m on m.community_id = t.community_id
+  where t.id = p_table and m.user_id = any (p_users)
+  -- Asking again gives another chance to the ones who declined
+  on conflict (table_id, user_id) do update set status = 'invited'
+    where public.table_players.status = 'declined';
+end;
+$$;
+
+create or replace function public.remove_from_table(p_table uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_host(p_table);
+  if p_user = auth.uid() then
+    raise exception 'host_stays';
+  end if;
+  perform 1 from public.game_tables where id = p_table for update;
+  delete from public.table_players where table_id = p_table and user_id = p_user;
+  perform private.fill_seats(p_table);
+end;
+$$;
+
+-- Takes a seat, or a place on the waiting list when the table is full. Returns the status.
+create or replace function public.join_table(p_table uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_table public.game_tables;
+  v_status text;
+begin
+  -- The lock makes sure that two players never get the same last seat
+  select * into v_table from public.game_tables where id = p_table for update;
+  if v_table.id is null or not private.can_see_table(p_table) then
+    raise exception 'table_not_found';
+  end if;
+  if v_table.is_cancelled or v_table.starts_at < now() - interval '12 hours' then
+    raise exception 'table_over';
+  end if;
+  select status into v_status from public.table_players
+  where table_id = p_table and user_id = v_me;
+  if v_status in ('joined', 'waiting') then
+    return v_status;
+  end if;
+  if v_status is null and v_table.visibility <> 'open' then
+    raise exception 'invite_only';
+  end if;
+  v_status := case when (
+    select count(*) from public.table_players where table_id = p_table and status = 'joined'
+  ) < v_table.seats then 'joined' else 'waiting' end;
+  insert into public.table_players (table_id, user_id, status) values (p_table, v_me, v_status)
+  on conflict (table_id, user_id)
+    do update set status = excluded.status, updated_at = clock_timestamp();
+  return v_status;
+end;
+$$;
+
+-- Also declines an invitation.
+create or replace function public.leave_table(p_table uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+begin
+  if exists (select 1 from public.game_tables where id = p_table and host_id = v_me) then
+    raise exception 'host_stays';
+  end if;
+  perform 1 from public.game_tables where id = p_table for update;
+  update public.table_players set status = 'declined', updated_at = clock_timestamp()
+  where table_id = p_table and user_id = v_me;
+  perform private.fill_seats(p_table);
+end;
+$$;
+
+-- Keeps the free project awake. Tells nothing about anyone.
+create or replace function public.ping()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select count(*) >= 0 from public.communities;
+$$;
+
+-- ------------------------------------------------------------------ who may call what
+
+revoke all on all functions in schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+grant execute on function
+  private.is_member(uuid, uuid), private.can_see_community(uuid), private.can_see_table(uuid),
+  private.can_see_profile(uuid)
+to authenticated;
+
+do $$
+declare
+  v_function regprocedure;
+begin
+  for v_function in
+    select p.oid::regprocedure from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.proname in (
+      'create_profile', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
+      'create_community', 'rename_community', 'delete_community', 'give_community', 'renew_code',
+      'join_with_code', 'invite_to_community', 'answer_invite', 'remove_member',
+      'set_shares_games', 'share_games', 'community_games', 'save_table', 'cancel_table',
+      'invite_to_table', 'remove_from_table', 'join_table', 'leave_table', 'ping'
+    )
+  loop
+    execute format('revoke all on function %s from public, anon, authenticated', v_function);
+    execute format('grant execute on function %s to authenticated', v_function);
+  end loop;
+end;
+$$;
+grant usage on schema public to anon, authenticated;
+grant execute on function public.ping() to anon;
+
+commit;
+
+notify pgrst, 'reload schema';
