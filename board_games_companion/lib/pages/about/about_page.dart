@@ -170,10 +170,17 @@ class _ContentAndDataSection extends StatelessWidget {
                 Constants.boardGameGeekBaseApiUrl,
                 launchMode: LaunchMode.externalApplication,
               ),
-              child: Image.asset(
-                bggLogUri,
-                height: Dimensions.detailsItemHeight,
+              // The logo is black, it can't be seen on the dark theme without a bright background
+              child: Align(
                 alignment: Alignment.topLeft,
+                child: Container(
+                  margin: const EdgeInsets.all(Dimensions.standardSpacing),
+                  decoration: const BoxDecoration(
+                    color: AppColors.whiteColor,
+                    borderRadius: AppTheme.defaultBorderRadius,
+                  ),
+                  child: Image.asset(bggLogUri, height: Dimensions.detailsItemHeight),
+                ),
               ),
             ),
           ),

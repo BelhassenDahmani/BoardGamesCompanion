@@ -109,55 +109,61 @@ class HomePageDrawer extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: Dimensions.standardSpacing),
-            _MenuItem(
-              icon: Icons.touch_app,
-              title: AppText.fingerPickerTitle,
-              onTap: () async => Navigator.pushNamed(context, FingerPickerPage.pageRoute),
-            ),
-            _MenuItem(
-              icon: Icons.extension,
-              title: AppText.expansionsPageTitle,
-              onTap: () async => Navigator.pushNamed(context, ExpansionsPage.pageRoute),
-            ),
-            _MenuItem(
-              icon: Icons.upload,
-              title: AppText.bggExportPageTitle,
-              onTap: () async => Navigator.pushNamed(context, BggExportPage.pageRoute),
-            ),
-            _MenuItem(
-              icon: Icons.info,
-              title: AppText.aboutPageTitle,
-              onTap: () async => Navigator.pushNamed(context, AboutPage.pageRoute),
-            ),
-            _MenuItem(
-              icon: Icons.menu_book_sharp,
-              title: AppText.drawerAppWiki,
-              onTap: () async => LauncherHelper.launchUri(context, Constants.appWikiFeaturesUrl),
-            ),
-            const SizedBox(height: Dimensions.standardSpacing),
-            const Divider(),
-            const SizedBox(height: Dimensions.standardSpacing),
-            _MenuItem(
-              icon: Icons.star,
-              title: AppText.rateAndReview,
-              onTap: () async => InAppReview.instance.openStoreListing(
-                appStoreId: Constants.appleAppId,
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  const SizedBox(height: Dimensions.standardSpacing),
+                  _MenuItem(
+                    icon: Icons.touch_app,
+                    title: AppText.fingerPickerTitle,
+                    onTap: () async => Navigator.pushNamed(context, FingerPickerPage.pageRoute),
+                  ),
+                  _MenuItem(
+                    icon: Icons.extension,
+                    title: AppText.expansionsPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, ExpansionsPage.pageRoute),
+                  ),
+                  _MenuItem(
+                    icon: Icons.upload,
+                    title: AppText.bggExportPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, BggExportPage.pageRoute),
+                  ),
+                  _MenuItem(
+                    icon: Icons.info,
+                    title: AppText.aboutPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, AboutPage.pageRoute),
+                  ),
+                  _MenuItem(
+                    icon: Icons.menu_book_sharp,
+                    title: AppText.drawerAppWiki,
+                    onTap: () async => LauncherHelper.launchUri(context, Constants.appWikiFeaturesUrl),
+                  ),
+                  const SizedBox(height: Dimensions.standardSpacing),
+                  const Divider(),
+                  const SizedBox(height: Dimensions.standardSpacing),
+                  _MenuItem(
+                    icon: Icons.star,
+                    title: AppText.rateAndReview,
+                    onTap: () async => InAppReview.instance.openStoreListing(
+                      appStoreId: Constants.appleAppId,
+                    ),
+                  ),
+                  const SizedBox(height: Dimensions.standardSpacing),
+                  _MenuItem(
+                    icon: Icons.share,
+                    title: AppText.drawerShareApp,
+                    onTap: () async => _shareStoreLink(),
+                  ),
+                  const SizedBox(height: Dimensions.standardSpacing),
+                  _MenuItem(
+                    icon: Icons.settings,
+                    title: AppText.settingsPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: Dimensions.standardSpacing),
-            _MenuItem(
-              icon: Icons.share,
-              title: AppText.drawerShareApp,
-              onTap: () async => _shareStoreLink(),
-            ),
-            const SizedBox(height: Dimensions.standardSpacing),
-            _MenuItem(
-              icon: Icons.settings,
-              title: AppText.settingsPageTitle,
-              onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
-            ),
-            const Expanded(child: SizedBox.shrink()),
             const Divider(),
             const _Footer(),
           ],

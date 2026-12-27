@@ -90,7 +90,7 @@ void main() {
           ),
       500
     ),
-    'about': (() => const AboutPage(), 700),
+    'about': (() => const AboutPage(), 900),
     'drawer': (() => const Scaffold(body: HomePageDrawer()), 800),
     'bgg_export': (
       () => BggExportPage(
