@@ -2,13 +2,19 @@
 
 import 'package:basics/basics.dart';
 import 'package:board_games_companion/pages/player/player_visual_state.dart';
+import 'package:clock/clock.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/hive/player.dart';
+import '../../models/player_profile_statistics.dart';
+import '../../stores/board_games_store.dart';
 import '../../stores/players_store.dart';
+import '../../stores/playthroughs_store.dart';
+import '../../stores/scores_store.dart';
+import '../../utilities/player_statistics_calculator.dart';
 
 part 'player_view_model.g.dart';
 
@@ -16,9 +22,17 @@ part 'player_view_model.g.dart';
 class PlayerViewModel = _PlayerViewModel with _$PlayerViewModel;
 
 abstract class _PlayerViewModel with Store {
-  _PlayerViewModel(this._playersStore);
+  _PlayerViewModel(
+    this._playersStore,
+    this._playthroughsStore,
+    this._scoresStore,
+    this._boardGamesStore,
+  );
 
   final PlayersStore _playersStore;
+  final PlaythroughsStore _playthroughsStore;
+  final ScoresStore _scoresStore;
+  final BoardGamesStore _boardGamesStore;
 
   @observable
   PlayerVisualState visualState = const PlayerVisualState.init();
@@ -43,6 +57,19 @@ abstract class _PlayerViewModel with Store {
   @computed
   bool get hasUnsavedChanges =>
       playerAvatarImageUri != _player?.avatarImageUri || playerName != _player?.name;
+
+  /// Null when the player hasn't finished any game yet
+  @computed
+  PlayerProfileStatistics? get statistics => _player == null
+      ? null
+      : calculatePlayerProfileStatistics(
+          playerId: _player!.id,
+          finishedPlaythroughs: _playthroughsStore.finishedPlaythroughs,
+          scores: _scoresStore.scores,
+          boardGamesById: _boardGamesStore.allBoardGamesMap,
+          playersById: _playersStore.playersById,
+          now: clock.now(),
+        );
 
   @action
   void setPlayer(Player? player) {

@@ -18,6 +18,7 @@ import '../../widgets/common/page_container.dart';
 import '../../widgets/common/ripple_effect.dart';
 import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_image.dart';
+import '../../widgets/player/player_profile_statistics_section.dart';
 import '../base_page_state.dart';
 import '../home/home_page.dart';
 import 'player_view_model.dart';
@@ -93,53 +94,69 @@ class PlayerPageState extends BasePageState<PlayerPage> {
                         };
                       },
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(Dimensions.standardSpacing),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Observer(
-                            builder: (_) => _PlayerAvatar(
-                              playerWorkingCopy: widget.viewModel.playerWorkingCopy!,
-                              onPickImage: switch (widget.viewModel.visualState) {
-                                Deleted() => null,
-                                _ => (imageSource) async =>
-                                    _handlePickingAndSavingAvatar(imageSource),
-                              },
-                            ),
-                          ),
-                          Observer(
-                            builder: (_) {
-                              return TextFormField(
-                                decoration: const InputDecoration(
-                                  labelText: AppText.playerPagePlayerNameTitle,
-                                  labelStyle: AppTheme.defaultTextFieldLabelStyle,
-                                ),
-                                style: AppTheme.defaultTextFieldStyle,
-                                validator: (value) => _validatePlayerName(value),
-                                controller: nameController,
-                                focusNode: nameFocusNode,
-                                readOnly: widget.viewModel.visualState.isDeleted,
-                              );
-                            },
-                          ),
-                          if (widget.viewModel.isBggUser) ...[
-                            const SizedBox(height: Dimensions.doubleStandardSpacing),
-                            Text(
-                              AppText.playerPagePlayerBggNameTitle,
-                              style: AppTheme.defaultTextFieldLabelStyle.copyWith(
-                                fontSize: Dimensions.extraSmallFontSize,
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.all(Dimensions.standardSpacing),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Observer(
+                                    builder: (_) => _PlayerAvatar(
+                                      playerWorkingCopy: widget.viewModel.playerWorkingCopy!,
+                                      onPickImage: switch (widget.viewModel.visualState) {
+                                        Deleted() => null,
+                                        _ => (imageSource) async =>
+                                            _handlePickingAndSavingAvatar(imageSource),
+                                      },
+                                    ),
+                                  ),
+                                  Observer(
+                                    builder: (_) {
+                                      return TextFormField(
+                                        decoration: const InputDecoration(
+                                          labelText: AppText.playerPagePlayerNameTitle,
+                                          labelStyle: AppTheme.defaultTextFieldLabelStyle,
+                                        ),
+                                        style: AppTheme.defaultTextFieldStyle,
+                                        validator: (value) => _validatePlayerName(value),
+                                        controller: nameController,
+                                        focusNode: nameFocusNode,
+                                        readOnly: widget.viewModel.visualState.isDeleted,
+                                      );
+                                    },
+                                  ),
+                                  if (widget.viewModel.isBggUser) ...[
+                                    const SizedBox(height: Dimensions.doubleStandardSpacing),
+                                    Text(
+                                      AppText.playerPagePlayerBggNameTitle,
+                                      style: AppTheme.defaultTextFieldLabelStyle.copyWith(
+                                        fontSize: Dimensions.extraSmallFontSize,
+                                      ),
+                                    ),
+                                    Text(
+                                      widget.viewModel.playerWorkingCopy!.bggName!,
+                                      style: AppTheme.defaultTextFieldStyle,
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                            Text(
-                              widget.viewModel.playerWorkingCopy!.bggName!,
-                              style: AppTheme.defaultTextFieldStyle,
+                            Observer(
+                              builder: (_) => switch (widget.viewModel.visualState) {
+                                Create() => const SizedBox.shrink(),
+                                _ => PlayerProfileStatisticsSection(
+                                    statistics: widget.viewModel.statistics,
+                                  ),
+                              },
                             ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                    const Expanded(child: SizedBox.shrink()),
                     Padding(
                       padding: const EdgeInsets.all(Dimensions.standardSpacing),
                       child: Observer(

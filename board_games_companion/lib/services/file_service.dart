@@ -182,6 +182,21 @@ class FileService {
     zipEncoder.close();
   }
 
+  /// Lets the user pick where to save a copy of the backup, outside of the app's private storage.
+  ///
+  /// Returns false if the user cancelled.
+  Future<bool> exportBackup(BackupFile backupFile) async {
+    final savedFilePath = await FilePicker.platform.saveFile(
+      // Colons in the backup's date are not allowed in file names of most file systems
+      fileName: backupFile.nameWithExtension.replaceAll(':', '-'),
+      type: FileType.custom,
+      allowedExtensions: [backupFileExtension],
+      bytes: await File(backupFile.path).readAsBytes(),
+    );
+
+    return savedFilePath != null;
+  }
+
   Future<bool> restoreAppData() async {
     final FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,

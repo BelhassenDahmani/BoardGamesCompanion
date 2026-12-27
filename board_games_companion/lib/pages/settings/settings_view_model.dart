@@ -102,6 +102,9 @@ abstract class _SettingsViewModel with Store {
   Future<void> backupAppsData() async {
     await _fileService.backupAppData();
     await _loadBackups();
+    if (backupFiles.isNotEmpty) {
+      await _fileService.exportBackup(backupFiles.first);
+    }
   }
 
   @action
@@ -130,6 +133,7 @@ abstract class _SettingsViewModel with Store {
       _appStore.setBackupRestore(true);
     } on Exception {
       visualState = const SettingsPageVisualState.restoringFailure();
+      return;
     }
 
     visualState = const SettingsPageVisualState.restoringSuccess();

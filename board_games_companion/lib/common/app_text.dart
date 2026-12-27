@@ -434,4 +434,29 @@ class AppText {
   static const collectionsPageNoGamesInCollectionTitle = 'No games in collection';
   static const collectionsPageNoGamesInCollectionSubtitle =
       'Add games to your collection to see them listed here.';
+
+  static const playerStatsNoPlays = 'No finished games yet. Log a game with this player to see stats.';
+  static const playerStatsOverallSectionTitle = 'Stats';
+  static const playerStatsTotalPlays = 'Plays';
+  static const playerStatsDifferentGames = 'Different games';
+  static const playerStatsTotalPlaytime = 'Total playtime';
+  static const playerStatsLastPlayed = 'Last played';
+  static const playerStatsWinRateSectionTitle = 'Win rate';
+  static const playerStatsCompetitive = 'Competitive';
+  static const playerStatsCoop = 'Co-op';
+  static const playerStatsWinRateFormat = '%i%% won';
+  static const playerStatsWinsOutOfFormat = '%i out of %i';
+  static const playerStatsRivalrySectionTitle = 'Rivalry';
+  static const playerStatsRival = 'Rival';
+  static const playerStatsNemesis = 'Nemesis';
+  static const playerStatsBuddy = 'Buddy';
+  static const playerStatsHeadToHeadSectionTitle = 'Head-to-head';
+  static const playerStatsHeadToHeadFormat = '%i W - %i L';
+  static const playerStatsHeadToHeadWithTiesFormat = '%i W - %i L - %i T';
+  static const playerStatsPlaysTogetherFormat = '%s together';
+  static const playerStatsPlaysSingularFormat = '%i play';
+  static const playerStatsPlaysPluralFormat = '%i plays';
+  static const playerStatsGamesSectionTitle = 'Most played games';
+  static const playerStatsPlaysPerMonthSectionTitle = 'Last 12 months';
+  static const playerStatsPlaysPerYearSectionTitle = 'Plays per year';
 }

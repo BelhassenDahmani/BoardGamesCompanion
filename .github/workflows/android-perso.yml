@@ -53,7 +53,9 @@ jobs:
 
       - name: Run tests
         run: flutter test
-        continue-on-error: true
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build APK
         run: flutter build apk --release --target-platform android-arm64 --build-name=0.1.${{ github.run_number }} --build-number=${{ github.run_number }}
