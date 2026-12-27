@@ -67,7 +67,7 @@ void main() {
       theme: AppTheme.theme,
       home: Builder(
         builder: (context) => TextButton(
-          onPressed: () async => result = await showSearch(
+          onPressed: () async => result = await showSearch<BggSearchResult?>(
             context: context,
             query: 'Winter',
             delegate: BggSearch(
