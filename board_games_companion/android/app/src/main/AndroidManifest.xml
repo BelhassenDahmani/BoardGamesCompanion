@@ -13,7 +13,7 @@
     </queries>
 
     <application android:name="${applicationName}" 
-                 android:label="Board Games Companion"
+                 android:label="BGC Perso"
                  android:icon="@mipmap/ic_launcher"
                  android:allowBackup="false">
         <activity android:name=".MainActivity" 
@@ -39,6 +39,9 @@
 
         <!-- MK Disable automatic screen reporting for Firebase analytics https://firebase.google.com/docs/analytics/screenviews#disable_screenview_tracking. 
                 We're traking screen views manually in the analytics_route_observer -->
+        <!-- This is a fork: never send usage data or crashes to the original author's Firebase project. -->
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_automatic_screen_reporting_enabled" android:value="false" />
         <!-- MK Disable advertisment ID collection as there's no ads in the app and this will prevent Google Play submission from happening because that's how the app is configured -->
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
