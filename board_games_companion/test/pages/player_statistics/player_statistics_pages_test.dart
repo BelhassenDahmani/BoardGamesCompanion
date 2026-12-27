@@ -1,5 +1,6 @@
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/models/bgg/bgg_play_record.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/models/navigation/edit_playthrough_page_arguments.dart';
@@ -100,6 +101,8 @@ void main() {
     });
 
     testWidgets('WHEN listing shared games THEN they can be sorted by name', (tester) async {
+      gamesLayout.value = GamesLayout.list;
+      addTearDown(() => gamesLayout.value = GamesLayout.photos);
       await pump(
         tester,
         PlayersSharedGamesPage(viewModel: data.viewModel, player: alex, opponent: blake),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/services/community_client.dart';
+import 'package:board_games_companion/stores/community_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
