@@ -47,6 +47,20 @@ class PlayersComparisonPageArguments {
   final Player? opponent;
 }
 
+class PlayersSharedGamesPageArguments {
+  const PlayersSharedGamesPageArguments({
+    required this.player,
+    required this.opponent,
+    required this.isTogether,
+    required this.filter,
+  });
+
+  final Player player;
+  final Player opponent;
+  final bool isTogether;
+  final PlayStatsFilter filter;
+}
+
 class BggImportPageArguments {
   const BggImportPageArguments({required this.player});
 

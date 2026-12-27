@@ -81,7 +81,7 @@ abstract class _PlaysViewModel with Store {
   @observable
   GameSpinnerFilters gameSpinnerFilters = const GameSpinnerFilters(
     collections: <CollectionType>{},
-    includeExpansions: true,
+    includeExpansions: false,
   );
 
   @computed

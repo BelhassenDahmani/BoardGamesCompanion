@@ -85,6 +85,7 @@ abstract class _BoardGamesStore with Store {
               BoardGameDetails(
                 id: boardGameExpansion.id,
                 name: boardGameExpansion.name,
+                isExpansion: true,
               ),
             );
           } else {
@@ -102,7 +103,7 @@ abstract class _BoardGamesStore with Store {
           isOnWishlist: existingBoardGameDetails.isOnWishlist,
           isOwned: existingBoardGameDetails.isOwned,
           isBggSynced: existingBoardGameDetails.isBggSynced,
-          isExpansion: existingBoardGameDetails.isExpansion,
+          isExpansion: existingBoardGameDetails.isExpansion ?? boardGameDetails.isExpansion,
           settings: existingBoardGameDetails.settings,
         );
       }

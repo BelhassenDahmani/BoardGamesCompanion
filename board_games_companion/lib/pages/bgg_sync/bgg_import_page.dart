@@ -7,6 +7,7 @@ import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
 import '../../services/bgg_import_service.dart';
 import '../../services/bgg_sync_service.dart';
+import '../../services/expansions_service.dart';
 import '../../stores/player_extras_store.dart';
 import '../../stores/players_store.dart';
 import '../../stores/playthroughs_store.dart';
@@ -24,6 +25,7 @@ class BggImportPage extends StatefulWidget {
     required this.player,
     required this.syncService,
     required this.importService,
+    required this.expansionsService,
     required this.extrasStore,
     required this.playersStore,
     required this.playthroughsStore,
@@ -35,6 +37,7 @@ class BggImportPage extends StatefulWidget {
   final Player player;
   final BggSyncService syncService;
   final BggImportService importService;
+  final ExpansionsService expansionsService;
   final PlayerExtrasStore extrasStore;
   final PlayersStore playersStore;
   final PlaythroughsStore playthroughsStore;
@@ -185,6 +188,8 @@ class _BggImportPageState extends State<BggImportPage> {
             owner: widget.player,
             me: me,
             playthroughs: widget.playthroughsStore.playthroughs,
+            expansionIds: widget.extrasStore.expansionIds,
+            baseGameIdOf: (id) => widget.expansionsService.baseGameOf(id)?.id,
           );
         });
       }

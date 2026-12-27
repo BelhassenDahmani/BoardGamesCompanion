@@ -128,6 +128,12 @@ PlayerProfileStatistics? calculatePlayerProfileStatistics({
                   : max<double>,
             ),
             averageScore: pointsByGameId[entry.key]?.average,
+            lastTimePlayed: finishedPlaythroughs
+                .where((playthrough) =>
+                    playthrough.boardGameId == entry.key &&
+                    playthrough.playerIds.contains(playerId))
+                .map((playthrough) => playthrough.startDate)
+                .maxOrNull,
           ))
       .toList()
     ..sort((game, otherGame) {

@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_export_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_import_page.dart';
+import 'package:board_games_companion/pages/expansions/expansion_actions.dart';
+import 'package:board_games_companion/pages/expansions/expansions_page.dart';
 import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
 import 'package:board_games_companion/pages/home/home_page_drawer.dart';
 import 'package:board_games_companion/pages/player/player_page.dart';
@@ -13,10 +15,12 @@ import 'package:board_games_companion/pages/player_statistics/player_games_page.
 import 'package:board_games_companion/pages/player_statistics/player_plays_page.dart';
 import 'package:board_games_companion/pages/player_statistics/players_comparison_page.dart';
 import 'package:board_games_companion/pages/player_statistics/players_ranking_page.dart';
+import 'package:board_games_companion/pages/player_statistics/players_shared_games_page.dart';
 import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:board_games_companion/services/bgg_import_service.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
+import 'package:board_games_companion/widgets/playthrough/expansions_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,12 +30,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../test/mocks/app_fonts.dart';
 import '../test/mocks/bgg_test_data.dart';
+import '../test/mocks/expansions_test_data.dart';
 import '../test/mocks/player_statistics_test_data.dart';
 
 void main() {
   const alex = PlayerStatisticsTestData.alex;
   const blake = PlayerStatisticsTestData.blake;
   final data = PlayerStatisticsTestData();
+  final expansions = ExpansionsTestData();
 
   setUpAll(() async {
     await loadAppFonts();
@@ -74,7 +80,9 @@ void main() {
               data.playersStore,
               data.playthroughsStore,
               data.boardGamesStore,
+              data.expansionsService,
             ),
+            expansionsService: data.expansionsService,
             extrasStore: data.extrasStore,
             playersStore: data.playersStore,
             playthroughsStore: data.playthroughsStore,
@@ -85,11 +93,56 @@ void main() {
     'bgg_export': (
       () => BggExportPage(
             syncService: bggSyncService(friendPlaysXml),
+            expansionsService: data.expansionsService,
             extrasStore: data.extrasStore,
             playersStore: data.playersStore,
             playthroughsStore: data.playthroughsStore,
             scoresStore: data.scoresStore,
             boardGamesStore: data.boardGamesStore,
+          ),
+      600
+    ),
+    'shared_games': (
+      () => PlayersSharedGamesPage(viewModel: data.viewModel, player: alex, opponent: blake),
+      600
+    ),
+    'never_together': (
+      () => PlayersSharedGamesPage(
+            viewModel: data.viewModel,
+            player: blake,
+            opponent: PlayerStatisticsTestData.casey,
+            isTogether: false,
+          ),
+      600
+    ),
+    'expansions': (
+      () => ExpansionsPage(
+            expansionsService: expansions.expansionsService,
+            boardGamesStore: expansions.boardGamesStore,
+          ),
+      800
+    ),
+    'expansions_selector': (
+      () => Scaffold(
+            body: ListView(
+              children: [
+                ExpansionsSelector(
+                  baseGameId: '1',
+                  expansionsService: expansions.expansionsService,
+                  selectedIds: const {'2'},
+                  onChanged: (_) {},
+                ),
+                ExpansionNotice(
+                  boardGame: ExpansionsTestData.seafarers,
+                  expansionsService: expansions.expansionsService,
+                  onChanged: (_) {},
+                ),
+                ExpansionBaseGameCard(
+                  boardGame: ExpansionsTestData.unknown,
+                  expansionsService: expansions.expansionsService,
+                ),
+              ],
+            ),
           ),
       600
     ),

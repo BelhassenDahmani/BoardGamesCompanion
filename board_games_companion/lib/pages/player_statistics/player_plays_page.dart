@@ -168,12 +168,15 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
       if (play.score != null) sprintf(AppText.playerPlaysPointsFormat, [play.score]),
     ].join(', ');
     final opponents = play.opponents.map((opponent) => opponent.name ?? '').join(', ');
+    final expansions = widget.viewModel.expansionNames(play.playthrough.id);
 
     return PlayerStatisticsRow(
       title: play.boardGame?.name ?? AppText.playerPlaysRemovedGame,
-      subtitle: opponents.isEmpty
-          ? details
-          : '$details\n${sprintf(AppText.playerPlaysWithFormat, [opponents])}',
+      subtitle: [
+        if (expansions.isNotEmpty) '+ ${expansions.join(', ')}',
+        details,
+        if (opponents.isNotEmpty) sprintf(AppText.playerPlaysWithFormat, [opponents]),
+      ].join('\n'),
       value: result == null
           ? ''
           : result.isWin

@@ -1,6 +1,7 @@
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/bgg/bgg_play_record.dart';
+import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/models/navigation/edit_playthrough_page_arguments.dart';
 import 'package:board_games_companion/models/navigation/player_statistics_page_arguments.dart';
 import 'package:board_games_companion/models/play_stats_filter.dart';
@@ -11,11 +12,14 @@ import 'package:board_games_companion/pages/player_statistics/player_games_page.
 import 'package:board_games_companion/pages/player_statistics/player_plays_page.dart';
 import 'package:board_games_companion/pages/player_statistics/players_comparison_page.dart';
 import 'package:board_games_companion/pages/player_statistics/players_ranking_page.dart';
+import 'package:board_games_companion/pages/player_statistics/players_shared_games_page.dart';
 import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:board_games_companion/widgets/player/player_statistics_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobx/mobx.dart' show ObservableMap;
+import 'package:mocktail/mocktail.dart';
 
 import '../../mocks/app_fonts.dart';
 import '../../mocks/player_statistics_test_data.dart';
@@ -77,6 +81,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Alex'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('WHEN comparing two players THEN games never played together can be opened',
+        (tester) async {
+      await pump(
+        tester,
+        PlayersComparisonPage(
+          viewModel: data.viewModel,
+          initialPlayer: alex,
+          initialOpponent: blake,
+        ),
+      );
+      await tester.tap(find.text(AppText.sharedGamesApartRow));
+      await tester.pumpAndSettle();
+      final arguments = pushedRoutes.single.arguments! as PlayersSharedGamesPageArguments;
+      expect(arguments.isTogether, isFalse);
+    });
+
+    testWidgets('WHEN listing shared games THEN they can be sorted by name', (tester) async {
+      await pump(
+        tester,
+        PlayersSharedGamesPage(viewModel: data.viewModel, player: alex, opponent: blake),
+      );
+      double positionOf(String name) => tester.getTopLeft(find.text(name)).dy;
+      expect(
+        positionOf(PlayerStatisticsTestData.coop.name),
+        greaterThan(positionOf(PlayerStatisticsTestData.highest.name)),
+      );
+
+      await tester.tap(find.text(AppText.playerGamesSortByPlays));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppText.playerGamesSortByName).last);
+      await tester.pumpAndSettle();
+      expect(
+        positionOf(PlayerStatisticsTestData.highest.name),
+        lessThan(positionOf(PlayerStatisticsTestData.coop.name)),
+      );
+      expect(
+        positionOf(PlayerStatisticsTestData.lowest.name),
+        lessThan(positionOf(PlayerStatisticsTestData.highest.name)),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    test('WHEN looking for shared games THEN owned games nobody played are never together', () {
+      const unplayed = BoardGameDetails(id: 'unplayed', name: 'Unplayed', isOwned: true);
+      const expansion =
+          BoardGameDetails(id: 'exp', name: 'Expansion', isOwned: true, isExpansion: true);
+      when(() => data.boardGamesStore.allBoardGamesMap).thenReturn(ObservableMap.of({
+        for (final game in [...PlayerStatisticsTestData.boardGames, unplayed, expansion])
+          game.id: game,
+      }));
+      final games = data.viewModel.sharedGames(alex, blake, const PlayStatsFilter());
+      expect(games.where((g) => g.playsTogether > 0), hasLength(3));
+      expect(games.where((g) => g.playsTogether == 0).map((g) => g.boardGame.id), ['unplayed']);
+      expect(games.map((g) => g.playsTogether).reduce((a, b) => a + b), 24);
     });
 
     testWidgets('WHEN comparing two players THEN shared plays can be opened', (tester) async {

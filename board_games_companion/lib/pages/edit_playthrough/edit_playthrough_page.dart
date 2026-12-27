@@ -24,16 +24,18 @@ import '../../models/hive/player.dart';
 import '../../models/hive/playthrough_note.dart';
 import '../../models/navigation/playthough_note_page_arguments.dart';
 import '../../models/player_score.dart';
+import '../../services/expansions_service.dart';
+import '../../stores/player_extras_store.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
 import '../../widgets/common/page_container.dart';
-import '../../stores/player_extras_store.dart';
-import '../../widgets/player_statistics/play_stats_filter_bar.dart';
-import '../../widgets/player_statistics/statistics_card.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/tile_positioned_rank_ribbon.dart';
 import '../../widgets/player/player_avatar.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player_statistics/statistics_card.dart';
 import '../../widgets/playthrough/calendar_card.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
+import '../../widgets/playthrough/expansions_selector.dart';
 import '../../widgets/playthrough/playthrough_note_list_item.dart';
 import '../enter_score/enter_score_view_model.dart';
 import 'edit_playthrough_view_model.dart';
@@ -44,6 +46,7 @@ class EditPlaythroughPage extends StatefulWidget {
     required this.viewModel,
     required this.goBackPageRoute,
     this.extrasStore,
+    this.expansionsService,
     super.key,
   });
 
@@ -52,6 +55,7 @@ class EditPlaythroughPage extends StatefulWidget {
   final EditPlaythoughViewModel viewModel;
   final String goBackPageRoute;
   final PlayerExtrasStore? extrasStore;
+  final ExpansionsService? expansionsService;
 
   @override
   EditPlaythroughPageState createState() => EditPlaythroughPageState();
@@ -111,6 +115,21 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                         playthroughId: widget.viewModel.playthrough.id,
                         players: widget.viewModel.players,
                         extrasStore: widget.extrasStore!,
+                      ),
+                    if (widget.expansionsService != null)
+                      SliverToBoxAdapter(
+                        child: Observer(
+                          builder: (_) {
+                            final playthrough = widget.viewModel.playthrough;
+                            return ExpansionsSelector(
+                              baseGameId: playthrough.boardGameId,
+                              expansionsService: widget.expansionsService!,
+                              selectedIds: widget.expansionsService!.expansionIds(playthrough.id),
+                              onChanged: (expansionIds) => widget.expansionsService!
+                                  .setExpansionIds(playthrough.id, expansionIds),
+                            );
+                          },
+                        ),
                       ),
                     if (widget.viewModel.hasNotes)
                       _NotesSection(

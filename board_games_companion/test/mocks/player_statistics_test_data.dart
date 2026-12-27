@@ -10,6 +10,7 @@ import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/models/hive/score_game_results.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
+import 'package:board_games_companion/services/expansions_service.dart';
 import 'package:board_games_companion/services/rate_and_review_service.dart';
 import 'package:board_games_companion/stores/player_extras_store.dart';
 import 'package:mobx/mobx.dart' show ObservableList, ObservableMap;
@@ -52,6 +53,7 @@ class PlayerStatisticsTestData {
     when(() => playthroughsStore.finishedPlaythroughs).thenReturn(playthroughs);
     when(() => playthroughsStore.playthroughs).thenReturn(ObservableList.of(playthroughs));
     when(() => scoresStore.scores).thenReturn(ObservableList.of(scores));
+    when(() => boardGamesStore.allBoardGames).thenReturn(ObservableList.of(boardGames));
     when(() => boardGamesStore.allBoardGamesMap)
         .thenReturn(ObservableMap.of({for (final g in boardGames) g.id: g}));
   }
@@ -85,6 +87,8 @@ class PlayerStatisticsTestData {
   final scoresStore = MockScoresStore();
   final boardGamesStore = MockBoardGamesStore();
   final extrasStore = PlayerExtrasStore(TemporaryFileService());
+  late final expansionsService =
+      ExpansionsService(boardGamesStore, playthroughsStore, scoresStore, extrasStore);
   final playthroughs = <Playthrough>[];
   final scores = <Score>[];
 

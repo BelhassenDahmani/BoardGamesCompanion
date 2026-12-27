@@ -6,6 +6,7 @@ import 'package:mobx/mobx.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../common/enums/game_classification.dart';
 import '../../extensions/int_extensions.dart';
@@ -15,6 +16,7 @@ import '../../models/hive/player.dart';
 import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/playthrough_migration_page_arguments.dart';
 import '../../models/playthroughs/playthrough_details.dart';
+import '../../services/expansions_service.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -181,6 +183,19 @@ class _PlaythroughPlayersStats extends StatelessWidget {
               playthroughDetails: playthroughDetails,
               gameClassification: gameClassification,
             ),
+          ),
+          Observer(
+            builder: (_) {
+              final names = getIt<ExpansionsService>().expansionNames(playthroughDetails.id);
+              return names.isEmpty
+                  ? const SizedBox.shrink()
+                  : Text(
+                      '+ ${names.join(', ')}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.theme.textTheme.titleMedium,
+                    );
+            },
           ),
           Row(
             mainAxisSize: MainAxisSize.min,

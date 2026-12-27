@@ -28,6 +28,7 @@ import 'playthroughs_view_model.dart';
 class PlaythroughsPage extends StatefulWidget {
   const PlaythroughsPage({
     required this.viewModel,
+    this.initialExpansionIds = const {},
     super.key,
   });
 
@@ -36,6 +37,7 @@ class PlaythroughsPage extends StatefulWidget {
   static const int historyTabIndex = 1;
 
   final PlaythroughsViewModel viewModel;
+  final Set<String> initialExpansionIds;
 
   @override
   PlaythroughsPageState createState() => PlaythroughsPageState();
@@ -106,6 +108,7 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
                 const PlaythroughsHistoryPage(),
                 PlaythroughsLogGamePage(
                   parentPageTabController: tabController,
+                  initialExpansionIds: widget.initialExpansionIds,
                 ),
                 const PlaythroughsGameSettingsPage()
               ],

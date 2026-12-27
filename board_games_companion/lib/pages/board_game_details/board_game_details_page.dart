@@ -20,6 +20,7 @@ import '../../injectable.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/create_board_game_page_arguments.dart';
 import '../../models/results/board_game_creation_result.dart';
+import '../../services/expansions_service.dart';
 import '../../services/preferences_service.dart';
 import '../../stores/board_games_store.dart';
 import '../../utilities/launcher_helper.dart';
@@ -35,6 +36,7 @@ import '../../widgets/common/ripple_effect.dart';
 import '../../widgets/elevated_container.dart';
 import '../base_page_state.dart';
 import '../create_board_game/create_board_game_page.dart';
+import '../expansions/expansion_actions.dart';
 import '../home/home_page.dart';
 import '../playthroughs/playthroughs_page.dart';
 import 'board_game_details_expansions.dart';
@@ -46,11 +48,13 @@ class BoardGamesDetailsPage extends StatefulWidget {
     required this.viewModel,
     required this.navigatingFromType,
     required this.preferencesService,
+    this.expansionsService,
   });
 
   final BoardGameDetailsViewModel viewModel;
   final Type navigatingFromType;
   final PreferencesService preferencesService;
+  final ExpansionsService? expansionsService;
 
   static const String pageRoute = '/boardGameDetails';
 
@@ -84,6 +88,7 @@ class BoardGamesDetailsPageState extends BasePageState<BoardGamesDetailsPage> {
                   detailsLoaded: (_) => _BoardGameDetails(
                     preferencesService: widget.preferencesService,
                     viewModel: widget.viewModel,
+                    expansionsService: widget.expansionsService,
                   ),
                   loadingFailed: () => _Error(
                     onRefresh: () => widget.viewModel.loadBoardGameDetails(),
@@ -146,10 +151,15 @@ class BoardGamesDetailsPageState extends BasePageState<BoardGamesDetailsPage> {
 }
 
 class _BoardGameDetails extends StatelessWidget {
-  const _BoardGameDetails({required this.viewModel, required this.preferencesService});
+  const _BoardGameDetails({
+    required this.viewModel,
+    required this.preferencesService,
+    required this.expansionsService,
+  });
 
   final BoardGameDetailsViewModel viewModel;
   final PreferencesService preferencesService;
+  final ExpansionsService? expansionsService;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +182,7 @@ class _BoardGameDetails extends StatelessWidget {
             return _Body(
               viewModel: viewModel,
               preferencesService: preferencesService,
+              expansionsService: expansionsService,
             );
           }),
         ),
@@ -271,10 +282,12 @@ class _Body extends StatelessWidget {
   const _Body({
     required this.viewModel,
     required this.preferencesService,
+    required this.expansionsService,
   });
 
   final BoardGameDetailsViewModel viewModel;
   final PreferencesService preferencesService;
+  final ExpansionsService? expansionsService;
 
   static const _spacingBetweenSecions = Dimensions.doubleStandardSpacing;
   static const _halfSpacingBetweenSecions = Dimensions.standardSpacing;
@@ -293,6 +306,13 @@ class _Body extends StatelessWidget {
             ),
             const SizedBox(height: _sectionTopSpacing),
             _GeneralAndCollections(viewModel: viewModel),
+            if (expansionsService != null)
+              Observer(
+                builder: (_) => ExpansionBaseGameCard(
+                  boardGame: viewModel.boardGame,
+                  expansionsService: expansionsService!,
+                ),
+              ),
             const SizedBox(height: _spacingBetweenSecions),
             Observer(
               builder: (_) {

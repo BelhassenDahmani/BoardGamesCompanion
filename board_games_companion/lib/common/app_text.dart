@@ -590,7 +590,54 @@ class AppText {
   static const playerGamesPageTitleFormat = '%s - games';
   static const playerGamesSearchHint = 'Search for a game';
   static const playerGamesSortByPlays = 'Most played';
+  static const playerGamesSortByWins = 'Most wins';
   static const playerGamesSortByWinRate = 'Best win rate';
   static const playerGamesSortByName = 'Name';
   static const playerGamesBestScoreFormat = 'best %s';
+
+  static const expansionsPageTitle = 'Expansions';
+  static const expansionsPageExplanation =
+      'An expansion is played with its base game. The play counts once, for the base game, and shows which expansions were used.';
+  static const expansionsMissingBaseGame = 'No base game yet';
+  static const expansionsLinked = 'With a base game';
+  static const expansionsSeparate = 'On their own';
+  static const expansionsEmpty = 'No expansions in your collections yet.';
+  static const expansionsBaseGameFormat = 'with %s';
+  static const expansionsMoveAllFormat = 'Move %s to the base games';
+  static const expansionsMoveAllTitle = 'Move these plays?';
+  static const expansionsMoveAllContentFormat =
+      '%s logged on expansions will be moved to their base games. You can undo it from this page.';
+  static const expansionsUndoMove = 'Undo the moves';
+  static const expansionsUndoneFormat = '%s moved back to the expansions.';
+  static const expansionsMovedFormat = '%s moved to the base games.';
+  static const expansionsLinkAnotherGame = 'Another game is an expansion';
+  static const expansionsPickExpansion = 'Pick the expansion';
+  static const expansionsPickBaseGame = 'Pick the base game';
+  static const expansionsChangeBaseGame = 'Change the base game';
+  static const expansionsKeepSeparate = 'Keep it on its own';
+  static const expansionsMovePlaysFormat = 'Move %s to %s';
+  static const expansionsMoveTitleFormat = 'Move %s?';
+  static const expansionsMoveContentFormat =
+      'They will count as plays of %s, with %s. You can undo it in Menu > Expansions.';
+  static const expansionsScoredDifferentlyFormat =
+      '%s and %s are scored in different ways. Set the same scoring in the settings of both games first.';
+  static const expansionsMove = 'Move';
+  static const expansionsUsed = 'Expansions';
+  static const expansionsOther = 'Other...';
+  static const expansionsSearchHint = 'Search for an expansion';
+  static const expansionsNoticeFormat = 'This is an expansion of %s.';
+  static const expansionsNoticeMissingBaseGame = 'This is an expansion, but its base game is unknown.';
+  static const expansionsBaseGame = 'Base game';
+
+  static const sharedGamesPageTitleFormat = '%s & %s - games';
+  static const sharedGamesSortByWinsFormat = 'Wins of %s';
+  static const sharedGamesTogether = 'Played together';
+  static const sharedGamesApart = 'Never together';
+  static const sharedGamesBothApart = 'Both played, never together';
+  static const sharedGamesOnlyFormat = 'Only %s played';
+  static const sharedGamesNeither = 'Owned, neither played';
+  static const sharedGamesLastPlayedFormat = 'last on %s';
+  static const sharedGamesEmpty = 'No games match these filters.';
+  static const sharedGamesTogetherRow = 'Games played together';
+  static const sharedGamesApartRow = 'Games never played together';
 }

@@ -17,7 +17,7 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import 'player_plays_page.dart';
 import 'player_statistics_view_model.dart';
 
-enum _GamesSort { plays, winRate, name }
+enum _GamesSort { plays, wins, winRate, lastPlayed, name }
 
 /// Lists every game a player has played. Tapping on one shows the plays of that game.
 class PlayerGamesPage extends StatefulWidget {
@@ -102,15 +102,24 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
             <PlayerGameStatistics>[])
         .where((game) => matchesSearchQuery(game.boardGame.name, _searchController.text))
         .toList();
+    int byPlays(PlayerGameStatistics game, PlayerGameStatistics otherGame) =>
+        otherGame.totalPlays.compareTo(game.totalPlays);
     switch (_sort) {
       case _GamesSort.plays:
         // Already sorted by the number of plays
         break;
+      case _GamesSort.wins:
+        games.sort((game, otherGame) {
+          final comparison = otherGame.record.wins.compareTo(game.record.wins);
+          return comparison != 0 ? comparison : byPlays(game, otherGame);
+        });
       case _GamesSort.winRate:
         games.sort((game, otherGame) {
           final comparison = _winRateOf(otherGame).compareTo(_winRateOf(game));
-          return comparison != 0 ? comparison : otherGame.totalPlays.compareTo(game.totalPlays);
+          return comparison != 0 ? comparison : byPlays(game, otherGame);
         });
+      case _GamesSort.lastPlayed:
+        games.sort((game, otherGame) => otherGame.lastTimePlayed!.compareTo(game.lastTimePlayed!));
       case _GamesSort.name:
         games.sort((game, otherGame) => game.boardGame.name
             .toLowerCase()
@@ -132,7 +141,11 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
           if (game.bestScore != null)
             sprintf(AppText.playerGamesBestScoreFormat, [game.bestScoreFormatted]),
         ].join(', '),
-        value: game.record.hasPlays ? formatWinRate(game.record) : '',
+        value: !game.record.hasPlays
+            ? ''
+            : _sort == _GamesSort.wins
+                ? formatWinsOutOf(game.record)
+                : formatWinRate(game.record),
         onTap: () => Navigator.pushNamed(
           context,
           PlayerPlaysPage.pageRoute,
@@ -147,7 +160,9 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
 
   String _sortLabel(_GamesSort sort) => switch (sort) {
         _GamesSort.plays => AppText.playerGamesSortByPlays,
+        _GamesSort.wins => AppText.playerGamesSortByWins,
         _GamesSort.winRate => AppText.playerGamesSortByWinRate,
+        _GamesSort.lastPlayed => AppText.playersComparisonLastPlayed,
         _GamesSort.name => AppText.playerGamesSortByName,
       };
 }

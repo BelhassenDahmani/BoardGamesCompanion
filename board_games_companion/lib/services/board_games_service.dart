@@ -136,7 +136,7 @@ class BoardGamesService extends BaseHiveService<BoardGameDetails, BoardGamesServ
         final existingBoardGame = existingCollectionMap[importedBoardGame.id]!;
         importedBoardGame = importedBoardGame.copyWith(
           isFriends: existingBoardGame.isFriends,
-          isExpansion: existingBoardGame.isExpansion,
+          isExpansion: existingBoardGame.isExpansion ?? importedBoardGame.isExpansion,
           avgWeight: existingBoardGame.avgWeight,
           commentsNumber: existingBoardGame.commentsNumber,
           expansions: existingBoardGame.expansions,

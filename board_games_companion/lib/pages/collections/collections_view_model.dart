@@ -16,6 +16,7 @@ import '../../models/hive/board_game_details.dart';
 import '../../models/sort_by.dart';
 import '../../stores/board_games_filters_store.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/player_extras_store.dart';
 import '../../stores/players_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../stores/scores_store.dart';
@@ -34,6 +35,7 @@ abstract class _CollectionsViewModel with Store {
     this._scoresStore,
     this._playthroughsStore,
     this._playersStore,
+    this._extrasStore,
   );
 
   final UserStore _userStore;
@@ -42,6 +44,7 @@ abstract class _CollectionsViewModel with Store {
   final ScoresStore _scoresStore;
   final PlaythroughsStore _playthroughsStore;
   final PlayersStore _playersStore;
+  final PlayerExtrasStore _extrasStore;
 
   @observable
   GamesTab selectedTab = GamesTab.owned;
@@ -59,6 +62,16 @@ abstract class _CollectionsViewModel with Store {
     for (final mainBoardGame in allMainGames) {
       for (final expansion in mainBoardGame.expansions) {
         mainBoardGameMap[expansion.id] = mainBoardGame;
+      }
+    }
+
+    // The user knows better than BGG
+    for (final entry in _extrasStore.baseGameIds.entries) {
+      final mainBoardGame = _boardGamesStore.allBoardGamesMap[entry.value];
+      if (mainBoardGame == null) {
+        mainBoardGameMap.remove(entry.key);
+      } else {
+        mainBoardGameMap[entry.key] = mainBoardGame;
       }
     }
 

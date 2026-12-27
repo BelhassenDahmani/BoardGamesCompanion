@@ -12,6 +12,7 @@ import '../../common/dimensions.dart';
 import '../../utilities/launcher_helper.dart';
 import '../about/about_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
+import '../expansions/expansions_page.dart';
 import '../finger_picker/finger_picker_page.dart';
 import '../settings/settings_page.dart';
 
@@ -111,6 +112,11 @@ class HomePageDrawer extends StatelessWidget {
               icon: Icons.touch_app,
               title: AppText.fingerPickerTitle,
               onTap: () async => Navigator.pushNamed(context, FingerPickerPage.pageRoute),
+            ),
+            _MenuItem(
+              icon: Icons.extension,
+              title: AppText.expansionsPageTitle,
+              onTap: () async => Navigator.pushNamed(context, ExpansionsPage.pageRoute),
             ),
             _MenuItem(
               icon: Icons.upload,

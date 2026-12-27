@@ -32,11 +32,13 @@ import 'pages/player/player_page.dart';
 import 'pages/player/player_view_model.dart';
 import 'pages/bgg_sync/bgg_export_page.dart';
 import 'pages/bgg_sync/bgg_import_page.dart';
+import 'pages/expansions/expansions_page.dart';
 import 'pages/finger_picker/finger_picker_page.dart';
 import 'models/hive/player.dart';
 import 'services/bgg_import_service.dart';
 import 'services/bgg_sync_service.dart';
 import 'services/bgg_token_service.dart';
+import 'services/expansions_service.dart';
 import 'stores/board_games_store.dart';
 import 'stores/player_extras_store.dart';
 import 'stores/players_store.dart';
@@ -47,6 +49,7 @@ import 'pages/player_statistics/player_plays_page.dart';
 import 'pages/player_statistics/player_statistics_view_model.dart';
 import 'pages/player_statistics/players_comparison_page.dart';
 import 'pages/player_statistics/players_ranking_page.dart';
+import 'pages/player_statistics/players_shared_games_page.dart';
 import 'pages/playthroughs/playthrough_migration_page.dart';
 import 'pages/playthroughs/playthrough_migration_view_model.dart';
 import 'pages/playthroughs/playthrough_players_selection_page.dart';
@@ -118,6 +121,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 viewModel: viewModel,
                 navigatingFromType: arguments.navigatingFromType,
                 preferencesService: preferencesService,
+                expansionsService: getIt<ExpansionsService>(),
               ),
             );
 
@@ -140,12 +144,22 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
             final arguments = routeSettings.arguments as PlaythroughsPageArguments;
 
             final viewModel = getIt<PlaythroughsViewModel>();
-            viewModel.setBoardGame(arguments.boardGameDetails);
+            // An expansion is played with its base game. The one that still has plays of its own
+            // opens as it is, so that they don't go missing.
+            final expansionsService = getIt<ExpansionsService>();
+            final openedGame = arguments.boardGameDetails;
+            final baseGame = expansionsService.separatePlays(openedGame.id).isEmpty
+                ? expansionsService.baseGameOf(openedGame.id)
+                : null;
+            viewModel.setBoardGame(baseGame ?? openedGame);
             viewModel.setBoardGameImageHeroId(arguments.boardGameImageHeroId);
 
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
-              builder: (BuildContext context) => PlaythroughsPage(viewModel: viewModel),
+              builder: (BuildContext context) => PlaythroughsPage(
+                viewModel: viewModel,
+                initialExpansionIds: {if (baseGame != null) openedGame.id},
+              ),
             );
 
           case EditPlaythroughPage.pageRoute:
@@ -160,6 +174,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 viewModel: viewModel,
                 goBackPageRoute: arguments.goBackPageRoute,
                 extrasStore: getIt<PlayerExtrasStore>(),
+                expansionsService: getIt<ExpansionsService>(),
               ),
               transitionsBuilder: (_, animation, secondaryAnimation, child) => FadeScaleTransition(
                 animation: animation,
@@ -219,6 +234,20 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               ),
             );
 
+          case PlayersSharedGamesPage.pageRoute:
+            final arguments = routeSettings.arguments as PlayersSharedGamesPageArguments;
+
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => PlayersSharedGamesPage(
+                viewModel: getIt<PlayerStatisticsViewModel>(),
+                player: arguments.player,
+                opponent: arguments.opponent,
+                isTogether: arguments.isTogether,
+                initialFilter: arguments.filter,
+              ),
+            );
+
           case BggImportPage.pageRoute:
             final arguments = routeSettings.arguments as BggImportPageArguments;
 
@@ -228,6 +257,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 player: arguments.player,
                 syncService: getIt<BggSyncService>(),
                 importService: getIt<BggImportService>(),
+                expansionsService: getIt<ExpansionsService>(),
                 extrasStore: getIt<PlayerExtrasStore>(),
                 playersStore: getIt<PlayersStore>(),
                 playthroughsStore: getIt<PlaythroughsStore>(),
@@ -239,10 +269,20 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               settings: routeSettings,
               builder: (_) => BggExportPage(
                 syncService: getIt<BggSyncService>(),
+                expansionsService: getIt<ExpansionsService>(),
                 extrasStore: getIt<PlayerExtrasStore>(),
                 playersStore: getIt<PlayersStore>(),
                 playthroughsStore: getIt<PlaythroughsStore>(),
                 scoresStore: getIt<ScoresStore>(),
+                boardGamesStore: getIt<BoardGamesStore>(),
+              ),
+            );
+
+          case ExpansionsPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => ExpansionsPage(
+                expansionsService: getIt<ExpansionsService>(),
                 boardGamesStore: getIt<BoardGamesStore>(),
               ),
             );

@@ -9,15 +9,22 @@ import '../stores/board_games_store.dart';
 import '../stores/players_store.dart';
 import '../stores/playthroughs_store.dart';
 import '../utilities/bgg_play_converter.dart';
+import 'expansions_service.dart';
 
 /// Adds plays from BGG to the history of the user.
 @singleton
 class BggImportService {
-  BggImportService(this._playersStore, this._playthroughsStore, this._boardGamesStore);
+  BggImportService(
+    this._playersStore,
+    this._playthroughsStore,
+    this._boardGamesStore,
+    this._expansionsService,
+  );
 
   final PlayersStore _playersStore;
   final PlaythroughsStore _playthroughsStore;
   final BoardGamesStore _boardGamesStore;
+  final ExpansionsService _expansionsService;
 
   /// Returns the number of plays that couldn't be added.
   Future<int> addPlays(
@@ -43,16 +50,19 @@ class BggImportService {
 
       // The same person listed twice would end up with a single score
       final isValid = players.map((player) => player.id).toSet().length == players.length;
+      // On BGG a play with an expansion is often logged on the expansion alone
+      final baseGame = _expansionsService.baseGameOf(record.boardGameId);
+      final boardGame = baseGame ?? _boardGamesStore.allBoardGamesMap[record.boardGameId]!;
       for (var i = 0; i < record.quantity; i++) {
         final scores = scoresFromRecord(
           players: recordPlayers,
           playerIds: players.map((player) => player.id).toList(),
-          boardGame: _boardGamesStore.allBoardGamesMap[record.boardGameId]!,
+          boardGame: boardGame,
           createId: () => const Uuid().v4(),
         );
         final playthrough = isValid
             ? await _playthroughsStore.createPlaythrough(
-                record.boardGameId,
+                boardGame.id,
                 players,
                 {
                   for (var index = 0; index < players.length; index++)
@@ -65,6 +75,8 @@ class BggImportService {
             : null;
         if (playthrough == null) {
           failed++;
+        } else if (baseGame != null) {
+          await _expansionsService.setExpansionIds(playthrough.id, {record.boardGameId});
         }
       }
 

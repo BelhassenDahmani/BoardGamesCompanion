@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:sprintf/sprintf.dart';
+
+import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
+import '../../models/hive/board_game_details.dart';
+import '../../services/expansions_service.dart';
+import '../../stores/board_games_store.dart';
+import '../../widgets/common/page_container.dart';
+import '../../widgets/player_statistics/player_statistics_row.dart';
+import '../../widgets/player_statistics/statistics_card.dart';
+import 'expansion_actions.dart';
+
+/// Shows which base game every expansion of the user belongs to.
+class ExpansionsPage extends StatefulWidget {
+  const ExpansionsPage({
+    required this.expansionsService,
+    required this.boardGamesStore,
+    super.key,
+  });
+
+  static const String pageRoute = '/expansions';
+
+  final ExpansionsService expansionsService;
+  final BoardGamesStore boardGamesStore;
+
+  @override
+  State<ExpansionsPage> createState() => _ExpansionsPageState();
+}
+
+class _ExpansionsPageState extends State<ExpansionsPage> {
+  bool _isMoving = false;
+
+  ExpansionsService get _service => widget.expansionsService;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text(AppText.expansionsPageTitle, style: AppTheme.titleTextStyle),
+        ),
+        body: SafeArea(
+          child: PageContainer(
+            child: Observer(
+              builder: (context) {
+                final expansions = _service.myExpansions;
+                final missing = <BoardGameDetails>[];
+                final linked = <BoardGameDetails>[];
+                final separate = <BoardGameDetails>[];
+                for (final expansion in expansions) {
+                  (_service.baseGameOf(expansion.id) != null
+                          ? linked
+                          : _service.isMissingBaseGame(expansion)
+                              ? missing
+                              : separate)
+                      .add(expansion);
+                }
+                final toMove = linked.where((expansion) => _canMove(expansion)).toList();
+
+                return ListView(
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.all(Dimensions.standardSpacing),
+                      child: Text(AppText.expansionsPageExplanation),
+                    ),
+                    StatisticsCard(
+                      title: AppText.expansionsPageTitle,
+                      count: expansions.length,
+                      children: [
+                        if (expansions.isEmpty) const Text(AppText.expansionsEmpty),
+                        if (toMove.isNotEmpty)
+                          PlayerStatisticsRow(
+                            title: sprintf(
+                              AppText.expansionsMoveAllFormat,
+                              [formatPlays(_numberOfPlays(toMove))],
+                            ),
+                            onTap: _isMoving ? null : () async => _moveAll(context, toMove),
+                          ),
+                        if (_service.canUndoMerge)
+                          PlayerStatisticsRow(
+                            title: AppText.expansionsUndoMove,
+                            onTap: _isMoving ? null : () async => _undo(context),
+                          ),
+                        PlayerStatisticsRow(
+                          title: AppText.expansionsLinkAnotherGame,
+                          hasSeparator: false,
+                          onTap: () async => _linkAnotherGame(context),
+                        ),
+                      ],
+                    ),
+                    if (missing.isNotEmpty)
+                      _card(context, AppText.expansionsMissingBaseGame, missing),
+                    if (linked.isNotEmpty) _card(context, AppText.expansionsLinked, linked),
+                    if (separate.isNotEmpty) _card(context, AppText.expansionsSeparate, separate),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+  Widget _card(BuildContext context, String title, List<BoardGameDetails> expansions) =>
+      StatisticsCard(
+        title: title,
+        count: expansions.length,
+        children: [
+          for (final expansion in expansions)
+            PlayerStatisticsRow(
+              title: expansion.name,
+              subtitle: _describe(expansion),
+              onTap: () async => showExpansionOptions(context, _service, expansion),
+            ),
+        ],
+      );
+
+  String? _describe(BoardGameDetails expansion) {
+    final baseGame = _service.baseGameOf(expansion.id);
+    final numberOfPlays = _service.separatePlays(expansion.id).length;
+    final details = [
+      if (baseGame != null) sprintf(AppText.expansionsBaseGameFormat, [baseGame.name]),
+      if (numberOfPlays > 0) formatPlays(numberOfPlays),
+    ];
+    return details.isEmpty ? null : details.join(', ');
+  }
+
+  bool _canMove(BoardGameDetails expansion) {
+    final baseGame = _service.baseGameOf(expansion.id);
+    return baseGame != null &&
+        _service.separatePlays(expansion.id).isNotEmpty &&
+        !_service.isScoredDifferently(expansion, baseGame);
+  }
+
+  int _numberOfPlays(List<BoardGameDetails> expansions) => expansions.fold(
+        0,
+        (total, expansion) => total + _service.separatePlays(expansion.id).length,
+      );
+
+  Future<void> _moveAll(BuildContext context, List<BoardGameDetails> expansions) async {
+    final plays = formatPlays(_numberOfPlays(expansions));
+    final isConfirmed = await confirmMove(
+      context,
+      title: AppText.expansionsMoveAllTitle,
+      content: sprintf(AppText.expansionsMoveAllContentFormat, [plays]),
+    );
+    if (!isConfirmed || !context.mounted) {
+      return;
+    }
+
+    await _run(context, AppText.expansionsMovedFormat, () async {
+      var numberOfPlays = 0;
+      for (final expansion in expansions) {
+        numberOfPlays += await _service.mergeIntoBaseGame(expansion.id);
+      }
+
+      return numberOfPlays;
+    });
+  }
+
+  Future<void> _undo(BuildContext context) =>
+      _run(context, AppText.expansionsUndoneFormat, () => _service.undoMerge());
+
+  Future<void> _run(
+    BuildContext context,
+    String messageFormat,
+    Future<int> Function() action,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isMoving = true);
+    try {
+      final numberOfPlays = await action();
+      messenger.showSnackBar(SnackBar(
+        margin: Dimensions.snackbarMargin,
+        behavior: SnackBarBehavior.floating,
+        content: Text(sprintf(messageFormat, [formatPlays(numberOfPlays)])),
+      ));
+    } finally {
+      if (mounted) {
+        setState(() => _isMoving = false);
+      }
+    }
+  }
+
+  Future<void> _linkAnotherGame(BuildContext context) async {
+    final expansionIds = _service.myExpansions.map((expansion) => expansion.id).toSet();
+    final expansion = await pickBoardGame(
+      context,
+      title: AppText.expansionsPickExpansion,
+      boardGames: widget.boardGamesStore.allBoardGames
+          .where((game) => game.isInAnyCollection && !expansionIds.contains(game.id))
+          .toList()
+        ..sort((game, otherGame) =>
+            game.name.toLowerCase().compareTo(otherGame.name.toLowerCase())),
+    );
+    if (expansion != null && context.mounted) {
+      await pickBaseGame(context, _service, expansion);
+    }
+  }
+}

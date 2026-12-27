@@ -20,6 +20,7 @@ import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'player_plays_page.dart';
 import 'player_statistics_view_model.dart';
+import 'players_shared_games_page.dart';
 
 /// Compares two players side by side.
 class PlayersComparisonPage extends StatefulWidget {
@@ -114,6 +115,8 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
   List<Widget> _comparison(BuildContext context, Player player, Player opponent) {
     final viewModel = widget.viewModel;
     final headToHeadByGame = viewModel.headToHeadByGame(player, opponent, _filter);
+    final sharedGames = viewModel.sharedGames(player, opponent, _filter);
+    final gamesTogether = sharedGames.where((game) => game.playsTogether > 0).length;
     var headToHead = HeadToHeadRecord(opponent: opponent);
     for (final entry in headToHeadByGame) {
       headToHead = HeadToHeadRecord(
@@ -141,6 +144,17 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
               onTap: () => _showPlaysTogether(context, player, opponent, _filter),
             ),
           ],
+          PlayerStatisticsRow(
+            title: AppText.sharedGamesTogetherRow,
+            value: '$gamesTogether',
+            onTap: () => _showSharedGames(context, player, opponent, isTogether: true),
+          ),
+          PlayerStatisticsRow(
+            title: AppText.sharedGamesApartRow,
+            value: '${sharedGames.length - gamesTogether}',
+            hasSeparator: false,
+            onTap: () => _showSharedGames(context, player, opponent, isTogether: false),
+          ),
         ],
       ),
       StatisticsCard(
@@ -182,6 +196,23 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
         ),
     ];
   }
+
+  void _showSharedGames(
+    BuildContext context,
+    Player player,
+    Player opponent, {
+    required bool isTogether,
+  }) =>
+      Navigator.pushNamed(
+        context,
+        PlayersSharedGamesPage.pageRoute,
+        arguments: PlayersSharedGamesPageArguments(
+          player: player,
+          opponent: opponent,
+          isTogether: isTogether,
+          filter: _filter,
+        ),
+      );
 
   void _showPlaysTogether(
     BuildContext context,

@@ -26,6 +26,7 @@ import 'pages/hot_board_games/hot_board_games_view_model.dart' as _i24;
 import 'pages/player/player_view_model.dart' as _i316;
 import 'pages/player_statistics/player_statistics_view_model.dart' as _i731;
 import 'services/bgg_import_service.dart' as _i744;
+import 'services/expansions_service.dart' as _i745;
 import 'services/bgg_sync_service.dart' as _i742;
 import 'services/bgg_token_service.dart' as _i741;
 import 'stores/player_extras_store.dart' as _i743;
@@ -167,10 +168,17 @@ _i174.GetIt $initGetIt(
             gh<_i839.BoardGamesStore>(),
             gh<_i743.PlayerExtrasStore>(),
           ));
+  gh.singleton<_i745.ExpansionsService>(() => _i745.ExpansionsService(
+        gh<_i839.BoardGamesStore>(),
+        gh<_i85.PlaythroughsStore>(),
+        gh<_i145.ScoresStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+      ));
   gh.singleton<_i744.BggImportService>(() => _i744.BggImportService(
         gh<_i182.PlayersStore>(),
         gh<_i85.PlaythroughsStore>(),
         gh<_i839.BoardGamesStore>(),
+        gh<_i745.ExpansionsService>(),
       ));
   gh.factory<_i316.PlayerViewModel>(
       () => _i316.PlayerViewModel(gh<_i182.PlayersStore>()));
@@ -243,6 +251,7 @@ _i174.GetIt $initGetIt(
         gh<_i145.ScoresStore>(),
         gh<_i85.PlaythroughsStore>(),
         gh<_i182.PlayersStore>(),
+        gh<_i743.PlayerExtrasStore>(),
       ));
   gh.singleton<_i115.ScreenshotGenerator>(() => _i115.ScreenshotGenerator(
         screenshotController: gh<_i592.ScreenshotController>(),

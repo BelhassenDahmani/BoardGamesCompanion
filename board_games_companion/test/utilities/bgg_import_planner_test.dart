@@ -96,6 +96,31 @@ void main() {
     });
   });
 
+  test('GIVEN plays logged on an expansion WHEN importing THEN they match the base game', () {
+    BggImportPlan planWithExpansion(List<BggPlayRecord> records, {bool isTicked = true}) =>
+        planBggImport(
+          records: records,
+          owner: friend,
+          me: me,
+          playthroughs: [play('a')],
+          expansionIds: {
+            if (isTicked) 'a': ['11'],
+          },
+          baseGameIdOf: (id) => id == '11' ? '10' : null,
+        );
+
+    expect(planWithExpansion([record(1, game: '11')]).duplicates, 1);
+    expect(
+      planWithExpansion([record(1, game: '11')], isTicked: false).possibleDuplicates,
+      hasLength(1),
+    );
+    // The same evening logged on both games
+    final both = planWithExpansion([record(1), record(2, game: '11')], isTicked: false);
+    expect(both.duplicates, 1);
+    expect(both.possibleDuplicates.map((r) => r.id), [2]);
+    expect(both.newPlays, isEmpty);
+  });
+
   test('GIVEN my own account WHEN no players were logged THEN the plays are still mine', () {
     final result = plan([record(1, players: [])], [], owner: me);
     expect(result.newPlays.length, 1);
@@ -158,6 +183,9 @@ void main() {
     final store = PlayerExtrasStore(fileService);
     await store.setMyPlayerId('me');
     await store.setFirstPlayerId('play', 'friend');
+    await store.setExpansionIds('play', ['11']);
+    await store.setBaseGameId('11', '10');
+    await store.setMovedFrom('play', '11');
     await store.setElsewherePlays('friend', [
       record(4, players: [friendOnBgg, stranger], quantity: 3)
     ]);
@@ -166,6 +194,11 @@ void main() {
     await loadedStore.load();
     expect(loadedStore.myPlayerId, 'me');
     expect(loadedStore.firstPlayerIds, {'play': 'friend'});
+    expect(loadedStore.expansionIds, {
+      'play': ['11'],
+    });
+    expect(loadedStore.baseGameIds, {'11': '10'});
+    expect(loadedStore.movedFrom, {'play': '11'});
     final loadedPlay = loadedStore.elsewherePlays('friend').single;
     expect(loadedPlay.toJson(), store.elsewherePlays('friend').single.toJson());
     expect(loadedPlay.players.last.score, 5);

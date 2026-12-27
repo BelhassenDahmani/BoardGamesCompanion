@@ -28,10 +28,12 @@ import '../../common/enums/plays_stats_preset_time_period.dart';
 import '../../common/enums/plays_tab.dart';
 import '../../extensions/int_extensions.dart';
 import '../../extensions/string_extensions.dart';
+import '../../injectable.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
+import '../../services/expansions_service.dart';
 import '../../widgets/animations/image_fade_in_animation.dart';
 import '../../widgets/board_games/board_game_name.dart';
 import '../../widgets/board_games/board_game_tile.dart';
@@ -1592,10 +1594,15 @@ class _PlaythroughDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          boardGamePlaythrough.boardGameDetails.name,
-          overflow: TextOverflow.ellipsis,
-          style: AppTheme.theme.textTheme.bodyLarge,
+        Observer(
+          builder: (_) => Text(
+            [
+              boardGamePlaythrough.boardGameDetails.name,
+              ...getIt<ExpansionsService>().expansionNames(boardGamePlaythrough.playthrough.id),
+            ].join(' + '),
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.theme.textTheme.bodyLarge,
+          ),
         ),
         const SizedBox(height: Dimensions.standardSpacing),
         _PlaythroughGeneralStats(

@@ -19,13 +19,17 @@ import '../../common/enums/game_family.dart';
 import '../../extensions/date_time_extensions.dart';
 import '../../injectable.dart';
 import '../../mixins/enter_score_sheet.dart';
+import '../../models/hive/board_game_details.dart';
 import '../../models/hive/no_score_game_result.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/player_page_arguments.dart';
 import '../../models/navigation/playthough_note_page_arguments.dart';
+import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../models/player_score.dart';
 import '../../models/playthroughs/playthrough_players_selection_result.dart';
+import '../../services/expansions_service.dart';
+import '../../stores/board_games_store.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
@@ -37,10 +41,12 @@ import '../../widgets/common/text/item_property_value_widget.dart';
 import '../../widgets/player/player_avatar.dart';
 import '../../widgets/playthrough/calendar_card.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
+import '../../widgets/playthrough/expansions_selector.dart';
 import '../../widgets/playthrough/playthrough_note_list_item.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
 import '../edit_playthrough/playthrough_note_page.dart';
 import '../enter_score/enter_score_view_model.dart';
+import '../expansions/expansion_actions.dart';
 import '../player/player_page.dart';
 import 'playthrough_players_selection_page.dart';
 import 'playthrough_timeline.dart';
@@ -51,10 +57,12 @@ import 'playthroughs_page.dart';
 class PlaythroughsLogGamePage extends StatefulWidget {
   const PlaythroughsLogGamePage({
     required this.parentPageTabController,
+    this.initialExpansionIds = const {},
     super.key,
   });
 
   final TabController parentPageTabController;
+  final Set<String> initialExpansionIds;
 
   @override
   PlaythroughsLogGamePageState createState() => PlaythroughsLogGamePageState();
@@ -62,6 +70,9 @@ class PlaythroughsLogGamePage extends StatefulWidget {
 
 class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
   late PlaythroughsLogGameViewModel viewModel;
+  late Set<String> _expansionIds = widget.initialExpansionIds;
+
+  final ExpansionsService _expansionsService = getIt<ExpansionsService>();
 
   @override
   void initState() {
@@ -81,6 +92,21 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
           case FutureStatus.fulfilled:
             return CustomScrollView(
               slivers: [
+                SliverToBoxAdapter(
+                  child: ExpansionNotice(
+                    boardGame: getIt<BoardGamesStore>().allBoardGamesMap[viewModel.boardGameId],
+                    expansionsService: _expansionsService,
+                    onChanged: (boardGame) => _reopen(boardGame),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: ExpansionsSelector(
+                    baseGameId: viewModel.boardGameId,
+                    expansionsService: _expansionsService,
+                    selectedIds: _expansionIds,
+                    onChanged: (expansionIds) => setState(() => _expansionIds = expansionIds),
+                  ),
+                ),
                 Observer(
                   builder: (_) {
                     return _TimelineSection(
@@ -153,6 +179,16 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
     );
   }
 
+  /// Opens the base game once the expansion has no plays of its own anymore.
+  void _reopen(BoardGameDetails boardGame) => Navigator.pushReplacementNamed(
+        context,
+        PlaythroughsPage.pageRoute,
+        arguments: PlaythroughsPageArguments(
+          boardGameDetails: boardGame,
+          boardGameImageHeroId: boardGame.id,
+        ),
+      );
+
   Future<void> _handleCreatePlayer() async {
     await Navigator.pushNamed(
       context,
@@ -186,6 +222,13 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
     if (newPlaythrough == null) {
       _showLogGameFailureSnackbar(scaffoldMessengerState);
       return;
+    }
+
+    if (_expansionIds.isNotEmpty) {
+      await _expansionsService.setExpansionIds(newPlaythrough.id, _expansionIds);
+      if (mounted) {
+        setState(() => _expansionIds = widget.initialExpansionIds);
+      }
     }
 
     viewModel.playthroughTimeline.maybeWhen(

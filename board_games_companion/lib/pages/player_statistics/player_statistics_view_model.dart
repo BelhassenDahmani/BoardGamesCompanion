@@ -16,6 +16,18 @@ import '../../stores/scores_store.dart';
 import '../../utilities/bgg_play_converter.dart';
 import '../../utilities/player_statistics_calculator.dart';
 
+/// How often two players have played a game, together and in total.
+///
+/// The last time played is the one of the plays together, if there are any.
+typedef SharedGame = ({
+  BoardGameDetails boardGame,
+  int playsTogether,
+  int playerPlays,
+  int opponentPlays,
+  HeadToHeadRecord? record,
+  DateTime? lastTimePlayed,
+});
+
 /// Where the statistics are calculated from.
 abstract class _PlaysSource {
   Iterable<Player> get players;
@@ -152,6 +164,10 @@ class PlayerStatisticsViewModel {
   BoardGameDetails? boardGame(String? boardGameId) =>
       _source.boardGamesById[boardGameId];
 
+  /// Names of the expansions used in a play.
+  List<String> expansionNames(String playthroughId) =>
+      _extrasStore.expansionNames(playthroughId, _source.boardGamesById);
+
   PlayerProfileStatistics? statistics(
     Player player,
     PlayStatsFilter filter, {
@@ -209,6 +225,69 @@ class PlayerStatisticsViewModel {
             : _compareNames(entry.boardGame.name, otherEntry.boardGame.name);
       });
   }
+
+  /// Games that any of the two players has played and the owned ones that none of them has.
+  ///
+  /// Sorted by the number of plays together, then by the number of plays in total.
+  List<SharedGame> sharedGames(Player player, Player opponent, PlayStatsFilter filter) {
+    final playsByGameId = groupBy(
+      _playthroughs(filter, const []).where((playthrough) =>
+          playthrough.playerIds.contains(player.id) ||
+          playthrough.playerIds.contains(opponent.id)),
+      (Playthrough playthrough) => playthrough.boardGameId,
+    );
+
+    final recordsByGameId = {
+      for (final entry in headToHeadByGame(player, opponent, filter))
+        entry.boardGame.id: entry.record,
+    };
+
+    final games = <SharedGame>[];
+    for (final boardGame in _source.boardGamesById.values) {
+      final plays = playsByGameId[boardGame.id] ?? const <Playthrough>[];
+      if (plays.isEmpty && !(_isOwnedBaseGame(boardGame) && _matchesGame(boardGame, filter))) {
+        continue;
+      }
+
+      final playerPlays = plays.where((play) => play.playerIds.contains(player.id)).toList();
+      final playsTogether =
+          playerPlays.where((play) => play.playerIds.contains(opponent.id)).toList();
+      games.add((
+        boardGame: boardGame,
+        playsTogether: playsTogether.length,
+        playerPlays: playerPlays.length,
+        opponentPlays: plays.where((play) => play.playerIds.contains(opponent.id)).length,
+        record: recordsByGameId[boardGame.id],
+        lastTimePlayed: (playsTogether.isEmpty ? plays : playsTogether)
+            .map((play) => play.startDate)
+            .maxOrNull,
+      ));
+    }
+
+    return games
+      ..sort((game, otherGame) {
+        var comparison = otherGame.playsTogether.compareTo(game.playsTogether);
+        if (comparison == 0) {
+          comparison = (otherGame.playerPlays + otherGame.opponentPlays)
+              .compareTo(game.playerPlays + game.opponentPlays);
+        }
+
+        return comparison != 0
+            ? comparison
+            : _compareNames(game.boardGame.name, otherGame.boardGame.name);
+      });
+  }
+
+  /// Expansions are played with their base games, so they are never missing on their own.
+  bool _isOwnedBaseGame(BoardGameDetails boardGame) =>
+      (boardGame.isOwned ?? false) &&
+      !(boardGame.isExpansion ?? false) &&
+      (_extrasStore.baseGameIds[boardGame.id] ?? '').isEmpty;
+
+  bool _matchesGame(BoardGameDetails boardGame, PlayStatsFilter filter) =>
+      (filter.boardGameId == null || filter.boardGameId == boardGame.id) &&
+      (filter.playType == PlayType.all ||
+          (filter.playType == PlayType.coop) == isCoopGame(boardGame));
 
   /// Most recent first.
   List<PlayerPlay> plays(Player player, PlayStatsFilter filter, {Player? opponent}) {

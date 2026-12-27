@@ -80,10 +80,12 @@ class PlayerGameStatistics {
     this.totalPlaytimeInSeconds = 0,
     this.bestScore,
     this.averageScore,
+    this.lastTimePlayed,
   });
 
   final BoardGameDetails boardGame;
   final int totalPlays;
+  final DateTime? lastTimePlayed;
   final int totalPlaytimeInSeconds;
   final WinRecord record;
 
