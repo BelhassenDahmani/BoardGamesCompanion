@@ -5,6 +5,7 @@ import 'package:firebase_analytics/observer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'common/app_text.dart';
 import 'common/app_theme.dart';
 import 'injectable.dart';
 import 'models/hive/player.dart';
@@ -84,7 +85,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Board Games Companion',
+      title: AppText.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       localizationsDelegates: const [

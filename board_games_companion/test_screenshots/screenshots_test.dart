@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/pages/about/about_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_export_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_import_page.dart';
 import 'package:board_games_companion/pages/expansions/expansion_actions.dart';
@@ -43,7 +44,7 @@ void main() {
     await loadAppFonts();
     await data.extrasStore.setMyPlayerId(alex.id);
     PackageInfo.setMockInitialValues(
-      appName: 'BGC Perso',
+      appName: 'TN Dice Companion',
       packageName: 'test',
       version: '0.1',
       buildNumber: '1',
@@ -89,6 +90,7 @@ void main() {
           ),
       500
     ),
+    'about': (() => const AboutPage(), 700),
     'drawer': (() => const Scaffold(body: HomePageDrawer()), 800),
     'bgg_export': (
       () => BggExportPage(

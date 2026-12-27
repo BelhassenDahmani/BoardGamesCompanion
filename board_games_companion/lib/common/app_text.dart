@@ -1,6 +1,7 @@
 class AppText {
   static const addBoardGameTooltip = 'Add a board game';
-  static const appTitle = 'Board Games Companion';
+  static const appTitle = 'TN Dice Companion';
+  static const appSlogan = 'Dive, Imagine, Create & Enjoy';
 
   static const rateAndReview = 'Rate & Review';
 
@@ -39,7 +40,9 @@ class AppText {
   static const onlineSearchSortingSectionTitle = 'Sort';
   static const onlineSearchResultsSectionTitleFormat = 'Results (%i)';
 
-  static const aboutPageAuthorSectionTitle = 'Author';
+  static const aboutPageAuthorSectionTitle = 'Original author';
+  static const aboutPageBasedOn =
+      'TN Dice Companion is a personal, modified version of Board Games Companion, an open source app by Mikolaj Kieres.';
   static const aboutPageDesignAndArtSectionTitle = 'Design & Art';
   static const aboutPageContentAndDataSectionTitle = 'Content & Data';
   static const aboutPageCommunityTitle = 'Community';

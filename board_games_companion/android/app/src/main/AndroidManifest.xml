@@ -13,7 +13,7 @@
     </queries>
 
     <application android:name="${applicationName}" 
-                 android:label="BGC Perso"
+                 android:label="TN Dice Companion"
                  android:icon="@mipmap/ic_launcher"
                  android:allowBackup="false">
         <activity android:name=".MainActivity" 

@@ -47,6 +47,13 @@ class AboutPageState extends BasePageState<AboutPage> {
                     slivers: [
                       SliverPersistentHeader(
                         delegate: BgcSliverTitleHeaderDelegate.title(
+                          primaryTitle: AppText.appTitle,
+                        ),
+                      ),
+                      const SliverToBoxAdapter(child: SectionText(text: AppText.appSlogan)),
+                      const SliverToBoxAdapter(child: SectionText(text: AppText.aboutPageBasedOn)),
+                      SliverPersistentHeader(
+                        delegate: BgcSliverTitleHeaderDelegate.title(
                           primaryTitle: AppText.aboutPageAuthorSectionTitle,
                         ),
                       ),

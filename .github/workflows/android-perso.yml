@@ -75,6 +75,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BGC-Perso-0.1.${{ github.run_number }}
+          name: TN-Dice-Companion-0.1.${{ github.run_number }}
           path: board_games_companion/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error

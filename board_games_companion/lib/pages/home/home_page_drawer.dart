@@ -103,6 +103,8 @@ class HomePageDrawer extends StatelessWidget {
                     Center(child: Image(image: AssetImage('assets/icons/eagle.png'), height: 130)),
                     SizedBox(height: Dimensions.standardSpacing),
                     Text(AppText.appTitle, style: AppTheme.titleTextStyle),
+                    SizedBox(height: Dimensions.halfStandardSpacing),
+                    Text(AppText.appSlogan, style: AppTheme.subTitleTextStyle),
                   ],
                 ),
               ),
