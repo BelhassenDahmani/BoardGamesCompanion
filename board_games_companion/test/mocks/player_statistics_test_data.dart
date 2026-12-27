@@ -1,6 +1,7 @@
 import 'package:board_games_companion/common/enums/game_classification.dart';
 import 'package:board_games_companion/common/enums/game_family.dart';
 import 'package:board_games_companion/common/enums/playthrough_status.dart';
+import 'package:board_games_companion/injectable.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/models/hive/board_game_settings.dart';
 import 'package:board_games_companion/models/hive/no_score_game_result.dart';
@@ -9,12 +10,14 @@ import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/models/hive/score_game_results.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
+import 'package:board_games_companion/services/rate_and_review_service.dart';
 import 'package:mobx/mobx.dart' show ObservableList, ObservableMap;
 import 'package:mocktail/mocktail.dart';
 
 import 'board_games_store_mock.dart';
 import 'players_store_mock.dart';
 import 'playthroughs_store_mock.dart';
+import 'rate_and_review_service_mock.dart';
 import 'scores_store_mock.dart';
 
 /// Stores filled with made up players, games and plays.
@@ -30,6 +33,14 @@ class PlayerStatisticsTestData {
         seed: i,
       );
     }
+
+    // Looked up by every page that extends BasePageState
+    final rateAndReviewService = MockRateAndReviewService();
+    when(() => rateAndReviewService.shouldRequestReview).thenReturn(false);
+    if (getIt.isRegistered<RateAndReviewService>()) {
+      getIt.unregister<RateAndReviewService>();
+    }
+    getIt.registerSingleton<RateAndReviewService>(rateAndReviewService);
 
     when(() => playersStore.players).thenReturn(ObservableList.of(players));
     when(() => playersStore.activePlayers).thenReturn(players);
