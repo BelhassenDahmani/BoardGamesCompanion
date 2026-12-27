@@ -6,11 +6,14 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
+import '../../models/navigation/create_board_game_page_arguments.dart';
+import '../../models/results/board_game_creation_result.dart';
 import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import '../create_board_game/create_board_game_page.dart';
 import 'expansion_actions.dart';
 
 /// Shows which base game every expansion of the user belongs to.
@@ -69,6 +72,10 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
                       count: expansions.length,
                       children: [
                         if (expansions.isEmpty) const Text(AppText.expansionsEmpty),
+                        PlayerStatisticsRow(
+                          title: AppText.expansionsAddNew,
+                          onTap: () async => _addNew(context),
+                        ),
                         if (toMove.isNotEmpty)
                           PlayerStatisticsRow(
                             title: sprintf(
@@ -179,6 +186,28 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
       if (mounted) {
         setState(() => _isMoving = false);
       }
+    }
+  }
+
+  Future<void> _addNew(BuildContext context) async {
+    final result = await Navigator.pushNamed<GameCreationResult>(
+      context,
+      CreateBoardGamePage.pageRoute,
+      arguments: const CreateBoardGamePageArguments(),
+    );
+    final expansionId = result?.maybeWhen(
+      saveSuccess: (boardGameId, _) => boardGameId,
+      orElse: () => null,
+    );
+    final expansion = widget.boardGamesStore.allBoardGamesMap[expansionId];
+    if (expansion == null) {
+      return;
+    }
+
+    // It stays on the list of expansions without a base game if none gets picked
+    await widget.boardGamesStore.addOrUpdateBoardGame(expansion.copyWith(isExpansion: true));
+    if (context.mounted) {
+      await pickBaseGame(context, _service, expansion);
     }
   }
 

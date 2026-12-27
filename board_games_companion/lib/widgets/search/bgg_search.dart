@@ -107,6 +107,8 @@ class BggSearch extends SearchDelegate<BggSearchResult?> {
               if (snapshot.hasError) {
                 return _SearchError(
                   error: snapshot.error as BoardGameSearchError,
+                  onCreateGame: () =>
+                      close(context, BggSearchResult.createGame(boardGameName: query)),
                 );
               }
 
@@ -515,9 +517,11 @@ class _SearchResultGamePrices extends StatelessWidget {
 class _SearchError extends StatelessWidget {
   const _SearchError({
     required this.error,
+    required this.onCreateGame,
   });
 
   final BoardGameSearchError error;
+  final VoidCallback onCreateGame;
 
   @override
   Widget build(BuildContext context) {
@@ -543,6 +547,16 @@ class _SearchError extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Dimensions.doubleStandardSpacing),
+          Row(
+            children: [
+              const Spacer(),
+              ElevatedIconButton(
+                title: AppText.searchBoardGamesCreateGame,
+                icon: const DefaultIcon(Icons.add),
+                onPressed: () => onCreateGame(),
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -129,7 +129,7 @@ class AppText {
   static const searchBoardGamesTimeoutError =
       'Unfortunately our services timed out. Please try searching again.';
   static const searchBoardGamesGenericError =
-      'Check your internet connectivity and your BGG token in Settings, then try again.';
+      'Check your internet connectivity and your BGG token in Settings, then try again. You can also create the game yourself.';
 
   static const gamesPageBaseGamesSliverSectionTitleFormat = 'Base games (%s)';
   static const gamesPageExpansionsSliverSectionTitleFormat = '%s Expansions (%s)';
@@ -610,6 +610,7 @@ class AppText {
   static const expansionsUndoMove = 'Undo the moves';
   static const expansionsUndoneFormat = '%s moved back to the expansions.';
   static const expansionsMovedFormat = '%s moved to the base games.';
+  static const expansionsAddNew = 'Add a new expansion';
   static const expansionsLinkAnotherGame = 'Another game is an expansion';
   static const expansionsPickExpansion = 'Pick the expansion';
   static const expansionsPickBaseGame = 'Pick the base game';
