@@ -20,6 +20,7 @@ class PlayStatsFilterBar extends StatelessWidget {
     this.firstYear,
     this.hasGameFilter = true,
     this.canClear = true,
+    this.isOnlyPeriod = false,
     super.key,
   });
 
@@ -35,6 +36,19 @@ class PlayStatsFilterBar extends StatelessWidget {
   final int? firstYear;
   final bool hasGameFilter;
   final bool canClear;
+  final bool isOnlyPeriod;
+
+  /// The period as a title, for example "March 2024".
+  static String describePeriod(PlayStatsFilter filter) {
+    final year = filter.yearOf(DateTime.now());
+    if (year != null) {
+      return filter.month == null
+          ? '$year'
+          : '${_monthFormat.format(DateTime(year, filter.month!))} $year';
+    }
+
+    return _periodLabel(filter, filter.period);
+  }
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -43,7 +57,7 @@ class PlayStatsFilterBar extends StatelessWidget {
           spacing: Dimensions.standardSpacing,
           runSpacing: Dimensions.standardSpacing,
           children: [
-            if (hasGameFilter)
+            if (hasGameFilter && !isOnlyPeriod)
               InkWell(
               onTap: () => _pickGame(context),
               child: StatsFilterChip(
@@ -53,7 +67,8 @@ class PlayStatsFilterBar extends StatelessWidget {
             ),
             _periodMenu(context),
             if (_year != null) _monthMenu(_year!),
-            StatsFilterMenu<PlayType>(
+            if (!isOnlyPeriod)
+              StatsFilterMenu<PlayType>(
               value: filter.playType,
               label: _playTypeLabel(filter.playType),
               isActive: filter.playType != PlayType.all,
@@ -62,7 +77,8 @@ class PlayStatsFilterBar extends StatelessWidget {
               },
               onSelected: (playType) => onChanged(filter.withPlayType(playType)),
             ),
-            StatsFilterMenu<int>(
+            if (!isOnlyPeriod)
+              StatsFilterMenu<int>(
               value: filter.numberOfPlayers ?? 0,
               label: _playersLabel(filter.numberOfPlayers ?? 0),
               isActive: filter.numberOfPlayers != null,
@@ -94,11 +110,11 @@ class PlayStatsFilterBar extends StatelessWidget {
     final isListedYear = filter.period == PlayStatsPeriod.custom && _year != null;
     return StatsFilterMenu<(PlayStatsPeriod, int?)>(
       value: (filter.period, isListedYear ? _year : null),
-      label: isListedYear ? '$_year' : _periodLabel(filter.period),
+      label: isListedYear ? '$_year' : _periodLabel(filter, filter.period),
       isActive: filter.period != PlayStatsPeriod.allTime,
       options: {
         for (final period in PlayStatsPeriod.values)
-          if (period != PlayStatsPeriod.custom) (period, null): _periodLabel(period),
+          if (period != PlayStatsPeriod.custom) (period, null): _periodLabel(filter, period),
         for (var year = lastListedYear; year >= (firstYear ?? lastListedYear + 1); year--)
           (PlayStatsPeriod.custom, year): '$year',
         (PlayStatsPeriod.custom, null): AppText.playStatsFilterPeriodCustom,
@@ -183,7 +199,7 @@ class PlayStatsFilterBar extends StatelessWidget {
     }
   }
 
-  String _periodLabel(PlayStatsPeriod period) => switch (period) {
+  static String _periodLabel(PlayStatsFilter filter, PlayStatsPeriod period) => switch (period) {
         PlayStatsPeriod.allTime => AppText.playStatsFilterPeriodAllTime,
         PlayStatsPeriod.last30Days => AppText.playStatsFilterPeriodLast30Days,
         PlayStatsPeriod.last12Months => AppText.playStatsFilterPeriodLast12Months,

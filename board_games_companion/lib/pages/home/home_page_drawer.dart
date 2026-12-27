@@ -12,6 +12,8 @@ import '../about/about_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
 import '../expansions/expansions_page.dart';
 import '../finger_picker/finger_picker_page.dart';
+import '../game_suggestions/game_suggestions_page.dart';
+import '../period_review/period_review_page.dart';
 import '../settings/settings_page.dart';
 
 class HomePageDrawer extends StatelessWidget {
@@ -112,6 +114,16 @@ class HomePageDrawer extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   const SizedBox(height: Dimensions.standardSpacing),
+                  _MenuItem(
+                    icon: Icons.lightbulb,
+                    title: AppText.suggestionsPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, GameSuggestionsPage.pageRoute),
+                  ),
+                  _MenuItem(
+                    icon: Icons.auto_awesome,
+                    title: AppText.reviewPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, PeriodReviewPage.pageRoute),
+                  ),
                   _MenuItem(
                     icon: Icons.touch_app,
                     title: AppText.fingerPickerTitle,

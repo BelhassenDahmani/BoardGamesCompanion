@@ -14,6 +14,7 @@ import '../../stores/players_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../stores/scores_store.dart';
 import '../../utilities/bgg_play_converter.dart';
+import '../../utilities/period_review_calculator.dart';
 import '../../utilities/player_statistics_calculator.dart';
 
 /// How often two players have played a game, together and in total.
@@ -167,6 +168,16 @@ class PlayerStatisticsViewModel {
 
   BoardGameDetails? boardGame(String? boardGameId) =>
       _source.boardGamesById[boardGameId];
+
+  /// Sums up the plays of [player], or of everyone when there is none.
+  PeriodReview? review(Player? player, PlayStatsFilter filter) => calculatePeriodReview(
+        playerId: player?.id,
+        playthroughs: _playthroughs(filter, const []),
+        allPlaythroughs: _source.finishedPlaythroughs,
+        scores: _source.scores,
+        boardGamesById: _source.boardGamesById,
+        playersById: _source.playersById,
+      );
 
   /// Names of the expansions used in a play.
   List<String> expansionNames(String playthroughId) =>

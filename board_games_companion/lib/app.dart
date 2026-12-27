@@ -12,6 +12,7 @@ import 'models/hive/player.dart';
 import 'models/navigation/board_game_details_page_arguments.dart';
 import 'models/navigation/create_board_game_page_arguments.dart';
 import 'models/navigation/edit_playthrough_page_arguments.dart';
+import 'models/navigation/play_now_arguments.dart';
 import 'models/navigation/player_page_arguments.dart';
 import 'models/navigation/player_statistics_page_arguments.dart';
 import 'models/navigation/playthough_note_page_arguments.dart';
@@ -32,8 +33,10 @@ import 'pages/edit_playthrough/playthrough_note_page.dart';
 import 'pages/edit_playthrough/playthrough_note_view_model.dart';
 import 'pages/expansions/expansions_page.dart';
 import 'pages/finger_picker/finger_picker_page.dart';
+import 'pages/game_suggestions/game_suggestions_page.dart';
 import 'pages/home/home_page.dart';
 import 'pages/home/home_view_model.dart';
+import 'pages/period_review/period_review_page.dart';
 import 'pages/player/player_page.dart';
 import 'pages/player/player_view_model.dart';
 import 'pages/player_statistics/player_games_page.dart';
@@ -161,6 +164,47 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 viewModel: viewModel,
                 initialExpansionIds: {if (baseGame != null) openedGame.id},
               ),
+            );
+
+          case PlayNowArguments.route:
+            final arguments = routeSettings.arguments as PlayNowArguments;
+            final viewModel = getIt<PlaythroughsViewModel>();
+            viewModel.setBoardGame(arguments.boardGame);
+            viewModel.setBoardGameImageHeroId(arguments.boardGame.id);
+
+            return MaterialPageRoute<dynamic>(
+              // Other pages go back to the page of the game by its name
+              settings: RouteSettings(
+                name: PlaythroughsPage.pageRoute,
+                arguments: PlaythroughsPageArguments(
+                  boardGameDetails: arguments.boardGame,
+                  boardGameImageHeroId: arguments.boardGame.id,
+                ),
+              ),
+              builder: (_) => PlaythroughsPage(
+                viewModel: viewModel,
+                initialExpansionIds: arguments.expansionIds,
+                initialPlayers: arguments.players,
+                initialTabIndex: PlaythroughsPage.logGameTabIndex,
+              ),
+            );
+
+          case GameSuggestionsPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => GameSuggestionsPage(
+                boardGamesStore: getIt<BoardGamesStore>(),
+                playthroughsStore: getIt<PlaythroughsStore>(),
+                playersStore: getIt<PlayersStore>(),
+                extrasStore: getIt<PlayerExtrasStore>(),
+                expansionsService: getIt<ExpansionsService>(),
+              ),
+            );
+
+          case PeriodReviewPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => PeriodReviewPage(viewModel: getIt<PlayerStatisticsViewModel>()),
             );
 
           case EditPlaythroughPage.pageRoute:

@@ -10,7 +10,9 @@ import 'package:board_games_companion/pages/bgg_sync/bgg_import_page.dart';
 import 'package:board_games_companion/pages/expansions/expansion_actions.dart';
 import 'package:board_games_companion/pages/expansions/expansions_page.dart';
 import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
+import 'package:board_games_companion/pages/game_suggestions/game_suggestions_page.dart';
 import 'package:board_games_companion/pages/home/home_page_drawer.dart';
+import 'package:board_games_companion/pages/period_review/period_review_page.dart';
 import 'package:board_games_companion/pages/player/player_page.dart';
 import 'package:board_games_companion/pages/player/player_view_model.dart';
 import 'package:board_games_companion/pages/player_statistics/player_games_page.dart';
@@ -41,6 +43,7 @@ void main() {
   const blake = PlayerStatisticsTestData.blake;
   final data = PlayerStatisticsTestData();
   final expansions = ExpansionsTestData();
+  final owned = PlayerStatisticsTestData()..ownAllGames();
 
   setUpAll(() async {
     await loadAppFonts();
@@ -106,6 +109,17 @@ void main() {
           ),
       600
     ),
+    'suggestions': (
+      () => GameSuggestionsPage(
+            boardGamesStore: owned.boardGamesStore,
+            playthroughsStore: owned.playthroughsStore,
+            playersStore: owned.playersStore,
+            extrasStore: data.extrasStore,
+            expansionsService: owned.expansionsService,
+          ),
+      800
+    ),
+    'review': (() => PeriodReviewPage(viewModel: data.viewModel), 1750),
     'plays_tab': (
       () => Scaffold(body: PageContainer(child: PlaysPage(viewModel: data.playsViewModel()))),
       900

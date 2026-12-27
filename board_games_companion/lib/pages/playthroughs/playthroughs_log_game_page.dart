@@ -58,11 +58,13 @@ class PlaythroughsLogGamePage extends StatefulWidget {
   const PlaythroughsLogGamePage({
     required this.parentPageTabController,
     this.initialExpansionIds = const {},
+    this.initialPlayers = const [],
     super.key,
   });
 
   final TabController parentPageTabController;
   final Set<String> initialExpansionIds;
+  final List<Player> initialPlayers;
 
   @override
   PlaythroughsLogGamePageState createState() => PlaythroughsLogGamePageState();
@@ -79,6 +81,10 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
     super.initState();
     viewModel = getIt<PlaythroughsLogGameViewModel>();
     viewModel.loadPlayers();
+    if (widget.initialPlayers.isNotEmpty) {
+      viewModel.futureLoadPlayers!
+          .then((_) => viewModel.setSelectedPlayers([...widget.initialPlayers]));
+    }
   }
 
   @override

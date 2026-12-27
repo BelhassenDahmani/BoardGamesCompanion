@@ -42,6 +42,8 @@ import '../../widgets/board_games/board_game_tile.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
 import '../../widgets/common/bgc_checkbox.dart';
 import '../../widgets/common/collection_toggle_button.dart';
+import '../../widgets/common/default_icon.dart';
+import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/panel_container.dart';
@@ -52,7 +54,9 @@ import '../../widgets/common/stats/vertical_statistics_item.dart';
 import '../../widgets/player_statistics/play_search_bar.dart';
 import '../board_game_details/board_game_details_page.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
+import '../game_suggestions/game_suggestions_page.dart';
 import '../home/home_page.dart';
+import '../period_review/period_review_page.dart';
 import '../playthroughs/playthroughs_page.dart';
 import 'board_game_playthrough.dart';
 import 'game_spinner_filters.dart';
@@ -168,6 +172,11 @@ class _PlaysPageState extends State<PlaysPage> with SingleTickerProviderStateMix
 
                           return MultiSliver(
                             children: [
+                              const _PageLink(
+                                icon: Icons.lightbulb,
+                                title: AppText.suggestionsPageTitle,
+                                pageRoute: GameSuggestionsPage.pageRoute,
+                              ),
                               if (!widget.viewModel.hasAnyBoardGamesToShuffle)
                                 const _NoBoardGamesToShuffleSliver(),
                               if (widget.viewModel.hasAnyBoardGamesToShuffle)
@@ -306,6 +315,11 @@ class _PlaysStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiSliver(
         children: [
+          const _PageLink(
+            icon: Icons.auto_awesome,
+            title: AppText.reviewPageTitle,
+            pageRoute: PeriodReviewPage.pageRoute,
+          ),
           SliverPersistentHeader(
             delegate: BgcSliverTitleHeaderDelegate.title(
               primaryTitle: AppText.playsPageOverallStatsTimePeriodSectionTitle,
@@ -364,6 +378,32 @@ class _PlaysStats extends StatelessWidget {
           //   ),
           // ),
         ],
+      );
+}
+
+class _PageLink extends StatelessWidget {
+  const _PageLink({
+    required this.icon,
+    required this.title,
+    required this.pageRoute,
+  });
+
+  final IconData icon;
+  final String title;
+  final String pageRoute;
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.all(Dimensions.standardSpacing),
+          child: Center(
+            child: ElevatedIconButton(
+              icon: DefaultIcon(icon),
+              title: title,
+              onPressed: () => Navigator.pushNamed(context, pageRoute),
+            ),
+          ),
+        ),
       );
 }
 

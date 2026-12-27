@@ -665,4 +665,53 @@ class AppText {
   static const playsPageOverallStatsTimePeriodThisMonth = 'This month';
   static const playsPageOverallStatsTimePeriodThisYear = 'This year';
   static const playsPageOverallStatsTimePeriodAllTime = 'All time';
+
+  static const playStatsFilterPlayersTextFormat = '%s players';
+
+  static const suggestionsPageTitle = 'What to play?';
+  static const suggestionsWho = 'Who is playing?';
+  static const suggestionsNoGuests = 'No guests';
+  static const suggestionsGuestsFormat = '+ %i guests';
+  static const suggestionsAnyTime = 'Any time';
+  static const suggestionsMaxTimeFormat = 'Up to %s';
+  static const suggestionsAnyComplexity = 'Any complexity';
+  static const suggestionsLight = 'Light';
+  static const suggestionsMedium = 'Medium';
+  static const suggestionsHeavy = 'Heavy';
+  static const suggestionsOnlyOwned = 'Only owned';
+  static const suggestionsSortLongestAgo = 'Not played lately';
+  static const suggestionsSortShortest = 'Shortest';
+  static const suggestionsSortBestRated = 'Best rated';
+  static const suggestionsCountFormat = 'Games that fit: %i';
+  static const suggestionsNone = 'No game fits. Try more time or fewer filters.';
+  static const suggestionsPickOne = 'Pick one';
+  static const suggestionsAnother = 'Another one';
+  static const suggestionsPlay = 'Play';
+  static const suggestionsMeasuredTimeFormat = '%s on average';
+  static const suggestionsBoxTimeFormat = 'up to %s';
+  static const suggestionsUnknownTime = 'unknown time';
+  static const suggestionsNeedsExpansionFormat = 'With %s';
+  static const suggestionsLastPlayedFormat = '%s together, last %s';
+  static const suggestionsNobodyPlayed = 'New for everyone';
+  static const suggestionsNeverTogetherFormat = 'Never together, known by %s';
+
+  static const reviewPageTitle = 'Recap';
+  static const reviewEveryone = 'Everyone';
+  static const reviewNothingPlayed = 'Nothing was played in this period.';
+  static const reviewShare = 'Share';
+  static const reviewShareFailedFormat = 'The picture could not be shared: %s';
+  static const reviewPreviousFormat = '%i: %s';
+  static const reviewNewGames = 'New games';
+  static const reviewWinStreak = 'Wins in a row';
+  static const reviewDays = 'Days with a game';
+  static const reviewPlayers = 'Players';
+  static const reviewHighlights = 'Highlights';
+  static const reviewWinFormat = '%i win';
+  static const reviewWinsFormat = '%i wins';
+
+  static const reviewRecords = 'Own records beaten';
+  static const reviewDiscovered = 'Discovered';
+  static const reviewBusiestDay = 'Busiest day';
+  static const reviewLongestPlay = 'Longest play';
+  static const reviewAndMoreFormat = '%s and %i more';
 }

@@ -11,6 +11,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/bgg/bgg_plays_import_raport.dart';
+import '../../models/hive/player.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/bottom_tab_icon.dart';
@@ -29,15 +30,20 @@ class PlaythroughsPage extends StatefulWidget {
   const PlaythroughsPage({
     required this.viewModel,
     this.initialExpansionIds = const {},
+    this.initialPlayers = const [],
+    this.initialTabIndex = 0,
     super.key,
   });
 
   static const String pageRoute = '/playthroughs';
 
   static const int historyTabIndex = 1;
+  static const int logGameTabIndex = 2;
 
   final PlaythroughsViewModel viewModel;
   final Set<String> initialExpansionIds;
+  final List<Player> initialPlayers;
+  final int initialTabIndex;
 
   @override
   PlaythroughsPageState createState() => PlaythroughsPageState();
@@ -46,7 +52,6 @@ class PlaythroughsPage extends StatefulWidget {
 class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
     with SingleTickerProviderStateMixin {
   late TabController tabController;
-  static const int _initialTabIndex = 0;
   static const int _numberOfTabs = 4;
 
   bool _showImportGamesLoadingIndicator = false;
@@ -59,7 +64,7 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
     super.initState();
 
     tabController = TabController(
-      initialIndex: _initialTabIndex,
+      initialIndex: widget.initialTabIndex,
       length: _numberOfTabs,
       vsync: this,
     );
@@ -109,6 +114,7 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
                 PlaythroughsLogGamePage(
                   parentPageTabController: tabController,
                   initialExpansionIds: widget.initialExpansionIds,
+                  initialPlayers: widget.initialPlayers,
                 ),
                 const PlaythroughsGameSettingsPage()
               ],
@@ -142,7 +148,7 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
                   BottomTabIcon(iconData: Icons.settings_applications_sharp, isActive: true),
             ),
           ],
-          initialActiveIndex: _initialTabIndex,
+          initialActiveIndex: widget.initialTabIndex,
           activeColor: AppColors.accentColor,
           color: AppColors.inactiveBottomTabColor,
           onTap: (int tabIndex) => widget.viewModel.trackTabChange(tabIndex),

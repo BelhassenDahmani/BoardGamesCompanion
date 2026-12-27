@@ -93,6 +93,25 @@ class PlayerStatisticsTestData {
   final extrasStore = PlayerExtrasStore(TemporaryFileService());
   late final expansionsService =
       ExpansionsService(boardGamesStore, playthroughsStore, scoresStore, extrasStore);
+  void ownAllGames() {
+    final ownedGames = [
+      highest.copyWith(isOwned: true, minPlayers: 2, maxPlayers: 4, avgWeight: 3.4),
+      lowest.copyWith(isOwned: true, minPlayers: 2, maxPlayers: 5),
+      coop.copyWith(isOwned: true, minPlayers: 1, maxPlayers: 4),
+      const BoardGameDetails(
+        id: 'unplayed',
+        name: 'Unplayed',
+        isOwned: true,
+        minPlayers: 2,
+        maxPlayers: 6,
+        maxPlaytime: 45,
+      ),
+    ];
+    when(() => boardGamesStore.allBoardGames).thenReturn(ObservableList.of(ownedGames));
+    when(() => boardGamesStore.allBoardGamesMap)
+        .thenReturn(ObservableMap.of({for (final game in ownedGames) game.id: game}));
+  }
+
   /// The view model of the Plays tab. Its widgets look up the expansions on their own.
   PlaysViewModel playsViewModel() {
     if (getIt.isRegistered<ExpansionsService>()) {
