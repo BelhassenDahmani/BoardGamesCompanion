@@ -22,6 +22,8 @@ class PlayerStatisticsRow extends StatelessWidget {
     super.key,
   });
 
+  static const double _maxValueWidth = 150;
+
   final String title;
   final String value;
   final Color? valueColor;
@@ -59,9 +61,13 @@ class PlayerStatisticsRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Dimensions.standardSpacing),
-                Text(
-                  value,
-                  style: AppTheme.theme.textTheme.displaySmall?.copyWith(color: valueColor),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxValueWidth),
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: AppTheme.theme.textTheme.displaySmall?.copyWith(color: valueColor),
+                  ),
                 ),
                 if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.accentColor),
               ],

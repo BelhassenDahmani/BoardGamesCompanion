@@ -9,7 +9,7 @@ import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/models/hive/score_game_results.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
-import 'package:mobx/mobx.dart';
+import 'package:mobx/mobx.dart' show ObservableList, ObservableMap;
 import 'package:mocktail/mocktail.dart';
 
 import 'board_games_store_mock.dart';
