@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -33,8 +34,9 @@ void main() {
       final parts = cutShelfPhoto(image.encodeJpg(original)).map(image.decodeJpg).toList();
       expect(parts, hasLength(7));
       expect(parts.first!.height, 1600);
-      expect(parts[1]!.width, greaterThan(1500));
-      expect(parts[1]!.height, greaterThan(4000 ~/ 3));
+      // Larger than the same part of the whole photo
+      expect(parts[1]!.width, greaterThan(1100));
+      expect(parts[1]!.height, lessThanOrEqualTo(1600));
       expect(parts.every((part) => part!.exif.gpsIfd.isEmpty), isTrue);
     });
 
@@ -112,8 +114,38 @@ void main() {
       server.brokenModels.addAll({'gemini-2.5-flash': 429, 'gemini-3.5-flash-lite': 429});
       await expectLater(
         server.reader.readPictures([photo(10, 10)]),
-        throwsMessage(AppText.shelfErrorLimit),
+        throwsMessage('${AppText.shelfErrorLimit} (gemini-3.5-flash-lite: 429)'),
       );
+    });
+
+    testWidgets('GIVEN a model that never answers WHEN reading THEN another one does',
+        (tester) async {
+      await tester.runAsync(() => server.saveKeys());
+      server.silentModels.add('gemini-3.5-flash');
+      List<ShelfTitle>? titles;
+      unawaited(server.reader.readPictures([photo(10, 10)]).then((answer) => titles = answer));
+      await tester.pump(const Duration(seconds: 30));
+      expect(titles, isNull);
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pump();
+      expect(titles, hasLength(FakeShelfServer.games.length));
+      await tester.pump(const Duration(minutes: 4));
+    });
+
+    testWidgets('GIVEN only silent models WHEN reading THEN it ends with a message',
+        (tester) async {
+      await tester.runAsync(() => server.saveKeys());
+      server.silentModels
+          .addAll(['gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite']);
+      Object? error;
+      unawaited(
+        server.reader.readPictures([photo(10, 10)]).then<void>((_) {}, onError: (Object e) {
+          error = e;
+        }),
+      );
+      await tester.pump(const Duration(minutes: 4));
+      await tester.pump(const Duration(minutes: 4));
+      expect('$error', contains(AppText.shelfErrorBusy));
     });
   });
 

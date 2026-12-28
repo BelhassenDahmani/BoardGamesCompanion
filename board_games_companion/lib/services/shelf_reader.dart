@@ -24,6 +24,13 @@ class ShelfReaderException implements Exception {
   String toString() => message;
 }
 
+/// A single model can't help, but another one might.
+class _ModelException extends ShelfReaderException {
+  const _ModelException(super.message, this.reason);
+
+  final String reason;
+}
+
 /// Lets Gemini read the names of the games on a photo, with the key of the user.
 ///
 /// The key is stored in its own text file, because text files are left out of the backups.
@@ -37,6 +44,7 @@ class ShelfReader {
 
   /// A full shelf takes a while.
   static const Duration _readTimeout = Duration(minutes: 3);
+  static const Duration _patience = Duration(seconds: 40);
   static const int _maxModels = 4;
 
   /// Used when Google doesn't tell which models there are.
@@ -98,53 +106,125 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
 
   @visibleForTesting
   Future<List<ShelfTitle>> readPictures(List<Uint8List> pictures) async {
-    final body = jsonEncode({
-      'contents': [
-        {
-          'parts': [
-            for (final picture in pictures)
-              {
-                'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(picture)},
-              },
-            {'text': _prompt},
-          ],
-        },
-      ],
-    });
+    final models = await _models();
+    final titles = Completer<List<ShelfTitle>>();
     ShelfReaderException? problem;
-    for (final model in await _models()) {
-      final response = await _send(
+    var numberOfAsked = 0;
+    var numberOfFailed = 0;
+    Timer? patience;
+
+    void askNext() {
+      patience?.cancel();
+      if (titles.isCompleted || numberOfAsked == models.length) {
+        return;
+      }
+
+      final model = models[numberOfAsked++];
+      // A busy model may never answer, so another one gets the photo as well
+      patience = Timer(_patience, askNext);
+      _ask(model, pictures).then((answer) {
+        if (!titles.isCompleted) {
+          _workingModel = model;
+          titles.complete(answer);
+        }
+      }).catchError((Object error) {
+        numberOfFailed++;
+        problem = switch (error) {
+          _ModelException() => ShelfReaderException('${error.message} ($model: ${error.reason})'),
+          ShelfReaderException() => error,
+          _ => ShelfReaderException('${AppText.shelfErrorUnknown} ($model: $error)'),
+        };
+        if (_isAboutKey(error)) {
+          // Another model wouldn't help
+          numberOfAsked = models.length;
+          numberOfFailed = models.length;
+        }
+        if (titles.isCompleted) {
+          return;
+        }
+        if (numberOfFailed >= models.length) {
+          titles.completeError(problem ?? const ShelfReaderException(AppText.shelfErrorBusy));
+        } else {
+          askNext();
+        }
+      });
+    }
+
+    askNext();
+    try {
+      return await titles.future.timeout(_readTimeout);
+    } on TimeoutException {
+      throw problem ?? const ShelfReaderException(AppText.shelfErrorBusy);
+    } finally {
+      patience?.cancel();
+      numberOfAsked = models.length;
+    }
+  }
+
+  bool _isAboutKey(Object error) =>
+      error is ShelfReaderException &&
+      (error.message == AppText.shelfErrorKey || error.message == AppText.shelfErrorCountry);
+
+  Future<List<ShelfTitle>> _ask(String model, List<Uint8List> pictures) async {
+    var response = await _post(model, pictures, isQuick: _canThinkLess(model));
+    if (response.statusCode == HttpStatus.badRequest &&
+        _canThinkLess(model) &&
+        _problemOf(response) is _ModelException) {
+      response = await _post(model, pictures, isQuick: false);
+    }
+    if (response.statusCode != HttpStatus.ok) {
+      throw _problemOf(response);
+    }
+
+    final text = _textOf(response);
+    if (!text.contains('[') && !text.contains('{')) {
+      // Even an empty shelf has an answer
+      throw const _ModelException(AppText.shelfErrorBusy, 'no answer');
+    }
+
+    return parseShelfTitles(text);
+  }
+
+  Future<Response> _post(String model, List<Uint8List> pictures, {required bool isQuick}) =>
+      _send(
         () => webClient.post(
           Uri.https(_host, '/v1beta/models/$model:generateContent'),
           headers: {..._headers(_key.value), 'content-type': 'application/json'},
-          body: body,
+          body: jsonEncode({
+            'contents': [
+              {
+                'parts': [
+                  for (final picture in pictures)
+                    {
+                      'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(picture)},
+                    },
+                  {'text': _prompt},
+                ],
+              },
+            ],
+            if (isQuick)
+              'generationConfig': {
+                'thinkingConfig': {'thinkingLevel': 'low'},
+              },
+          }),
         ),
         _readTimeout,
       );
-      if (response.statusCode == HttpStatus.ok) {
-        _workingModel = model;
-        return parseShelfTitles(_textOf(response));
-      }
 
-      problem = _problemOf(response);
-      // Not every model is there for every key, and each one has its own limits
-      final isWorthAnotherModel = response.statusCode == HttpStatus.notFound ||
-          response.statusCode == HttpStatus.tooManyRequests ||
-          response.statusCode >= HttpStatus.internalServerError;
-      if (!isWorthAnotherModel) {
-        break;
-      }
-    }
-
-    throw problem ?? const ShelfReaderException(AppText.shelfErrorBusy);
-  }
+  /// Reading names needs no long thoughts. Older models don't know this setting.
+  bool _canThinkLess(String model) =>
+      int.parse(_flashModel.firstMatch(model)?.group(1) ?? '0') >= 3;
 
   Future<List<String>> _models() async {
-    final models = await _listModels(_key.value);
+    final listedModels = await _listModels(_key.value);
+    final models = listedModels.isEmpty ? _knownModels : listedModels;
     final workingModel = _workingModel;
     return {
       if (workingModel != null) workingModel,
-      ...models.isEmpty ? _knownModels : models,
+      ...models.where((model) => !model.endsWith('-lite')).take(2),
+      // Reads less well, but is hardly ever busy
+      ...models.where((model) => model.endsWith('-lite')).take(1),
+      ...models,
     }.take(_maxModels).toList();
   }
 
@@ -191,15 +271,26 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
 
   ShelfReaderException _problemOf(Response response) {
     final body = utf8.decode(response.bodyBytes, allowMalformed: true);
-    return ShelfReaderException(switch (response.statusCode) {
-      HttpStatus.unauthorized || HttpStatus.forbidden => AppText.shelfErrorKey,
-      HttpStatus.badRequest when body.contains('API_KEY') || body.contains('API key') =>
-        AppText.shelfErrorKey,
-      HttpStatus.badRequest when body.contains('FAILED_PRECONDITION') => AppText.shelfErrorCountry,
-      HttpStatus.tooManyRequests => AppText.shelfErrorLimit,
-      final code when code >= HttpStatus.internalServerError => AppText.shelfErrorBusy,
-      final code => '${AppText.shelfErrorUnknown} ($code)',
-    });
+    final code = response.statusCode;
+    if (code == HttpStatus.unauthorized ||
+        code == HttpStatus.forbidden ||
+        (code == HttpStatus.badRequest &&
+            (body.contains('API_KEY') || body.contains('API key')))) {
+      return const ShelfReaderException(AppText.shelfErrorKey);
+    }
+    if (code == HttpStatus.badRequest && body.contains('FAILED_PRECONDITION')) {
+      return const ShelfReaderException(AppText.shelfErrorCountry);
+    }
+
+    // Not every model is there for every key, and each one has its own limits
+    return _ModelException(
+      code == HttpStatus.tooManyRequests
+          ? AppText.shelfErrorLimit
+          : code >= HttpStatus.internalServerError
+              ? AppText.shelfErrorBusy
+              : AppText.shelfErrorUnknown,
+      '$code',
+    );
   }
 
   String _textOf(Response response) {

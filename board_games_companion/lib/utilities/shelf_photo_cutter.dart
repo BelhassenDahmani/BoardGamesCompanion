@@ -6,8 +6,8 @@ import 'package:image/image.dart';
 const int _longSideParts = 3;
 const int _shortSideParts = 2;
 const int _smallestSideToCut = 1600;
-const int _largestOverview = 1600;
-const int _quality = 82;
+const int _largestPicture = 1600;
+const int _quality = 80;
 
 /// Parts overlap, so that every box is complete on at least one of them.
 const double _overlap = 0.15;
@@ -24,11 +24,7 @@ List<Uint8List> cutShelfPhoto(Uint8List bytes) {
 
   final photo = bakeOrientation(decoded);
   final longestSide = max(photo.width, photo.height);
-  final overview = longestSide <= _largestOverview
-      ? photo
-      : photo.width >= photo.height
-          ? copyResize(photo, width: _largestOverview, interpolation: Interpolation.average)
-          : copyResize(photo, height: _largestOverview, interpolation: Interpolation.average);
+  final overview = _shrink(photo);
   if (longestSide < _smallestSideToCut) {
     return [_encode(overview)];
   }
@@ -40,9 +36,16 @@ List<Uint8List> cutShelfPhoto(Uint8List bytes) {
     _encode(overview),
     for (var row = 0; row < rows; row++)
       for (var column = 0; column < columns; column++)
-        _encode(_part(photo, column, columns, row, rows)),
+        _encode(_shrink(_part(photo, column, columns, row, rows))),
   ];
 }
+
+/// Larger pictures take long to send on a phone, and aren't read any better.
+Image _shrink(Image image) => max(image.width, image.height) <= _largestPicture
+    ? image
+    : image.width >= image.height
+        ? copyResize(image, width: _largestPicture, interpolation: Interpolation.average)
+        : copyResize(image, height: _largestPicture, interpolation: Interpolation.average);
 
 Image? _decode(Uint8List bytes) {
   try {

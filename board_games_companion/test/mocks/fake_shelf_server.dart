@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:board_games_companion/services/bgg_token_service.dart';
@@ -37,6 +38,9 @@ class FakeShelfServer {
 
   /// Status codes of the models that don't work.
   final Map<String, int> brokenModels = {};
+
+  /// Models that never answer.
+  final Set<String> silentModels = {};
 
   /// How often BGG asks to slow down first.
   int numberOfBusyAnswers = 0;
@@ -86,6 +90,9 @@ class FakeShelfServer {
     }
 
     final model = request.url.pathSegments.last.split(':').first;
+    if (silentModels.contains(model)) {
+      return Completer<Response>().future;
+    }
     final status = brokenModels[model];
     if (status != null) {
       return Response('{}', status);

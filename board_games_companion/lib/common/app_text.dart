@@ -871,8 +871,15 @@ class AppText {
   static const shelfRead = 'Find the missing games';
   static const shelfReading = 'Reading...';
   static const shelfReadingFormat = 'Reading photo %i of %i...';
+  static const shelfStayHere =
+      'This can take up to 3 minutes per photo. Keep the app open until it is done.';
+  static const shelfFailedTitle = 'It did not work';
+  static const shelfDoneTitle = 'Done';
+  static const shelfSummaryFormat = 'Read: %i. Not in your games: %i. Already there: %i.';
+  static const shelfErrorUnexpected = 'Something went wrong';
   static const shelfLookingUpFormat = 'Looking up game %i of %i...';
-  static const shelfNothing = 'No games found on the photos.';
+  static const shelfNothing =
+      'No games found on the photo. Try again from closer by, with more light.';
   static const shelfMissing = 'Not in my games';
   static const shelfMissingHint =
       'Tick the ones to add. Tap a game when it is the wrong one or another edition.';

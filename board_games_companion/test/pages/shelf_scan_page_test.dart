@@ -76,6 +76,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('GIVEN busy models WHEN reading a photo THEN the reason stays on the screen',
+      (tester) async {
+    await tester.runAsync(() => server.saveKeys());
+    server.brokenModels.addAll({
+      'gemini-3.5-flash': 503,
+      'gemini-2.5-flash': 503,
+      'gemini-3.5-flash-lite': 503,
+    });
+    await pump(tester);
+    await tester.tap(find.text(AppText.photosFromGallery));
+    await settle(tester);
+    await tester.tap(find.text(AppText.shelfRead));
+    await settle(tester, times: 80);
+    expect(find.textContaining(AppText.shelfErrorBusy), findsOneWidget);
+    // The photo is still there to try again
+    expect(find.text(AppText.shelfRead), findsOneWidget);
+    server.brokenModels.clear();
+    await tester.tap(find.text(AppText.shelfRead));
+    await settle(tester);
+    expect(find.textContaining(AppText.shelfErrorBusy), findsNothing);
+    expect(find.text('Add 2 games'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('GIVEN a photo WHEN reading it THEN the missing games can be added',
       (tester) async {
     await tester.runAsync(() => server.saveKeys());

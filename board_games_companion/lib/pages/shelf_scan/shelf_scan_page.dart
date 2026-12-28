@@ -20,6 +20,7 @@ import '../../models/shelf_scan.dart';
 import '../../services/shelf_comparer.dart';
 import '../../services/shelf_reader.dart';
 import '../../utilities/launcher_helper.dart';
+import '../../utilities/screen_keeper.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
@@ -82,6 +83,9 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
   String? _status;
   double? _progress;
 
+  /// How the last scan ended, stays until the next one.
+  ({String title, String text})? _outcome;
+
   bool get _isBusy => _status != null;
 
   @override
@@ -112,6 +116,9 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
                     Expanded(
                       child: ListView(
                         children: [
+                          if (_isBusy && widget.reader.hasKey)
+                            _padded(AppText.shelfStayHere),
+                          if (_outcome != null) _outcomeCard(),
                           if (!widget.reader.hasKey) _key() else ...[
                             _pictures(),
                             if (_hasResults) ..._results(),
@@ -127,6 +134,16 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
             ),
           ),
         ),
+      );
+
+  Widget _padded(String text) => Padding(
+        padding: const EdgeInsets.all(Dimensions.standardSpacing),
+        child: Text(text, textAlign: TextAlign.center),
+      );
+
+  Widget _outcomeCard() => StatisticsCard(
+        title: _outcome!.title,
+        children: [Text(_outcome!.text)],
       );
 
   // ------------------------------------------------------------------ key
@@ -299,7 +316,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         if (titles.isNotEmpty) {
           await _compare(titles);
         } else if (problem == null) {
-          _show(AppText.shelfNothing);
+          _setOutcome(AppText.shelfFailedTitle, AppText.shelfNothing);
         }
         if (problem != null) {
           throw problem;
@@ -334,9 +351,17 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
       }
       _ownedNames.addAll(comparison.ownedNames);
     });
-    if (comparison.problem != null) {
-      _show(comparison.problem!);
-    }
+    _setOutcome(
+      AppText.shelfDoneTitle,
+      [
+        sprintf(AppText.shelfSummaryFormat, [
+          comparison.missing.length + comparison.unknown.length + comparison.ownedNames.length,
+          comparison.missing.length + comparison.unknown.length,
+          comparison.ownedNames.length,
+        ]),
+        if (comparison.problem != null) comparison.problem!,
+      ].join('\n'),
+    );
   }
 
   // ------------------------------------------------------------------ results
@@ -584,11 +609,16 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
     }
 
     _setStatus(status, null);
+    setState(() => _outcome = null);
+    await keepScreenOn(isOn: true);
     try {
       await action();
     } on ShelfReaderException catch (e) {
-      _show(e.message);
+      _setOutcome(AppText.shelfFailedTitle, e.message);
+    } on Object catch (e) {
+      _setOutcome(AppText.shelfFailedTitle, '${AppText.shelfErrorUnexpected}: $e');
     } finally {
+      await keepScreenOn(isOn: false);
       _setStatus(null, null);
     }
   }
@@ -599,6 +629,12 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         _status = status;
         _progress = progress;
       });
+    }
+  }
+
+  void _setOutcome(String title, String text) {
+    if (mounted) {
+      setState(() => _outcome = (title: title, text: text));
     }
   }
 
