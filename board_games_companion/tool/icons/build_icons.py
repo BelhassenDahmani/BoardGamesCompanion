@@ -66,6 +66,9 @@ ICONS = {
     'checked': 'f:check-square', 'unchecked': 'r:square', 'picked': 'f:radio-button',
     'notPicked': 'r:circle',
 }
+# Some drawings are too large or too small next to the other ones
+SCALES = {'next': 0.72, 'dropDown': 0.72, 'dropUp': 0.72, 'fold': 0.72, 'crown': 1.2, 'back': 0.9,
+          'menu': 0.95, 'community': 1.04, 'plays': 1.0}
 FOLDERS = {'p': 'duotone', 'b': 'bold', 'f': 'fill', 'r': 'regular'}
 
 
@@ -115,6 +118,7 @@ def glyph_of(path, size, scale):
 glyphs, cmap, dart, tints = {'.notdef': TTGlyphPen(None).glyph()}, {}, [], []
 for index, (name, reference) in enumerate(ICONS.items()):
     (drawing, tint), size, scale = layers_of(reference)
+    scale = SCALES.get(name, scale)
     code = 0xE000 + index
     glyphs[name] = glyph_of(drawing, size, scale)
     cmap[code] = name

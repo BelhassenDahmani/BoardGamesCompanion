@@ -10,7 +10,7 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 
 class CrownIcon extends StatelessWidget {
-  const CrownIcon({this.size = 20, this.color = AppColors.accentColor, super.key});
+  const CrownIcon({this.size = 26, this.color = AppColors.accentColor, super.key});
 
   final double size;
   final Color color;
