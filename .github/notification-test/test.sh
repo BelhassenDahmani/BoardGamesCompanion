@@ -19,8 +19,6 @@ requests() { wc -l < /tmp/requests.txt 2>/dev/null || echo 0; }
 python3 .github/notification-test/server.py > /dev/null 2>&1 &
 trap 'kill %1' EXIT
 adb root; sleep 5; adb wait-for-device
-# The launcher of the emulator is slow, its warnings would cover the app
-adb shell settings put global hide_error_dialogs 1
 adb install -r board_games_companion/build/app/outputs/flutter-apk/app-release.apk || fail install
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 25
@@ -39,14 +37,8 @@ adb shell ls -la $DATA | grep community_news || fail "no state was stored"
 adb shell dumpsys notification --noredact | grep "pkg=$APP" && fail "news too early"
 
 echo "--- community as the home page"
-tap() {
-  # The first tries only wake up the accessibility tree of the app
-  for _ in 1 2 3 4 5 6; do
-    adb shell uiautomator dump /sdcard/ui.xml || true
-    adb pull /sdcard/ui.xml /tmp/ui.xml && grep -q "$1" /tmp/ui.xml && break
-    sleep 3
-  done
-  POINT=$(python3 - "$1" <<'P'
+find_text() {
+  python3 - "$1" <<'P'
 import re, sys
 for node in re.findall(r'<node [^>]*>', open('/tmp/ui.xml', encoding='utf8').read()):
     if sys.argv[1] in node:
@@ -54,7 +46,17 @@ for node in re.findall(r'<node [^>]*>', open('/tmp/ui.xml', encoding='utf8').rea
         print((left + right) // 2, (top + bottom) // 2)
         break
 P
-)
+}
+tap() {
+  # The first tries only wake up the accessibility tree of the app
+  for _ in 1 2 3 4 5 6 7 8; do
+    adb shell uiautomator dump /sdcard/ui.xml || true
+    adb pull /sdcard/ui.xml /tmp/ui.xml && grep -q "$1" /tmp/ui.xml && break
+    # The launcher of the emulator is slow and its warning covers the app
+    grep -q "responding" /tmp/ui.xml && adb shell input tap $(find_text 'text="Wait"')
+    sleep 3
+  done
+  POINT=$(find_text "$1")
   [ -n "$POINT" ] || return 1
   adb shell input tap $POINT
 }
