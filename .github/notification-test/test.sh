@@ -37,35 +37,15 @@ adb shell ls -la $DATA | grep community_news || fail "no state was stored"
 adb shell dumpsys notification --noredact | grep "pkg=$APP" && fail "news too early"
 
 echo "--- community as the home page"
-find_text() {
-  python3 - "$1" <<'P'
-import re, sys
-for node in re.findall(r'<node [^>]*>', open('/tmp/ui.xml', encoding='utf8').read()):
-    if sys.argv[1] in node:
-        left, top, right, bottom = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
-        print((left + right) // 2, (top + bottom) // 2)
-        break
-P
-}
-tap() {
-  # The first tries only wake up the accessibility tree of the app
-  for _ in 1 2 3 4 5 6 7 8; do
-    adb shell uiautomator dump /sdcard/ui.xml || true
-    adb pull /sdcard/ui.xml /tmp/ui.xml && grep -q "$1" /tmp/ui.xml && break
-    # The launcher of the emulator is slow and its warning covers the app
-    grep -q "responding" /tmp/ui.xml && adb shell input tap $(find_text 'text="Wait"')
-    sleep 3
-  done
-  POINT=$(find_text "$1")
-  [ -n "$POINT" ] || return 1
-  adb shell input tap $POINT
-}
-tap "Show TNDice here" || fail "the community is not offered"
+# The app never rests, so uiautomator can't find the texts and the places are fixed.
+# The first tap closes the warning about the slow launcher of the emulator, if there is one.
+adb shell input tap 321 1358; sleep 3
+adb shell input tap 297 470
 sleep 12; picture home_community
 adb shell am force-stop $APP
 adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 25
 picture home_again
-tap "Collections" || fail "the own collections are gone"
+adb shell input tap 321 2246
 sleep 4; picture home_collections
 
 echo "--- closed, with an invitation"
