@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Runs the real app on an emulator: does an invitation arrive while the app is closed?
+set -uo pipefail
+APP=com.belhassen.boardgamescompanion
+DATA=/data/data/$APP/app_flutter
+
+fail() {
+  echo "FAILED: $1"
+  adb logcat -d | grep -iE 'flutter|workm|AndroidRuntime' | tail -60
+  picture failed
+  exit 1
+}
+picture() {
+  adb exec-out screencap -p > "/tmp/$1.png"
+  echo "SCREEN-BEGIN $1.png"; base64 -w 2000 "/tmp/$1.png"; echo "SCREEN-END"
+}
+requests() { wc -l < /tmp/requests.txt 2>/dev/null || echo 0; }
+
+python3 .github/notification-test/server.py &
+adb root; sleep 5; adb wait-for-device
+adb install -r board_games_companion/build/app/outputs/flutter-apk/app-release.apk || fail install
+adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
+adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 25
+adb shell am force-stop $APP
+OWNER=$(adb shell stat -c %u:%g $DATA | tr -d '\r')
+echo '{"userId":"alex","accessToken":"a","refreshToken":"r","expiresAt":"2099-01-01T00:00:00.000"}' > /tmp/session.txt
+adb push /tmp/session.txt $DATA/community_session.txt
+adb shell chown "$OWNER" $DATA/community_session.txt
+adb shell restorecon -R $DATA
+
+echo "--- open, without news"
+adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 30
+echo "requests: $(requests)"; [ "$(requests)" -gt 0 ] || fail "the app has not asked the server"
+picture open
+adb shell ls -la $DATA | grep community_news || fail "no state was stored"
+adb shell dumpsys notification --noredact | grep "pkg=$APP" && fail "news too early"
+
+echo "--- closed, with an invitation"
+adb shell input keyevent HOME; sleep 5
+adb shell am kill $APP; sleep 3
+adb shell pidof $APP && fail "the app is still running"
+touch /tmp/invite
+BEFORE=$(requests)
+adb shell settings put global auto_time 0
+adb shell "date @$(( $(date +%s) + 1200 ))" > /dev/null
+for JOB in $(adb shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $APP" | grep -oE '/[0-9]+' | tr -d / | sort -u); do
+  echo "job $JOB"; adb shell cmd jobscheduler run -f $APP "$JOB"
+done
+for _ in $(seq 1 30); do
+  adb shell dumpsys notification --noredact | grep -q "blake invites you to play" && break; sleep 3
+done
+echo "requests in the background: $(( $(requests) - BEFORE ))"
+adb shell dumpsys notification --noredact | grep -E "pkg=$APP|android.title|android.text=|android.bigText" | head
+adb shell dumpsys notification --noredact | grep -q "blake invites you to play" || fail "no notification"
+
+echo "--- tap"
+adb shell cmd statusbar expand-notifications; sleep 3
+picture notification
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null
+read -r X Y < <(python3 - <<'P'
+import re
+text = open('/tmp/ui.xml', encoding='utf8').read()
+node = re.search(r'text="blake invites you to play"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', text)
+if node:
+    left, top, right, bottom = map(int, node.groups())
+    print((left + right) // 2, (top + bottom) // 2)
+P
+)
+[ -n "${X:-}" ] || fail "the notification is not on the screen"
+adb shell input tap "$X" "$Y"; sleep 25
+picture tapped
+echo "ALL GOOD"

@@ -90,7 +90,7 @@ void main() {
       final actual = shared.statistics(shared.player('blake-id')!, const PlayStatsFilter())!;
       expect(actual.totalPlays, expected.totalPlays);
       expect(actual.competitiveRecord.wins, expected.competitiveRecord.wins);
-      expect(actual.competitiveRecord.losses, expected.competitiveRecord.losses);
+      expect(actual.competitiveRecord.plays, expected.competitiveRecord.plays);
       expect(actual.coopRecord.wins, expected.coopRecord.wins);
       expect(actual.totalPlaytimeInSeconds, expected.totalPlaytimeInSeconds);
       expect(actual.games.length, expected.games.length);
