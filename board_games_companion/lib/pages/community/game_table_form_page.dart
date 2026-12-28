@@ -17,6 +17,7 @@ import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'community_widgets.dart';
+import 'seats_view.dart';
 
 class GameTableFormArguments {
   const GameTableFormArguments({required this.communityId, this.game, this.table});
@@ -50,6 +51,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
   static const int _maxSeats = 30;
   static const int _defaultSeats = 4;
   static const int _defaultHour = 16;
+  static const Size _seatsSize = Size(220, 170);
 
   static final DateFormat _dayFormat = DateFormat('EEEE d MMMM y');
   static final DateFormat _timeFormat = DateFormat('HH:mm');
@@ -172,6 +174,18 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                     min: _minSeats,
                     max: _maxPlayers,
                     onChanged: (value) => setState(() => _pickedSeats = value),
+                  ),
+                  Center(
+                    child: SeatsView(
+                      size: _seatsSize,
+                      seats: _seats,
+                      players: _table?.withStatus(TablePlayerStatus.joined) ??
+                          [if (widget.store.me != null) widget.store.me!],
+                      hostId: widget.store.me?.id,
+                      myId: widget.store.me?.id,
+                      gameId: _game?.id ?? '',
+                      imageUrl: _game?.imageUrl,
+                    ),
                   ),
                   CommunityTextField(
                     controller: _locationController,

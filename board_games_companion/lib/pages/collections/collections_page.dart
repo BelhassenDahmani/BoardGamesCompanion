@@ -26,6 +26,7 @@ import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../services/analytics_service.dart';
 import '../../services/rate_and_review_service.dart';
 import '../../stores/board_games_filters_store.dart';
+import '../../stores/community_store.dart';
 import '../../utilities/screenshot_generator.dart';
 import '../../widgets/board_games/board_game_tile.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
@@ -38,6 +39,7 @@ import '../../widgets/common/import_collections_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../community/community_suggestion.dart';
 import '../playthroughs/playthroughs_page.dart';
 import 'collections_filter_panel.dart';
 import 'collections_view_model.dart';
@@ -506,16 +508,16 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const CustomScrollView(
+    return CustomScrollView(
       slivers: [
-        SliverAppBar(pinned: true, floating: true, foregroundColor: AppColors.accentColor),
-        SliverPadding(
+        const SliverAppBar(pinned: true, floating: true, foregroundColor: AppColors.accentColor),
+        SliverToBoxAdapter(child: CommunitySuggestion(store: getIt<CommunityStore>())),
+        const SliverPadding(
           padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
           sliver: SliverToBoxAdapter(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                SizedBox(height: Dimensions.emptyPageTitleTopSpacing),
                 Center(
                   child: Text(
                     'Your games collection is empty',
@@ -524,7 +526,7 @@ class _Empty extends StatelessWidget {
                 ),
                 SizedBox(height: Dimensions.doubleStandardSpacing),
                 Icon(
-                  Icons.sentiment_dissatisfied_sharp,
+                  Icons.casino,
                   size: Dimensions.emptyPageTitleIconSize,
                   color: AppColors.accentColor,
                 ),
@@ -557,7 +559,7 @@ class _Empty extends StatelessWidget {
             ),
           ),
         ),
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(
           child: SizedBox(height: Dimensions.floatingActionButtonBottomSpacing),
         ),
       ],

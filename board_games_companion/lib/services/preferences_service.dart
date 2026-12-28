@@ -13,6 +13,7 @@ class PreferencesService extends BaseHiveService<dynamic, PreferencesService> {
   static const String _lastReviewRequestDateKey = 'lastReviewRequestDate';
   static const String _expansionsPanelExpandedStateKey = 'expansionsPanelExpandedState';
   static const String _gamesLayoutKey = 'gamesLayout';
+  static const String _homeCommunityIdKey = 'homeCommunityId';
 
   Future<void> initialize() async {
     await ensureBoxOpen();
@@ -79,6 +80,10 @@ class PreferencesService extends BaseHiveService<dynamic, PreferencesService> {
       defaultValue: false,
     )!;
   }
+
+  String? getHomeCommunityId() => _getValue<String>(_homeCommunityIdKey);
+
+  Future<void> setHomeCommunityId(String? id) => _setValue(_homeCommunityIdKey, id);
 
   GamesLayout getGamesLayout() =>
       GamesLayout.values.asNameMap()[_getValue<String>(_gamesLayoutKey)] ?? GamesLayout.photos;

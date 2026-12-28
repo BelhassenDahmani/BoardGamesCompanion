@@ -10,6 +10,7 @@ import '../../common/dimensions.dart';
 import '../../extensions/string_extensions.dart';
 import '../../models/community/community_models.dart';
 import '../../models/hive/player.dart';
+import '../../models/home_community.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
@@ -42,6 +43,7 @@ class CommunityDetailsPage extends StatefulWidget {
     required this.playsStore,
     required this.mediaStore,
     required this.communityId,
+    this.isHome = false,
     super.key,
   });
 
@@ -51,6 +53,9 @@ class CommunityDetailsPage extends StatefulWidget {
   final CommunityPlaysStore playsStore;
   final CommunityMediaStore mediaStore;
   final String communityId;
+
+  /// Whether it's a part of the home page, which has the menu and no page to go back to.
+  final bool isHome;
 
   @override
   State<CommunityDetailsPage> createState() => _CommunityDetailsPageState();
@@ -109,6 +114,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             child: Scaffold(
               appBar: AppBar(
                 title: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
+                leading: widget.isHome
+                    ? IconButton(
+                        icon: const Icon(Icons.menu),
+                        onPressed: () => Scaffold.of(context).openDrawer(),
+                      )
+                    : null,
+                actions: [if (community != null) _homeButton()],
                 bottom: const TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.center,
@@ -121,8 +133,8 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                     fontWeight: FontWeight.w600,
                   ),
                   tabs: [
-                    Tab(text: AppText.communityTables),
                     Tab(text: AppText.communityGames),
+                    Tab(text: AppText.communityTables),
                     Tab(text: AppText.communityPhotos),
                     Tab(text: AppText.communityGuides),
                     Tab(text: AppText.communityMembers),
@@ -132,13 +144,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               body: SafeArea(
                 child: PageContainer(
                   child: community == null
-                      ? const Center(child: Text(AppText.communityClosed))
+                      ? (_store.isLoaded ? _closed() : _loading())
                       : details == null
                           ? _loading()
                           : TabBarView(
                               children: [
-                                _list(_tables(context, details)),
                                 _games(context, details),
+                                _list(_tables(context, details)),
                                 PhotosTab(
                                   store: _store,
                                   mediaStore: widget.mediaStore,
@@ -157,6 +169,44 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             ),
           );
         },
+      );
+
+  Widget _homeButton() => ValueListenableBuilder<String?>(
+        valueListenable: homeCommunityId,
+        builder: (_, homeId, __) {
+          final isHome = homeId == _id;
+          return IconButton(
+            icon: Icon(
+              isHome ? Icons.home : Icons.home_outlined,
+              color: isHome ? AppColors.accentColor : AppColors.secondaryTextColor,
+            ),
+            tooltip: AppText.homeCommunityOption,
+            onPressed: () => _setHome(isHome: !isHome),
+          );
+        },
+      );
+
+  void _setHome({required bool isHome}) {
+    homeCommunityId.value = isHome ? _id : null;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      margin: Dimensions.snackbarMargin,
+      behavior: SnackBarBehavior.floating,
+      content: Text(isHome ? AppText.homeCommunityOn : AppText.homeCommunityOff),
+    ));
+  }
+
+  Widget _closed() => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(AppText.communityClosed),
+            if (widget.isHome)
+              CommunityTextButton(
+                title: AppText.homeCommunityLeave,
+                onPressed: () => homeCommunityId.value = null,
+              ),
+          ],
+        ),
       );
 
   Widget _loading() => isBusy
@@ -253,7 +303,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
       ),
       const SizedBox(height: Dimensions.standardSpacing),
       if (tables.isEmpty) _padded(const Text(AppText.communityNoTables)),
-      for (final table in tables) _padded(GameTableRow(table: table)),
+      for (final table in tables) _padded(GameTableRow(table: table, store: _store)),
     ];
   }
 
@@ -556,6 +606,19 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
       StatisticsCard(
         title: community.name,
         children: [
+          ValueListenableBuilder<String?>(
+            valueListenable: homeCommunityId,
+            builder: (_, homeId, __) => SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: AppColors.accentColor,
+              title: Text(
+                AppText.homeCommunityOption,
+                style: AppTheme.theme.textTheme.bodyLarge,
+              ),
+              value: homeId == _id,
+              onChanged: (isHome) => _setHome(isHome: isHome),
+            ),
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             activeThumbColor: AppColors.accentColor,

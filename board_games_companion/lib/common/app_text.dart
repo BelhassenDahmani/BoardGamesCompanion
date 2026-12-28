@@ -27,6 +27,14 @@ class AppText {
   static const friendsCollectionToggleButtonText = 'Friends';
   static const wishlistCollectionToggleButtonText = 'Wishlist';
 
+  static const homePageCommunityTabTitle = 'Community';
+  static const homeCommunityOption = 'Use as my home page';
+  static const homeCommunityOn = 'The app now opens with this community.';
+  static const homeCommunityOff = 'The app opens with your own collections again.';
+  static const homeCommunityLeave = 'Show my own collections';
+  static const homeCommunitySuggestion = 'Games of your community';
+  static const homeCommunityShowFormat = 'Show %s here';
+  static const homeCommunityJoin = 'Go to the communities';
   static const homePageCollectionsTabTitle = 'Collections';
   static const homePageHotBoardGamesTabTitle = 'Hot';
   static const homePagePlaysTabTitle = 'Plays';
@@ -917,6 +925,7 @@ class AppText {
   static const tableHostFormat = 'Hosted by %s';
   static const tableSeatsFormat = '%i of %i seats taken';
   static const tableFull = 'full';
+  static const tableTapSeat = 'Tap a free chair to sit down.';
   static const tableFreeFormat = '%i free';
   static const tablePlayers = 'Players';
   static const tableWaiting = 'Waiting list';

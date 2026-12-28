@@ -12,10 +12,14 @@ import '../../common/app_colors.dart';
 import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
+import '../../models/home_community.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../models/navigation/create_board_game_page_arguments.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../models/results/board_game_creation_result.dart';
+import '../../stores/community_media_store.dart';
+import '../../stores/community_plays_store.dart';
+import '../../stores/community_store.dart';
 import '../../utilities/screenshot_generator.dart';
 import '../../widgets/bottom_tab_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
@@ -25,6 +29,7 @@ import '../../widgets/search/collections_search.dart';
 import '../base_page_state.dart';
 import '../board_game_details/board_game_details_page.dart';
 import '../collections/collections_page.dart';
+import '../community/community_details_page.dart';
 import '../create_board_game/create_board_game_page.dart';
 import '../hot_board_games/hot_board_games_page.dart';
 import '../players/players_page.dart';
@@ -50,34 +55,51 @@ class HomePage extends StatefulWidget {
   HomePageState createState() => HomePageState();
 }
 
-class HomePageState extends BasePageState<HomePage> with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixin {
+  late TabController _tabController;
   late final ScreenshotGenerator _screenshotGenerator;
 
   static const int _numberOfTabs = 4;
-  static const int _collectionsTabIndex = 0;
   static const int _initialTabIndex = 0;
+
+  /// Shown in a tab of its own, before the collections.
+  String? _communityId;
+
+  int get _collectionsTabIndex => _communityId == null ? 0 : 1;
 
   @override
   void initState() {
     super.initState();
 
     _screenshotGenerator = getIt<ScreenshotGenerator>();
-    _tabController = TabController(
-      initialIndex: _initialTabIndex,
-      length: _numberOfTabs,
-      vsync: this,
-    );
-    _tabController.addListener(() {
-      // MK Force redraw to update FOB
-      setState(() {});
-    });
+    _createTabs();
+    homeCommunityId.addListener(_changeTabs);
 
     widget.viewModel.loadData();
   }
 
+  void _createTabs() {
+    _communityId = homeCommunityId.value;
+    _tabController = TabController(
+      initialIndex: _initialTabIndex,
+      length: _numberOfTabs + _collectionsTabIndex,
+      vsync: this,
+    )..addListener(() {
+        // MK Force redraw to update FOB
+        setState(() {});
+      });
+  }
+
+  void _changeTabs() {
+    final oldTabController = _tabController;
+    setState(() => _createTabs());
+    // The tabs still use it until the next frame
+    WidgetsBinding.instance.addPostFrameCallback((_) => oldTabController.dispose());
+  }
+
   @override
   void dispose() {
+    homeCommunityId.removeListener(_changeTabs);
     _tabController.dispose();
     widget.viewModel.dispose();
     super.dispose();
@@ -93,8 +115,10 @@ class HomePageState extends BasePageState<HomePage> with SingleTickerProviderSta
               body: SafeArea(
                 child: PageContainer(
                   child: TabBarView(
+                    key: ValueKey(_communityId),
                     controller: _tabController,
                     children: <Widget>[
+                      if (_communityId != null) _HomeCommunity(communityId: _communityId!),
                       CollectionsPage(
                         widget.viewModel.collectionsViewModel,
                         widget.viewModel.boardGamesFiltersStore,
@@ -109,26 +133,33 @@ class HomePageState extends BasePageState<HomePage> with SingleTickerProviderSta
                 ),
               ),
               bottomNavigationBar: ConvexAppBar(
+                key: ValueKey(_communityId),
                 controller: _tabController,
                 backgroundColor: AppColors.bottomTabBackgroundColor,
                 top: -Dimensions.bottomTabTopHeight,
-                items: const <TabItem<BottomTabIcon>>[
-                  TabItem<BottomTabIcon>(
+                items: <TabItem<BottomTabIcon>>[
+                  if (_communityId != null)
+                    const TabItem<BottomTabIcon>(
+                      title: AppText.homePageCommunityTabTitle,
+                      icon: BottomTabIcon(iconData: Icons.groups),
+                      activeIcon: BottomTabIcon(iconData: Icons.groups, isActive: true),
+                    ),
+                  const TabItem<BottomTabIcon>(
                     title: AppText.homePageCollectionsTabTitle,
                     icon: BottomTabIcon(iconData: Icons.grid_on),
                     activeIcon: BottomTabIcon(iconData: Icons.grid_on, isActive: true),
                   ),
-                  TabItem<BottomTabIcon>(
+                  const TabItem<BottomTabIcon>(
                     title: AppText.homePagePlaysTabTitle,
                     icon: BottomTabIcon(iconData: Icons.video_library),
                     activeIcon: BottomTabIcon(iconData: Icons.video_library, isActive: true),
                   ),
-                  TabItem<BottomTabIcon>(
+                  const TabItem<BottomTabIcon>(
                     title: AppText.homePageGamesPlayersTabTitle,
                     icon: BottomTabIcon(iconData: Icons.group),
                     activeIcon: BottomTabIcon(iconData: Icons.group, isActive: true),
                   ),
-                  TabItem<BottomTabIcon>(
+                  const TabItem<BottomTabIcon>(
                     title: AppText.homePageHotBoardGamesTabTitle,
                     icon: BottomTabIcon(iconData: FontAwesomeIcons.fireFlameCurved),
                     activeIcon: BottomTabIcon(
@@ -140,7 +171,11 @@ class HomePageState extends BasePageState<HomePage> with SingleTickerProviderSta
                 initialActiveIndex: _initialTabIndex,
                 activeColor: AppColors.accentColor,
                 color: AppColors.inactiveBottomTabColor,
-                onTap: (int tabIndex) => widget.viewModel.trackTabChange(tabIndex),
+                onTap: (int tabIndex) {
+                  if (tabIndex >= _collectionsTabIndex) {
+                    widget.viewModel.trackTabChange(tabIndex - _collectionsTabIndex);
+                  }
+                },
               ),
               floatingActionButton: _tabController.index == _collectionsTabIndex
                   ? Observer(
@@ -350,6 +385,33 @@ class HomePageState extends BasePageState<HomePage> with SingleTickerProviderSta
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Stays as it is while the user looks at the other tabs.
+class _HomeCommunity extends StatefulWidget {
+  const _HomeCommunity({required this.communityId});
+
+  final String communityId;
+
+  @override
+  State<_HomeCommunity> createState() => _HomeCommunityState();
+}
+
+class _HomeCommunityState extends State<_HomeCommunity> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return CommunityDetailsPage(
+      store: getIt<CommunityStore>(),
+      playsStore: getIt<CommunityPlaysStore>(),
+      mediaStore: getIt<CommunityMediaStore>(),
+      communityId: widget.communityId,
+      isHome: true,
     );
   }
 }

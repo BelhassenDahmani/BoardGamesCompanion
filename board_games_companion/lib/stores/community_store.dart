@@ -5,6 +5,7 @@ import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
 import '../common/app_text.dart';
+import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/hive/board_game_details.dart';
 import '../services/community_client.dart';
@@ -53,6 +54,21 @@ class CommunityStore {
 
   Community? community(String id) => communities.firstWhereOrNull((c) => c.id == id);
   CommunityDetails? details(String communityId) => _details[communityId];
+
+  /// The photo of the game on the table, from the community or from this phone.
+  String? imageUrlOf(GameTable table) {
+    final name = normalizeName(table.gameName);
+    for (final game in details(table.communityId)?.games ?? const <CommunityGame>[]) {
+      if (game.imageUrl != null &&
+          (game.ids.contains(table.gameId) || normalizeName(game.name) == name)) {
+        return game.imageUrl;
+      }
+    }
+
+    return _boardGamesStore.allBoardGames
+        .firstWhereOrNull((game) => game.id == table.gameId || normalizeName(game.name) == name)
+        ?.thumbnailUrl;
+  }
 
   GameTable? table(String id) =>
       tables.firstWhereOrNull((table) => table.id == id) ??

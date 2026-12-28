@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
@@ -25,6 +27,7 @@ import 'add_photos_page.dart';
 import 'community_widgets.dart';
 import 'game_table_form_page.dart';
 import 'game_table_row.dart';
+import 'seats_view.dart';
 
 /// One planned table: who comes, and what the user can do about it.
 class GameTablePage extends StatefulWidget {
@@ -52,6 +55,9 @@ class GameTablePage extends StatefulWidget {
 }
 
 class _GameTablePageState extends State<GameTablePage> with CommunityActions {
+  static const double _maxSeatsWidth = 380;
+  static const double _seatsHeight = 290;
+
   CommunityStore get _store => widget.store;
 
   @override
@@ -118,6 +124,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
       StatisticsCard(
         title: table.gameName,
         children: [
+          _seats(table, joined, canTake: !isOver && _canJoin(table)),
           PlayerStatisticsRow(
             leading: const Icon(Icons.event),
             title: formatTableDate(table.startsAt),
@@ -132,7 +139,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               TableVisibility.closed => Icons.lock,
               TableVisibility.hidden => Icons.visibility_off,
             }),
-            title: sprintf(AppText.tableSeatsFormat, [joined.length, table.seats]),
+            title: _visibilityLabel(table.visibility),
             subtitle: switch (table.visibility) {
               TableVisibility.open => AppText.tableOpenDescription,
               TableVisibility.closed => AppText.tableClosedDescription,
@@ -235,14 +242,58 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
     ];
   }
 
+  bool _canJoin(GameTable table) {
+    final status = table.statusOf(_store.me?.id);
+    return table.hostId != _store.me?.id &&
+        status != TablePlayerStatus.joined &&
+        status != TablePlayerStatus.waiting &&
+        (table.visibility == TableVisibility.open || status != null);
+  }
+
+  Widget _seats(GameTable table, List<CommunityUser> joined, {required bool canTake}) => Column(
+        children: [
+          LayoutBuilder(
+            builder: (_, constraints) => Opacity(
+              opacity: table.isCancelled ? 0.4 : 1,
+              child: SeatsView(
+                size: Size(min(constraints.maxWidth, _maxSeatsWidth), _seatsHeight),
+                seats: table.seats,
+                players: joined,
+                hostId: table.hostId,
+                myId: _store.me?.id,
+                gameId: table.gameId ?? table.id,
+                imageUrl: _store.imageUrlOf(table),
+                hasNames: true,
+                onFreeSeatTap:
+                    canTake && !isBusy ? () => run(() => _store.joinTable(table)) : null,
+              ),
+            ),
+          ),
+          const SizedBox(height: Dimensions.standardSpacing),
+          Text(
+            [
+              sprintf(AppText.tableSeatsFormat, [joined.length, table.seats]),
+              if (canTake && table.freeSeats > 0) AppText.tableTapSeat,
+            ].join('\n'),
+            textAlign: TextAlign.center,
+            style: AppTheme.theme.textTheme.titleMedium,
+          ),
+        ],
+      );
+
+  String _visibilityLabel(TableVisibility visibility) => switch (visibility) {
+        TableVisibility.open => AppText.tableOpen,
+        TableVisibility.closed => AppText.tableClosed,
+        TableVisibility.hidden => AppText.tableHidden,
+      };
+
   Widget _answer(GameTable table, TablePlayerStatus? status) {
     final isIn = status == TablePlayerStatus.joined || status == TablePlayerStatus.waiting;
-    final canJoin = !isIn && (table.visibility == TableVisibility.open || status != null);
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: Dimensions.standardSpacing,
       children: [
-        if (canJoin)
+        if (_canJoin(table))
           ElevatedIconButton(
             title: table.freeSeats > 0 ? AppText.tableJoin : AppText.tableWait,
             icon: const DefaultIcon(Icons.event_seat),

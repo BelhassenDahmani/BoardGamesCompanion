@@ -1,12 +1,15 @@
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/games_layout.dart';
+import 'package:board_games_companion/models/home_community.dart';
 import 'package:board_games_companion/pages/community/community_details_page.dart';
 import 'package:board_games_companion/pages/community/community_page.dart';
 import 'package:board_games_companion/pages/community/community_photo_view.dart';
+import 'package:board_games_companion/pages/community/community_suggestion.dart';
 import 'package:board_games_companion/pages/community/game_table_form_page.dart';
 import 'package:board_games_companion/pages/community/game_table_page.dart';
 import 'package:board_games_companion/pages/community/member_statistics_page.dart';
+import 'package:board_games_companion/pages/community/seats_view.dart';
 import 'package:board_games_companion/widgets/board_games/board_game_tile.dart';
 import 'package:board_games_companion/widgets/board_games/games_sliver.dart';
 import 'package:flutter/material.dart';
@@ -110,9 +113,7 @@ void main() {
         communityId: FakeCommunityServer.communityId,
       ),
     );
-    expect(find.text('Azul'), findsOneWidget);
-    await tester.tap(find.widgetWithText(Tab, AppText.communityGames));
-    await settle(tester);
+    // The games come first
     expect(find.text('Games: 3'), findsOneWidget);
     await tester.tap(find.text(AppText.communityNotMine));
     await settle(tester);
@@ -331,6 +332,83 @@ void main() {
     expect(find.byType(MemberStatisticsPage), findsOneWidget);
     expect(find.text(AppText.playerStatsOverallSectionTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN tables WHEN looking at them THEN every seat has a chair', (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    await tester.tap(find.widgetWithText(Tab, AppText.communityTables));
+    await settle(tester);
+    final views = tester.widgetList<SeatsView>(find.byType(SeatsView)).toList();
+    expect(views.map((view) => view.seats), unorderedEquals([4, 3, 2]));
+    expect(views.map((view) => view.players.length), [1, 1, 1]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a free chair WHEN tapping it THEN the seat is taken', (tester) async {
+    await signIn(tester);
+    await pump(
+      tester,
+      GameTablePage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+        boardGamesStore: server.data.boardGamesStore,
+        playersStore: server.data.playersStore,
+        tableId: 'open',
+      ),
+    );
+    final seats = tester.getRect(find.byType(SeatsView));
+    // The host sits at the top, the other chair is at the bottom
+    await tester.tapAt(seats.topCenter + const Offset(0, 20));
+    await settle(tester);
+    expect(server.parametersOf('join_table'), isNull);
+    await tester.tapAt(seats.bottomCenter - const Offset(0, 40));
+    await settle(tester);
+    expect(server.parametersOf('join_table'), {'p_table': 'open'});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN many seats WHEN drawing them THEN no chairs overlap', (tester) async {
+    for (final seats in [1, 2, 5, 12, 30]) {
+      await pump(
+        tester,
+        Center(
+          child: SeatsView(
+            size: const Size(116, 96),
+            seats: seats,
+            players: const [],
+            gameId: '',
+            imageUrl: null,
+          ),
+        ),
+      );
+      final chairs = find.descendant(
+        of: find.byType(SeatsView),
+        matching: find.byType(TweenAnimationBuilder<double>),
+      );
+      expect(chairs, findsNWidgets(seats));
+      final centers = [for (var i = 0; i < seats; i++) tester.getCenter(chairs.at(i))];
+      final width = tester.getSize(chairs.first).width;
+      for (var i = 1; i < seats; i++) {
+        expect((centers[i] - centers[i - 1]).distance, greaterThan(width * 0.95));
+      }
+    }
+  });
+
+  testWidgets('GIVEN a community WHEN making it the home page THEN it is remembered',
+      (tester) async {
+    addTearDown(() => homeCommunityId.value = null);
+    await signIn(tester);
+    await pump(tester, details());
+    await tester.tap(find.byTooltip(AppText.homeCommunityOption));
+    await settle(tester);
+    expect(homeCommunityId.value, FakeCommunityServer.communityId);
+
+    homeCommunityId.value = null;
+    await pump(tester, Material(child: CommunitySuggestion(store: server.store)));
+    await tester.tap(find.text('Show TNDice here'));
+    expect(homeCommunityId.value, FakeCommunityServer.communityId);
   });
 }
 

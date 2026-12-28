@@ -15,6 +15,7 @@ import 'package:board_games_companion/pages/community/community_page.dart';
 import 'package:board_games_companion/pages/community/game_table_form_page.dart';
 import 'package:board_games_companion/pages/community/game_table_page.dart';
 import 'package:board_games_companion/pages/community/member_statistics_page.dart';
+import 'package:board_games_companion/pages/community/seats_view.dart';
 import 'package:board_games_companion/pages/expansions/expansion_actions.dart';
 import 'package:board_games_companion/pages/expansions/expansions_page.dart';
 import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
@@ -145,6 +146,34 @@ void main() {
             communityId: FakeCommunityServer.communityId,
           ),
       700
+    ),
+    'seats': (
+      () => Scaffold(
+            body: Column(
+              children: [
+                for (final (seats, taken) in const [(4, 1), (6, 4), (8, 8), (12, 7)])
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: SeatsView(
+                      size: const Size(380, 290),
+                      seats: seats,
+                      players: [
+                        for (final name in const [
+                          'awakarma', 'blake', 'casey', 'dan', 'eve', 'fay', 'gus', 'hal', //
+                        ].take(taken))
+                          CommunityUser(id: name, username: name),
+                      ],
+                      hostId: 'blake',
+                      myId: 'casey',
+                      gameId: '',
+                      imageUrl: 'assets/icons/eagle.png',
+                      hasNames: true,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      1250
     ),
     'community_photos': (
       () => CommunityDetailsPage(
@@ -335,6 +364,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         const tabs = {
           'community_games': AppText.communityGames,
+          'community_tables': AppText.communityTables,
           'community_photos': AppText.communityPhotos,
           'community_guides': AppText.communityGuides,
           'community_members': AppText.communityMembers,
@@ -343,7 +373,7 @@ void main() {
         if (tab != null) {
           await tester.tap(find.widgetWithText(Tab, tab));
         }
-        if (page.key.startsWith('community_') || page.key == 'member_statistics') {
+        if (page.key.startsWith('community_') || page.key == 'seats' || page.key == 'member_statistics') {
           for (var i = 0; i < 25; i++) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));

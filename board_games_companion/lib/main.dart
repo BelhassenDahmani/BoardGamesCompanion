@@ -36,6 +36,7 @@ import 'models/hive/score.dart';
 import 'models/hive/score_game_results.dart';
 import 'models/hive/search_history_entry.dart';
 import 'models/hive/user.dart';
+import 'models/home_community.dart';
 import 'models/sort_by.dart';
 import 'services/bgg_token_service.dart';
 import 'services/preferences_service.dart';
@@ -90,6 +91,10 @@ Future<void> main() async {
     await preferencesService.initialize();
     gamesLayout.value = preferencesService.getGamesLayout();
     gamesLayout.addListener(() => preferencesService.setGamesLayout(gamesLayout.value));
+    homeCommunityId.value = preferencesService.getHomeCommunityId();
+    homeCommunityId
+        .addListener(() => preferencesService.setHomeCommunityId(homeCommunityId.value));
+    getIt<CommunityStore>().onSignedOut.add(() => homeCommunityId.value = null);
     await getIt<BggTokenService>().load();
     await getIt<CommunityStore>().load();
     await getIt<PlayerExtrasStore>().load();

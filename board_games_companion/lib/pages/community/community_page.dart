@@ -252,7 +252,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                     ),
                   ),
                 for (final table in invitedTables)
-                  GameTableRow(table: table, hasCommunityName: true),
+                  GameTableRow(table: table, store: _store, hasCommunityName: true),
               ],
             ),
           if (myTables.isNotEmpty) _tables(AppText.communityMyTables, myTables),
@@ -377,7 +377,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
         title: title,
         count: tables.length,
         children: [
-          for (final table in tables) GameTableRow(table: table, hasCommunityName: true),
+          for (final table in tables) GameTableRow(table: table, store: _store, hasCommunityName: true),
         ],
       );
 
