@@ -23,6 +23,8 @@ import '../../models/results/board_game_creation_result.dart';
 import '../../services/expansions_service.dart';
 import '../../services/preferences_service.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/community_media_store.dart';
+import '../../stores/community_store.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/board_games/bgc_flexible_space_bar.dart';
 import '../../widgets/board_games/board_game_rating_hexagon.dart';
@@ -35,6 +37,7 @@ import '../../widgets/common/page_container.dart';
 import '../../widgets/common/ripple_effect.dart';
 import '../../widgets/elevated_container.dart';
 import '../base_page_state.dart';
+import '../community/game_guides_card.dart';
 import '../create_board_game/create_board_game_page.dart';
 import '../expansions/expansion_actions.dart';
 import '../home/home_page.dart';
@@ -49,12 +52,16 @@ class BoardGamesDetailsPage extends StatefulWidget {
     required this.navigatingFromType,
     required this.preferencesService,
     this.expansionsService,
+    this.communityStore,
+    this.mediaStore,
   });
 
   final BoardGameDetailsViewModel viewModel;
   final Type navigatingFromType;
   final PreferencesService preferencesService;
   final ExpansionsService? expansionsService;
+  final CommunityStore? communityStore;
+  final CommunityMediaStore? mediaStore;
 
   static const String pageRoute = '/boardGameDetails';
 
@@ -89,6 +96,8 @@ class BoardGamesDetailsPageState extends BasePageState<BoardGamesDetailsPage> {
                     preferencesService: widget.preferencesService,
                     viewModel: widget.viewModel,
                     expansionsService: widget.expansionsService,
+                    communityStore: widget.communityStore,
+                    mediaStore: widget.mediaStore,
                   ),
                   loadingFailed: () => _Error(
                     onRefresh: () => widget.viewModel.loadBoardGameDetails(),
@@ -155,11 +164,15 @@ class _BoardGameDetails extends StatelessWidget {
     required this.viewModel,
     required this.preferencesService,
     required this.expansionsService,
+    required this.communityStore,
+    required this.mediaStore,
   });
 
   final BoardGameDetailsViewModel viewModel;
   final PreferencesService preferencesService;
   final ExpansionsService? expansionsService;
+  final CommunityStore? communityStore;
+  final CommunityMediaStore? mediaStore;
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +196,8 @@ class _BoardGameDetails extends StatelessWidget {
               viewModel: viewModel,
               preferencesService: preferencesService,
               expansionsService: expansionsService,
+              communityStore: communityStore,
+              mediaStore: mediaStore,
             );
           }),
         ),
@@ -283,11 +298,15 @@ class _Body extends StatelessWidget {
     required this.viewModel,
     required this.preferencesService,
     required this.expansionsService,
+    required this.communityStore,
+    required this.mediaStore,
   });
 
   final BoardGameDetailsViewModel viewModel;
   final PreferencesService preferencesService;
   final ExpansionsService? expansionsService;
+  final CommunityStore? communityStore;
+  final CommunityMediaStore? mediaStore;
 
   static const _spacingBetweenSecions = Dimensions.doubleStandardSpacing;
   static const _halfSpacingBetweenSecions = Dimensions.standardSpacing;
@@ -311,6 +330,14 @@ class _Body extends StatelessWidget {
                 builder: (_) => ExpansionBaseGameCard(
                   boardGame: viewModel.boardGame,
                   expansionsService: expansionsService!,
+                ),
+              ),
+            if (communityStore != null && mediaStore != null)
+              Observer(
+                builder: (_) => GameGuidesCard(
+                  store: communityStore!,
+                  mediaStore: mediaStore!,
+                  boardGame: viewModel.boardGame,
                 ),
               ),
             const SizedBox(height: _spacingBetweenSecions),

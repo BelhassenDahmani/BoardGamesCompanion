@@ -116,6 +116,10 @@ class FileService {
     return '${documentsDirectory.path}/$fileName';
   }
 
+  /// For files that can be downloaded again, Android deletes them when it needs the space.
+  Future<String> createCacheFilePath(String fileName) async =>
+      '${(await path_provider.getApplicationCacheDirectory()).path}/$fileName';
+
   Future<List<BackupFile>> getBackups() async {
     final appBackupsDirectory = await _getBackupDirectory();
     final backups = <BackupFile>[];

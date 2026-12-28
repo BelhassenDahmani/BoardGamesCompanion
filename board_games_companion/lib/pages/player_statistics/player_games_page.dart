@@ -171,6 +171,7 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
             player: widget.player,
             opponent: widget.opponent,
             isElsewhere: widget.viewModel.isElsewhere,
+            source: widget.viewModel.isElsewhere ? widget.viewModel : null,
             filter: _filter.withBoardGameId(game.boardGame.id),
           ),
         ),

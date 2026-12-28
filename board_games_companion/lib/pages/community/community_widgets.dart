@@ -7,6 +7,7 @@ import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../services/community_client.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player_statistics/search_selection_page.dart';
 
 /// Runs one server call at a time and tells the user when it fails.
 mixin CommunityActions<T extends StatefulWidget> on State<T> {
@@ -197,3 +198,54 @@ class CommunityUserAvatar extends StatelessWidget {
         child: Text(user.username.substring(0, 1).toUpperCase()),
       );
 }
+
+/// A list that can be pulled down to load it again.
+class CommunityScrollView extends StatelessWidget {
+  const CommunityScrollView({
+    required this.children,
+    required this.isBusy,
+    required this.onRefresh,
+    this.sliver,
+    super.key,
+  });
+
+  final List<Widget> children;
+  final bool isBusy;
+  final Future<void> Function() onRefresh;
+
+  /// Comes after the [children], for long lists and grids.
+  final Widget? sliver;
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+        onRefresh: onRefresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (isBusy) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+            SliverList.builder(
+              itemCount: children.length,
+              itemBuilder: (_, index) => children[index],
+            ),
+            if (sliver != null) sliver!,
+          ],
+        ),
+      );
+}
+
+/// Lets the user pick a game of the community. Returns null when they go back.
+Future<CommunityGame?> pickCommunityGame(BuildContext context, List<CommunityGame> games) =>
+    Navigator.push<CommunityGame>(
+      context,
+      MaterialPageRoute<CommunityGame>(
+        settings: const RouteSettings(name: SearchSelectionPage.gamesPageRoute),
+        builder: (_) => SearchSelectionPage<CommunityGame>(
+          title: AppText.tablePickGame,
+          searchHint: AppText.playerGamesSearchHint,
+          items: games.where((game) => !game.isExpansion).toList(),
+          nameOf: (game) => game.name,
+          detailsOf: (game) => game.owners.map((owner) => owner.username).join(', '),
+          gameOf: (game) => (id: game.id, imageUrl: game.imageUrl),
+        ),
+      ),
+    );

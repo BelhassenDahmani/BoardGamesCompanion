@@ -4,25 +4,30 @@ import 'package:collection/collection.dart';
 import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
+import '../common/app_text.dart';
 import '../models/community/community_models.dart';
 import '../models/hive/board_game_details.dart';
 import '../services/community_client.dart';
 import 'board_games_store.dart';
+import 'player_extras_store.dart';
 
 /// The account, friends, communities and planned tables of the user, as last seen on the server.
 ///
 /// Every method that talks to the server throws a [CommunityException] when it fails.
 @singleton
 class CommunityStore {
-  CommunityStore(this._client, this._boardGamesStore);
+  CommunityStore(this._client, this._boardGamesStore, this._extrasStore);
 
   static const String _tableColumns =
       '*,community:communities(name),players:table_players(user_id,status,profile:profiles(username))';
   static const Duration _pastTables = Duration(days: 60);
-  static const String _bggPhotos = 'https://cf.geekdo-images.com/';
 
   final CommunityClient _client;
   final BoardGamesStore _boardGamesStore;
+  final PlayerExtrasStore _extrasStore;
+
+  /// For whoever keeps something that belongs to the account.
+  final List<void Function()> onSignedOut = [];
 
   final Observable<bool> _isSignedIn = Observable(false);
   final Observable<bool> _isLoaded = Observable(false);
@@ -79,6 +84,31 @@ class CommunityStore {
     await _client.call('delete_account');
     await _client.forget();
     _clear();
+  }
+
+  /// Throws when the user still runs a community with other members.
+  ///
+  /// Has to be known before their photos are deleted.
+  Future<void> checkCanDeleteAccount() async {
+    await refresh();
+    final myId = me?.id;
+    final ownIds = [
+      for (final community in communities)
+        if (community.ownerId == myId) community.id,
+    ];
+    if (ownIds.isEmpty) {
+      return;
+    }
+
+    final otherMembers = await _client.select('community_members', {
+      'community_id': 'in.(${ownIds.join(',')})',
+      'user_id': 'neq.$myId',
+      'select': 'user_id',
+      'limit': '1',
+    });
+    if (otherMembers.isNotEmpty) {
+      throw CommunityException(AppText.communityErrors['still_owner']!, code: 'still_owner');
+    }
   }
 
   Future<void> changePassword(String password) => _client.changePassword(password);
@@ -274,6 +304,16 @@ class CommunityStore {
     await loadCommunity(communityId);
   }
 
+  /// Completes a game of the user that has no number of players, so that it's asked only once.
+  Future<void> setMaxPlayers(CommunityGame communityGame, int maxPlayers) async {
+    final game = _boardGamesStore.allBoardGames.firstWhereOrNull(
+      (game) => (game.isOwned ?? false) && communityGame.ids.contains(game.id),
+    );
+    if (game != null && (game.maxPlayers ?? 0) <= 1) {
+      await _boardGamesStore.addOrUpdateBoardGame(game.copyWith(maxPlayers: maxPlayers));
+    }
+  }
+
   Future<void> cancelTable(GameTable table) => _changeTable(table, 'cancel_table');
   Future<void> joinTable(GameTable table) => _changeTable(table, 'join_table');
   Future<void> leaveTable(GameTable table) => _changeTable(table, 'leave_table');
@@ -307,7 +347,9 @@ class CommunityStore {
 
   /// Sends the owned games, but only when something has changed.
   Future<void> _shareGames() async {
-    if (!communities.any((community) => community.sharesGames)) {
+    if (!communities.any((community) => community.sharesGames) ||
+        // A notification opens this page before the games are there
+        _boardGamesStore.allBoardGames.isEmpty) {
       return;
     }
 
@@ -330,11 +372,9 @@ class CommunityStore {
         'max_players': _known(game.maxPlayers),
         'minutes': _known(game.maxPlaytime ?? game.minPlaytime),
         'is_expansion': game.isExpansion ?? false,
-        'image_url': _bggPhoto(game.thumbnailUrl),
+        'image_url': bggPhotoOrNull(game.thumbnailUrl),
+        'base_game_id': _extrasStore.baseGameIds[game.id],
       };
-
-  /// Photos taken with the phone stay on the phone.
-  String? _bggPhoto(String? url) => (url?.startsWith(_bggPhotos) ?? false) ? url : null;
 
   /// Zero means unknown on BGG.
   int? _known(int? value) => (value ?? 0) > 0 ? value : null;
@@ -346,6 +386,9 @@ class CommunityStore {
 
   void _clear() {
     _lastSharedGames = null;
+    for (final forget in onSignedOut) {
+      forget();
+    }
     runInAction(() {
       _isSignedIn.value = false;
       _isLoaded.value = false;
@@ -367,6 +410,10 @@ class CommunityStore {
   String _toServer(DateTime date) => date.toUtc().toIso8601String();
 }
 
+/// Photos taken with the phone stay on the phone.
+String? bggPhotoOrNull(String? url) =>
+    (url?.startsWith('https://cf.geekdo-images.com/') ?? false) ? url : null;
+
 /// One entry per game, with all its owners.
 ///
 /// Games created by hand have a different id on every phone, so the name counts as well.
@@ -387,12 +434,18 @@ List<CommunityGame> groupCommunityGames(
             if (membersById.containsKey(row['user_id'])) membersById[row['user_id']]!,
         }.toList(),
         minPlayers: _firstKnown(sameGames, 'min_players'),
-        maxPlayers: _firstKnown(sameGames, 'max_players'),
+        maxPlayers: sameGames.map((row) => row['max_players'] as int?).nonNulls.maxOrNull,
         minutes: _firstKnown(sameGames, 'minutes'),
         isExpansion: sameGames.any((row) => row['is_expansion'] as bool),
         imageUrl: sameGames
             .expand((row) => [row['image_url'] as String?, ownImages[row['game_id']]])
             .firstWhereOrNull((url) => url?.isNotEmpty ?? false),
+        ids: sameGames.map((row) => row['game_id'] as String).toSet(),
+        baseGameIds: sameGames
+            .map((row) => row['base_game_id'] as String?)
+            .nonNulls
+            .where((id) => id != PlayerExtrasStore.noBaseGameId)
+            .toSet(),
       ),
   ]..sort((game, otherGame) => game.name.toLowerCase().compareTo(otherGame.name.toLowerCase()));
 }

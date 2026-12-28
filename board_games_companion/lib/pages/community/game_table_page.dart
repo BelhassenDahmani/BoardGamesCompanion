@@ -11,6 +11,8 @@ import '../../models/hive/board_game_details.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/play_now_arguments.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/community_media_store.dart';
+import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/players_store.dart';
 import '../../widgets/common/default_icon.dart';
@@ -19,6 +21,7 @@ import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import 'add_photos_page.dart';
 import 'community_widgets.dart';
 import 'game_table_form_page.dart';
 import 'game_table_row.dart';
@@ -27,6 +30,8 @@ import 'game_table_row.dart';
 class GameTablePage extends StatefulWidget {
   const GameTablePage({
     required this.store,
+    required this.playsStore,
+    required this.mediaStore,
     required this.boardGamesStore,
     required this.playersStore,
     required this.tableId,
@@ -36,6 +41,8 @@ class GameTablePage extends StatefulWidget {
   static const String pageRoute = '/gameTable';
 
   final CommunityStore store;
+  final CommunityPlaysStore playsStore;
+  final CommunityMediaStore mediaStore;
   final BoardGamesStore boardGamesStore;
   final PlayersStore playersStore;
   final String tableId;
@@ -157,6 +164,24 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               context,
               PlayNowArguments.route,
               arguments: PlayNowArguments(boardGame: localGame, players: _localPlayers(joined)),
+            ),
+          ),
+        ),
+      if (!table.isCancelled)
+        Center(
+          child: CommunityTextButton(
+            title: AppText.photosAdd,
+            onPressed: () => openAddPhotosPage(
+              context,
+              store: _store,
+              mediaStore: widget.mediaStore,
+              draft: PhotosDraft(
+                communityId: table.communityId,
+                gameId: table.gameId,
+                gameName: table.gameName,
+                takenAt: table.startsAt.isBefore(DateTime.now()) ? table.startsAt : null,
+                playerIds: joined.map((user) => user.id).toSet(),
+              ),
             ),
           ),
         ),
@@ -288,11 +313,13 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
     return null;
   }
 
-  /// Players of this phone with the same name as the ones at the table.
+  /// Players of this phone who are at the table, either linked or with the same name.
   List<Player> _localPlayers(List<CommunityUser> users) {
     final usernames = users.map((user) => user.username).toSet();
+    final linkedPlayers = users.map((user) => widget.playsStore.playerOf(user)?.id).toSet();
     return widget.playersStore.activePlayers
         .where((player) =>
+            linkedPlayers.contains(player.id) ||
             usernames.contains(player.name?.toLowerCase()) ||
             usernames.contains(player.bggName?.toLowerCase()))
         .toList();

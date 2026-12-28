@@ -8,7 +8,7 @@ on:
     paths:
       - supabase/**
       - board_games_companion/lib/services/community_client.dart
-      - board_games_companion/lib/stores/community_store.dart
+      - board_games_companion/lib/stores/community_*.dart
       - board_games_companion/test_integration/**
       - .github/workflows/community-server.yml
 
@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir /tmp/server && cd /tmp/server
           supabase init --force
-          supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,postgres-meta,mailpit
+          supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta,mailpit
           supabase status -o env > /tmp/status.env
           # Twice, as the file has to be safe to run again
           for i in 1 2; do

@@ -5,12 +5,14 @@ import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/play_stats_filter.dart';
+import '../../pages/community/member_statistics_page.dart';
 import '../../pages/player_statistics/player_statistics_view_model.dart';
+import '../../stores/community_plays_store.dart';
 import '../player_statistics/play_stats_filter_bar.dart';
 import '../player_statistics/statistics_card.dart';
 import 'player_profile_statistics_section.dart';
 
-enum _Scope { withMe, onThisPhone, elsewhere }
+enum _Scope { withMe, onThisPhone, elsewhere, community }
 
 /// Statistics of a player. Plays with the user of the app and plays with other people, imported
 /// from BGG, are never added up.
@@ -18,11 +20,13 @@ class PlayerStatisticsTabs extends StatefulWidget {
   const PlayerStatisticsTabs({
     required this.viewModel,
     required this.player,
+    this.playsStore,
     super.key,
   });
 
   final PlayerStatisticsViewModel viewModel;
   final Player player;
+  final CommunityPlaysStore? playsStore;
 
   @override
   State<PlayerStatisticsTabs> createState() => _PlayerStatisticsTabsState();
@@ -40,6 +44,7 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
             if (me != null && !isMe) _Scope.withMe,
             _Scope.onThisPhone,
             if (!isMe) _Scope.elsewhere,
+            if (_userId != null) _Scope.community,
           ];
           final scope = scopes.contains(_selectedScope) ? _selectedScope! : scopes.first;
 
@@ -71,6 +76,9 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
         },
       );
 
+  /// The account of the player, if they have one.
+  String? get _userId => widget.playsStore?.userIdOf(widget.player);
+
   Widget _statistics(_Scope scope, Player? me) {
     final viewModel = widget.viewModel;
     final player = widget.player;
@@ -101,6 +109,8 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
           isElsewhere: true,
           statistics: viewModel.elsewhere(player).statistics(player, filter),
         );
+      case _Scope.community:
+        return MemberStatistics(playsStore: widget.playsStore!, userId: _userId!);
     }
   }
 
@@ -108,11 +118,13 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
         _Scope.withMe => AppText.playerStatsWithMe,
         _Scope.onThisPhone => AppText.playerStatsOnThisPhone,
         _Scope.elsewhere => AppText.playerStatsElsewhere,
+        _Scope.community => AppText.playerStatsCommunity,
       };
 
   IconData _icon(_Scope scope) => switch (scope) {
         _Scope.withMe => Icons.people,
         _Scope.onThisPhone => Icons.smartphone,
         _Scope.elsewhere => Icons.public,
+        _Scope.community => Icons.groups,
       };
 }

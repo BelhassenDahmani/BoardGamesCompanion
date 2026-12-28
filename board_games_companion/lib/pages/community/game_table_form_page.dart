@@ -1,17 +1,20 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../stores/community_store.dart';
+import '../../utilities/seats_calculator.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
-import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'community_widgets.dart';
 
@@ -59,7 +62,8 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
   late String? _gameId = _table?.gameId ?? widget.arguments.game?.id;
   late String _pickedName = _gameController.text;
   late DateTime _startsAt = _table?.startsAt ?? _tomorrow();
-  late int _seats = _table?.seats ?? _seatsFor(widget.arguments.game);
+  late int _pickedSeats = _table?.seats ?? _seatsFor(widget.arguments.game);
+  int? _pickedMaxPlayers;
   late TableVisibility _visibility = _table?.visibility ?? TableVisibility.open;
   final Set<String> _invitedIds = {};
 
@@ -68,8 +72,36 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
     return DateTime(now.year, now.month, now.day + 1, _defaultHour);
   }
 
-  int _seatsFor(CommunityGame? game) =>
-      (game?.maxPlayers ?? _defaultSeats).clamp(_minSeats, _maxSeats);
+  static int _seatsFor(CommunityGame? game) =>
+      ((game?.hasMaxPlayers ?? false) ? game!.maxPlayers! : _defaultSeats)
+          .clamp(_minSeats, _maxSeats);
+
+  List<CommunityGame> get _games =>
+      widget.store.details(widget.arguments.communityId)?.games ?? const [];
+
+  CommunityGame? get _game => findCommunityGame(_gameController.text, _games);
+
+  SeatLimit? get _knownLimit {
+    final game = _game;
+    return game == null ? null : calculateSeatLimit(game, _games);
+  }
+
+  /// Set by hand when nobody knows how many players the game is for.
+  int get _ownMaxPlayers => _pickedMaxPlayers ?? max(_table?.seats ?? 0, _defaultSeats);
+
+  int get _maxPlayers =>
+      (_knownLimit?.seats ?? _ownMaxPlayers).clamp(_minSeats, _maxSeats);
+
+  int get _seats => min(_pickedSeats, _maxPlayers);
+
+  @override
+  void initState() {
+    super.initState();
+    _gameController.addListener(_updateLimit);
+  }
+
+  /// Another name may be another game, with another number of players.
+  void _updateLimit() => setState(() {});
 
   @override
   void dispose() {
@@ -124,26 +156,22 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                     value: _timeFormat.format(_startsAt),
                     onTap: () => _pickTime(),
                   ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          AppText.tableSeats,
-                          style: AppTheme.theme.textTheme.bodyLarge,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.remove),
-                        onPressed:
-                            _seats > _minSeats ? () => setState(() => _seats--) : null,
-                      ),
-                      Text('$_seats', style: AppTheme.theme.textTheme.displaySmall),
-                      IconButton(
-                        icon: const Icon(Icons.add),
-                        onPressed:
-                            _seats < _maxSeats ? () => setState(() => _seats++) : null,
-                      ),
-                    ],
+                  if (_knownLimit == null)
+                    _Stepper(
+                      title: AppText.tableMaxPlayers,
+                      subtitle: AppText.tableMaxPlayersHint,
+                      value: _ownMaxPlayers,
+                      min: _minSeats,
+                      max: _maxSeats,
+                      onChanged: (value) => setState(() => _pickedMaxPlayers = value),
+                    ),
+                  _Stepper(
+                    title: AppText.tableSeats,
+                    subtitle: _describeLimit(),
+                    value: _seats,
+                    min: _minSeats,
+                    max: _maxPlayers,
+                    onChanged: (value) => setState(() => _pickedSeats = value),
                   ),
                   CommunityTextField(
                     controller: _locationController,
@@ -228,28 +256,26 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
     );
   }
 
+  String _describeLimit() {
+    final expansion = _knownLimit?.expansion;
+    return expansion == null
+        ? sprintf(AppText.tableMaxPlayersFormat, [_maxPlayers])
+        : sprintf(AppText.tableMaxPlayersExpansionFormat, [
+            _maxPlayers,
+            expansion.name,
+            expansion.owners.map((owner) => owner.username).join(', '),
+          ]);
+  }
+
   Future<void> _pickGame(List<CommunityGame> games) async {
-    final game = await Navigator.push<CommunityGame>(
-      context,
-      MaterialPageRoute<CommunityGame>(
-        settings: const RouteSettings(name: SearchSelectionPage.gamesPageRoute),
-        builder: (_) => SearchSelectionPage<CommunityGame>(
-          title: AppText.tablePickGame,
-          searchHint: AppText.playerGamesSearchHint,
-          items: games.where((game) => !game.isExpansion).toList(),
-          nameOf: (game) => game.name,
-          detailsOf: (game) => game.owners.map((owner) => owner.username).join(', '),
-          gameOf: (game) => (id: game.id, imageUrl: game.imageUrl),
-        ),
-      ),
-    );
+    final game = await pickCommunityGame(context, games);
     if (game != null && mounted) {
       setState(() {
         _gameController.text = game.name;
         _pickedName = game.name;
         _gameId = game.id;
         if (_table == null) {
-          _seats = _seatsFor(game);
+          _pickedSeats = _seatsFor(game);
         }
       });
     }
@@ -292,21 +318,72 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
       return;
     }
 
-    final isSaved = await run(() => widget.store.saveTable(
-          tableId: _table?.id,
-          communityId: widget.arguments.communityId,
-          // A typed name is another game than the picked one
-          gameId: gameName == _pickedName ? _gameId : null,
-          gameName: gameName,
-          startsAt: _startsAt,
-          location: _locationController.text.trim(),
-          notes: _notesController.text.trim(),
-          seats: _seats,
-          visibility: _visibility,
-          invitedIds: _invitedIds,
-        ));
+    final game = _game;
+    final maxPlayers = _pickedMaxPlayers;
+    final isSaved = await run(() async {
+      if (game != null && maxPlayers != null && _knownLimit == null) {
+        await widget.store.setMaxPlayers(game, maxPlayers);
+      }
+      await widget.store.saveTable(
+        tableId: _table?.id,
+        communityId: widget.arguments.communityId,
+        // A typed name is another game than the picked one
+        gameId: gameName == _pickedName ? _gameId : null,
+        gameName: gameName,
+        startsAt: _startsAt,
+        location: _locationController.text.trim(),
+        notes: _notesController.text.trim(),
+        seats: _seats,
+        visibility: _visibility,
+        invitedIds: _invitedIds,
+      );
+    });
     if (isSaved && mounted) {
       Navigator.pop(context);
     }
   }
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTheme.theme.textTheme.bodyLarge),
+                Text(subtitle, style: AppTheme.theme.textTheme.titleMedium),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.remove),
+            tooltip: '$title -',
+            onPressed: value > min ? () => onChanged(value - 1) : null,
+          ),
+          Text('$value', style: AppTheme.theme.textTheme.displaySmall),
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: '$title +',
+            onPressed: value < max ? () => onChanged(value + 1) : null,
+          ),
+        ],
+      );
 }

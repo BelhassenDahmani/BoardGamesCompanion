@@ -17,6 +17,7 @@ import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
 import '../../pages/player_statistics/player_games_page.dart';
 import '../../pages/player_statistics/player_plays_page.dart';
+import '../../pages/player_statistics/player_statistics_view_model.dart';
 import '../../pages/player_statistics/players_comparison_page.dart';
 import '../common/default_icon.dart';
 import '../common/elevated_icon_button.dart';
@@ -32,6 +33,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
     required this.statistics,
     this.opponent,
     this.isElsewhere = false,
+    this.source,
     super.key,
   });
 
@@ -44,6 +46,9 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
 
   /// The statistics cover the plays that the player logged on BGG without the user of the app.
   final bool isElsewhere;
+
+  /// Where the plays come from, the ones on this phone when null.
+  final PlayerStatisticsViewModel? source;
 
   /// Null when the player hasn't finished any game yet.
   final PlayerProfileStatistics? statistics;
@@ -195,6 +200,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
           opponent: opponent,
           filter: filter,
           isElsewhere: isElsewhere,
+          source: source,
         ),
       );
 
@@ -205,6 +211,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
           player: player,
           opponent: opponent,
           isElsewhere: isElsewhere,
+          source: source,
         ),
       );
 
@@ -217,6 +224,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
           player: player,
           opponent: otherPlayer,
           isElsewhere: true,
+          source: source,
         ),
       );
       return;

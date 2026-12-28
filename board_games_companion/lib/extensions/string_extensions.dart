@@ -85,14 +85,16 @@ const Map<String, String> _lettersWithoutAccents = {
 
 /// Whether [text] contains every word of the [query], in any order, with or without accents.
 bool matchesSearchQuery(String? text, String query) {
-  final searchedText = _toSearchable(text ?? '');
-  return _toSearchable(query)
+  final searchedText = normalizeName(text ?? '');
+  return normalizeName(query)
       .split(' ')
       .where((word) => word.isNotEmpty)
       .every((word) => searchedText.contains(word));
 }
 
-String _toSearchable(String text) => text
+/// For comparing names, without accents and capital letters.
+String normalizeName(String text) => text
+    .trim()
     .toLowerCase()
     .split('')
     .map((letter) => _lettersWithoutAccents[letter] ?? letter)

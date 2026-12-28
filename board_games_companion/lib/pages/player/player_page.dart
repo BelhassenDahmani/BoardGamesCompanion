@@ -11,6 +11,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
+import '../../stores/community_plays_store.dart';
 import '../../widgets/common/custom_icon_button.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -33,6 +34,7 @@ class PlayerPage extends StatefulWidget {
     required this.viewModel,
     required this.statisticsViewModel,
     required this.extrasStore,
+    this.playsStore,
     super.key,
   });
 
@@ -41,6 +43,7 @@ class PlayerPage extends StatefulWidget {
   final PlayerViewModel viewModel;
   final PlayerStatisticsViewModel statisticsViewModel;
   final PlayerExtrasStore extrasStore;
+  final CommunityPlaysStore? playsStore;
 
   @override
   PlayerPageState createState() => PlayerPageState();
@@ -179,6 +182,7 @@ class PlayerPageState extends BasePageState<PlayerPage> {
                                 _ => PlayerStatisticsTabs(
                                     viewModel: widget.statisticsViewModel,
                                     player: widget.viewModel.playerWorkingCopy!,
+                                    playsStore: widget.playsStore,
                                   ),
                               },
                             ),

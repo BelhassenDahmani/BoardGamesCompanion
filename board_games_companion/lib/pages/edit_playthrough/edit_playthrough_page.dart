@@ -25,6 +25,9 @@ import '../../models/hive/playthrough_note.dart';
 import '../../models/navigation/playthough_note_page_arguments.dart';
 import '../../models/player_score.dart';
 import '../../services/expansions_service.dart';
+import '../../stores/community_media_store.dart';
+import '../../stores/community_plays_store.dart';
+import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
 import '../../widgets/common/page_container.dart';
@@ -37,6 +40,7 @@ import '../../widgets/playthrough/calendar_card.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
 import '../../widgets/playthrough/expansions_selector.dart';
 import '../../widgets/playthrough/playthrough_note_list_item.dart';
+import '../community/add_photos_page.dart';
 import '../enter_score/enter_score_view_model.dart';
 import 'edit_playthrough_view_model.dart';
 import 'playthrough_note_page.dart';
@@ -47,6 +51,9 @@ class EditPlaythroughPage extends StatefulWidget {
     required this.goBackPageRoute,
     this.extrasStore,
     this.expansionsService,
+    this.communityStore,
+    this.playsStore,
+    this.mediaStore,
     super.key,
   });
 
@@ -54,6 +61,9 @@ class EditPlaythroughPage extends StatefulWidget {
 
   final EditPlaythoughViewModel viewModel;
   final String goBackPageRoute;
+  final CommunityStore? communityStore;
+  final CommunityPlaysStore? playsStore;
+  final CommunityMediaStore? mediaStore;
   final PlayerExtrasStore? extrasStore;
   final ExpansionsService? expansionsService;
 
@@ -62,6 +72,24 @@ class EditPlaythroughPage extends StatefulWidget {
 }
 
 class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScoreSheetMixin {
+  Future<void> _addPhotos(BuildContext context) {
+    final playthrough = widget.viewModel.playthrough;
+    return openAddPhotosPage(
+      context,
+      store: widget.communityStore!,
+      mediaStore: widget.mediaStore!,
+      draft: PhotosDraft(
+        gameId: playthrough.boardGameId,
+        gameName: widget.playsStore?.gameNameOf(playthrough) ?? '',
+        takenAt: playthrough.startDate,
+        playerIds: widget.viewModel.players
+            .map((player) => widget.playsStore?.userIdOf(player))
+            .nonNulls
+            .toSet(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: false,
@@ -72,6 +100,12 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
             centerTitle: true,
             title: const Text(AppText.editPlaythroughPageTitle),
             actions: [
+              if (widget.mediaStore != null && (widget.communityStore?.isSignedIn ?? false))
+                IconButton(
+                  icon: const Icon(Icons.add_a_photo),
+                  tooltip: AppText.photosAdd,
+                  onPressed: () => _addPhotos(context),
+                ),
               IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: () => _close(context),

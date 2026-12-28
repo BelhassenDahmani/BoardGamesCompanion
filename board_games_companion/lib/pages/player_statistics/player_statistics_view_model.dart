@@ -16,6 +16,7 @@ import '../../stores/scores_store.dart';
 import '../../utilities/bgg_play_converter.dart';
 import '../../utilities/period_review_calculator.dart';
 import '../../utilities/player_statistics_calculator.dart';
+import '../../utilities/shared_plays_converter.dart';
 
 /// How often two players have played a game, together and in total.
 ///
@@ -101,6 +102,31 @@ class _ElsewhereSource implements _PlaysSource {
   Map<String, String> get firstPlayerIds => const {};
 }
 
+/// Plays that the members of a community have shared, with the members as players.
+class _SharedSource implements _PlaysSource {
+  _SharedSource(this._plays);
+
+  final ConvertedSharedPlays _plays;
+
+  @override
+  Iterable<Player> get players => _plays.playersById.values;
+
+  @override
+  List<Playthrough> get finishedPlaythroughs => _plays.playthroughs;
+
+  @override
+  Iterable<Score> get scores => _plays.scores;
+
+  @override
+  Map<String, BoardGameDetails> get boardGamesById => _plays.boardGamesById;
+
+  @override
+  Map<String, Player> get playersById => _plays.playersById;
+
+  @override
+  Map<String, String> get firstPlayerIds => _plays.firstPlayerIds;
+}
+
 /// Shared by the pages that let the user explore the statistics of the players.
 ///
 /// It has no state of its own, all methods read from the observable stores and need to be called
@@ -125,23 +151,33 @@ class PlayerStatisticsViewModel {
 
   PlayerStatisticsViewModel._elsewhere(this._extrasStore, this._source) : isElsewhere = true;
 
-  final PlayerExtrasStore _extrasStore;
+  /// Statistics of the plays that the members of a community have shared.
+  PlayerStatisticsViewModel.shared(ConvertedSharedPlays plays)
+      : _extrasStore = null,
+        _source = _SharedSource(plays),
+        isElsewhere = true;
+
+  /// Null for shared plays, the extras are about the ones on this phone.
+  final PlayerExtrasStore? _extrasStore;
   final _PlaysSource _source;
 
   /// Plays from elsewhere aren't stored in the history of the user and can't be opened.
   final bool isElsewhere;
 
   /// The player that is the user of the app, if known.
-  Player? get me => _source.playersById[_extrasStore.myPlayerId];
+  Player? get me => _source.playersById[_extrasStore?.myPlayerId];
 
-  bool hasElsewherePlays(Player player) => _extrasStore.elsewherePlays(player.id).isNotEmpty;
+  Player? player(String id) => _source.playersById[id];
+
+  bool hasElsewherePlays(Player player) =>
+      _extrasStore?.elsewherePlays(player.id).isNotEmpty ?? false;
 
   /// Statistics of the plays that [player] logged on BGG without the user of the app.
   PlayerStatisticsViewModel elsewhere(Player player) => PlayerStatisticsViewModel._elsewhere(
         _extrasStore,
         _ElsewhereSource(ConvertedPlays(
           owner: player,
-          records: _extrasStore.elsewherePlays(player.id),
+          records: _extrasStore?.elsewherePlays(player.id) ?? const [],
           knownPlayers: _source.players.toList(),
           knownBoardGames: _source.boardGamesById,
         )),
@@ -181,7 +217,7 @@ class PlayerStatisticsViewModel {
 
   /// Names of the expansions used in a play.
   List<String> expansionNames(String playthroughId) =>
-      _extrasStore.expansionNames(playthroughId, _source.boardGamesById);
+      _extrasStore?.expansionNames(playthroughId, _source.boardGamesById) ?? const [];
 
   PlayerProfileStatistics? statistics(
     Player player,
@@ -297,7 +333,7 @@ class PlayerStatisticsViewModel {
   bool _isOwnedBaseGame(BoardGameDetails boardGame) =>
       (boardGame.isOwned ?? false) &&
       !(boardGame.isExpansion ?? false) &&
-      (_extrasStore.baseGameIds[boardGame.id] ?? '').isEmpty;
+      (_extrasStore?.baseGameIds[boardGame.id] ?? '').isEmpty;
 
   bool _matchesGame(BoardGameDetails boardGame, PlayStatsFilter filter) =>
       (filter.boardGameId == null || filter.boardGameId == boardGame.id) &&

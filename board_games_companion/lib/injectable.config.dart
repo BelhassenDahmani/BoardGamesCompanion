@@ -27,9 +27,14 @@ import 'pages/player/player_view_model.dart' as _i316;
 import 'pages/player_statistics/player_statistics_view_model.dart' as _i731;
 import 'services/bgg_import_service.dart' as _i744;
 import 'services/community_client.dart' as _i746;
+import 'services/community_notifications.dart' as _i750;
+import 'services/community_notifier.dart' as _i751;
+import 'services/community_watcher.dart' as _i752;
 import 'services/expansions_service.dart' as _i745;
 import 'services/bgg_sync_service.dart' as _i742;
 import 'services/bgg_token_service.dart' as _i741;
+import 'stores/community_media_store.dart' as _i749;
+import 'stores/community_plays_store.dart' as _i748;
 import 'stores/community_store.dart' as _i747;
 import 'stores/player_extras_store.dart' as _i743;
 import 'pages/players/players_view_model.dart' as _i441;
@@ -181,6 +186,36 @@ _i174.GetIt $initGetIt(
   gh.singleton<_i747.CommunityStore>(() => _i747.CommunityStore(
         gh<_i746.CommunityClient>(),
         gh<_i839.BoardGamesStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+      ));
+  gh.singleton<_i748.CommunityPlaysStore>(() => _i748.CommunityPlaysStore(
+        gh<_i746.CommunityClient>(),
+        gh<_i747.CommunityStore>(),
+        gh<_i182.PlayersStore>(),
+        gh<_i85.PlaythroughsStore>(),
+        gh<_i145.ScoresStore>(),
+        gh<_i839.BoardGamesStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+        gh<_i207.FileService>(),
+      ));
+  gh.singleton<_i750.CommunityNotifications>(
+      () => _i750.CommunityNotifications());
+  gh.singleton<_i751.CommunityNotifier>(() => _i751.CommunityNotifier(
+        gh<_i746.CommunityClient>(),
+        gh<_i207.FileService>(),
+        gh<_i750.CommunityNotifications>(),
+      ));
+  gh.singleton<_i752.CommunityWatcher>(() => _i752.CommunityWatcher(
+        gh<_i747.CommunityStore>(),
+        gh<_i748.CommunityPlaysStore>(),
+        gh<_i751.CommunityNotifier>(),
+        gh<_i750.CommunityNotifications>(),
+      ));
+  gh.singleton<_i749.CommunityMediaStore>(() => _i749.CommunityMediaStore(
+        gh<_i746.CommunityClient>(),
+        gh<_i747.CommunityStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+        gh<_i207.FileService>(),
       ));
   gh.singleton<_i745.ExpansionsService>(() => _i745.ExpansionsService(
         gh<_i839.BoardGamesStore>(),

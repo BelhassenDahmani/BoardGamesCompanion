@@ -470,6 +470,7 @@ class AppText {
   static const playerStatsWithMe = 'With me';
   static const playerStatsOnThisPhone = 'All on this phone';
   static const playerStatsElsewhere = 'Elsewhere (BGG)';
+  static const playerStatsCommunity = 'Community';
   static const playerStatsElsewhereEmpty =
       "Plays from this player's BGG account that you didn't take part in show up here. They never mix with your own history.";
   static const playerThisIsMe = 'This is me';
@@ -751,7 +752,7 @@ class AppText {
   static const communityJoin = 'Join with a code';
   static const communityCode = 'Code';
   static const communitySharingNotice =
-      'Members see your username and the names of the games you own. You can stop sharing your games at any time.';
+      'Members see your username, the games you own and the plays that members log with you. You can stop sharing them at any time.';
   static const communityFriends = 'Friends';
   static const communityAddFriend = 'Add a friend';
   static const communityFriendPending = 'waiting for an answer';
@@ -764,7 +765,94 @@ class AppText {
   static const gamesLayoutPhotos = 'Photos';
   static const gamesLayoutSmallPhotos = 'Small photos';
   static const gamesLayoutList = 'No photos';
+  static const communityPhotos = 'Photos';
+  static const communityGuides = 'Guides';
   static const communityMembers = 'Members';
+
+  static const newsTitle = 'Notifications';
+  static const newsHint =
+      'Checked every 15 minutes or so. If they come late, turn off battery saving for this app.';
+  static const newsOn = 'On';
+  static const newsOff = 'Off';
+  static const newsNewTables = 'New tables';
+  static const newsFriendRequest = 'Friend request';
+  static const newsNewFriend = 'New friend';
+  static const newsNewFriendFormat = '%s accepted your request';
+  static const newsCommunityInvite = 'Invitation to a community';
+  static const newsTableInviteFormat = '%s invites you to play';
+  static const newsNewTableFormat = 'New table in %s';
+  static const newsTableCancelled = 'Table cancelled';
+  static const newsTableChanged = 'Table changed';
+  static const newsTableRemoved = 'You are not at this table anymore';
+  static const newsTableSeat = 'A seat is free, you are in';
+  static const newsReminder = 'You play soon';
+  static const newsGuestJoinedFormat = '%s takes part';
+  static const newsGuestWaitingFormat = '%s is on the waiting list';
+  static const newsGuestDeclinedFormat = '%s is not coming';
+
+  static const memberStats = 'Statistics';
+  static const memberMyStats = 'My statistics';
+  static const memberStatsIntro =
+      'Tell which of your players is which member. Your plays with them then appear in their statistics, for all members. Players who are not members are never named.';
+  static const memberStatsHint =
+      'From the plays that the members share with each other.';
+  static const memberStatsEmpty =
+      'No shared plays yet. Someone who logs plays with this member has to link them to a player, in the members of the community.';
+  static const memberStatsShare = 'Show my plays here';
+  static const memberStatsPlaysFormat = '%i shared plays';
+  static const memberWhoAmI = 'Which player are you?';
+  static const memberWhoIsFormat = 'Who is %s?';
+  static const memberIsItFormat = 'Is it %s?';
+  static const memberConfirmFormat =
+      'Is your player %s the member %s? All your plays together will be shared with the community.';
+  static const memberPickPlayer = 'Pick a player of this phone';
+  static const memberForgetPlayer = 'Not a player of this phone anymore';
+  static const memberOnThisPhoneFormat = '%s on this phone';
+
+  static const mediaSortNewest = 'Newest first';
+  static const mediaSortOldest = 'Oldest first';
+  static const mediaSortGame = 'By game';
+
+  static const photosAdd = 'Add photos';
+  static const photosEmpty = 'No photos found.';
+  static const photosSearchHint = 'Game, player or caption';
+  static const photosAnyGame = 'Any game';
+  static const photosAnyYear = 'Any year';
+  static const photosAnyMonth = 'Any month';
+  static const photosAddedByAnyone = 'Added by anyone';
+  static const photosByFormat = 'added by %s';
+  static const photosStorageFormat = 'Storage of all communities: %i of %i MB';
+  static const photosNotice =
+      'All members will see them. A smaller copy is sent, without the place where it was taken. Your originals stay on this phone.';
+  static const photosFromGallery = 'Pick from the gallery';
+  static const photosFromCamera = 'Take a photo';
+  static const photosWhichCommunity = 'Which community?';
+  static const photosNoCommunity = 'Join or create a community first.';
+  static const photosAbout = 'About the play';
+  static const photosCaption = 'Caption';
+  static const photosWho = 'Who played?';
+  static const photosUpload = 'Send';
+  static const photosUploadingFormat = 'Sending %i of %i';
+  static const photosDeleteWarning = 'It disappears for all members.';
+  static const photosErrorFile = 'This photo is too large or not a photo.';
+  static const photosErrorAccess = 'The app may not use the camera or the photos.';
+
+  static const guidesAdd = 'Add a guide';
+  static const guidesEmpty = 'No guides found.';
+  static const guidesHint = 'Links to videos that explain this game.';
+  static const guidesSearchHint = 'Game, title or member';
+  static const guidesAnyAuthor = 'Added by anyone';
+  static const guidesAnyLanguage = 'Any language';
+  static const guidesNoLanguage = 'No language';
+  static const guidesSortTitle = 'By title';
+  static const guidesVideo = 'Video';
+  static const guidesLink = 'Link, for example to YouTube';
+  static const guidesPaste = 'Paste';
+  static const guidesTitle = 'Title';
+  static const guidesWho = 'Who sees it?';
+  static const guidesOnlyMe = 'Only me';
+  static const guidesNeedsLink = 'Paste the link of the video first.';
+
   static const communityNewTable = 'New table';
   static const communityNoTables = 'No table here yet.';
   static const communityNoGames = 'No games found.';
@@ -810,6 +898,10 @@ class AppText {
   static const tableDate = 'Date';
   static const tableTime = 'Time';
   static const tableSeats = 'Seats, you included';
+  static const tableMaxPlayers = 'Maximum number of players';
+  static const tableMaxPlayersHint = 'Nobody has set it for this game yet.';
+  static const tableMaxPlayersFormat = '%i at most for this game';
+  static const tableMaxPlayersExpansionFormat = '%i at most, with %s (%s)';
   static const tableLocation = 'Place';
   static const tableNotes = 'Notes';
   static const tableWho = 'Who can join?';
@@ -847,6 +939,8 @@ class AppText {
   static const communityErrorSignInAgain = 'Please sign in again.';
   static const communityErrorConfirmEmail =
       'Confirm your email address with the link you received, then sign in.';
+  static const communityErrorOutdated =
+      'The server is not ready for this yet. The owner has to update it.';
   static const Map<String, String> communityErrors = {
     'invalid_credentials': 'Wrong email or password.',
     'user_already_exists': 'There is already an account with this email.',
@@ -877,6 +971,11 @@ class AppText {
     'not_host': 'Only the host can do this.',
     'host_stays': 'The host can not leave, but can cancel the table.',
     'too_few_seats': 'More players have already joined.',
+    'PGRST202': communityErrorOutdated,
+    'PGRST205': communityErrorOutdated,
+    'photos_full': 'There is no room left for photos. Delete some first.',
+    'photo_not_found': 'This photo is not available anymore.',
+    'guide_not_found': 'This guide is not available anymore.',
     'invite_only': 'Only invited players can join.',
     'table_not_found': 'This table is not available anymore.',
     'table_over': 'This table is over.',

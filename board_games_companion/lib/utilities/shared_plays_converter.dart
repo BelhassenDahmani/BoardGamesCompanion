@@ -1,0 +1,188 @@
+import 'package:collection/collection.dart';
+
+import '../common/enums/game_classification.dart';
+import '../common/enums/game_family.dart';
+import '../common/enums/playthrough_status.dart';
+import '../models/community/community_models.dart';
+import '../models/community/shared_play.dart';
+import '../models/hive/board_game_details.dart';
+import '../models/hive/board_game_settings.dart';
+import '../models/hive/no_score_game_result.dart';
+import '../models/hive/player.dart';
+import '../models/hive/playthrough.dart';
+import '../models/hive/score.dart';
+import '../models/hive/score_game_results.dart';
+import '../models/play_stats_filter.dart';
+import '../stores/community_store.dart';
+
+/// The plays of this phone that another member took part in, as they are sent to the server.
+///
+/// Nobody else is named: whoever isn't in [userIdsByPlayerId] is only sent as a score.
+List<Json> createSharedPlays({
+  required String myUserId,
+  required Map<String, String> userIdsByPlayerId,
+  required Iterable<Playthrough> playthroughs,
+  required Iterable<Score> scores,
+  required Map<String, BoardGameDetails> boardGamesById,
+  required Map<String, String> firstPlayerIds,
+}) {
+  final scoresByPlaythroughId = groupBy(scores, (Score score) => score.playthroughId);
+  return [
+    for (final playthrough in playthroughs)
+      if (boardGamesById[playthrough.boardGameId] != null &&
+          playthrough.playerIds.any((id) => (userIdsByPlayerId[id] ?? myUserId) != myUserId))
+        _createSharedPlay(
+          playthrough,
+          boardGamesById[playthrough.boardGameId]!,
+          scoresByPlaythroughId[playthrough.id] ?? const [],
+          userIdsByPlayerId,
+          firstPlayerIds[playthrough.id],
+        ),
+  ];
+}
+
+Json _createSharedPlay(
+  Playthrough playthrough,
+  BoardGameDetails boardGame,
+  List<Score> scores,
+  Map<String, String> userIdsByPlayerId,
+  String? firstPlayerId,
+) {
+  final isCoop = isCoopGame(boardGame);
+  Json playerOf(String playerId) {
+    final score = scores.firstWhereOrNull((score) => score.playerId == playerId);
+    final coopResult = score?.noScoreGameResult?.cooperativeGameResult;
+    final json = <String, dynamic>{
+      'user_id': userIdsByPlayerId[playerId],
+      'points': isCoop ? null : score?.score,
+      'place': isCoop ? null : score?.scoreGameResult?.place,
+      'tie': isCoop ? null : score?.scoreGameResult?.tiebreakerType?.name,
+      'win': coopResult == null ? null : coopResult == CooperativeGameResult.win,
+      'first': firstPlayerId == playerId ? true : null,
+    };
+    return json..removeWhere((_, value) => value == null);
+  }
+
+  return {
+    'play_id': playthrough.id,
+    'game_id': boardGame.id,
+    'game_name': boardGame.name,
+    'image_url': bggPhotoOrNull(boardGame.thumbnailUrl),
+    'is_coop': isCoop,
+    'is_lowest': boardGame.settings?.gameFamily == GameFamily.LowestScore,
+    'played_at': playthrough.startDate.toUtc().toIso8601String(),
+    'seconds':
+        playthrough.endDate?.difference(playthrough.startDate).inSeconds.clamp(0, 1 << 30) ?? 0,
+    'players': playthrough.playerIds.map(playerOf).toList(),
+  };
+}
+
+/// Everybody at the table may have recorded the same evening on their own phone.
+///
+/// Plays are the same with the same game, day and results. When one phone has several of them
+/// they really happened, so the phone with most of them counts.
+List<SharedPlay> withoutDuplicates(Iterable<SharedPlay> plays) {
+  // The same play comes once per community, and each may hide other players
+  final playsById = <String, SharedPlay>{};
+  for (final play in plays) {
+    final knownPlay = playsById[play.id];
+    if (knownPlay == null || knownPlay.numberOfMembers < play.numberOfMembers) {
+      playsById[play.id] = play;
+    }
+  }
+
+  return [
+    for (final samePlays in groupBy(playsById.values, _keyOf).values)
+      ...groupBy(samePlays, (SharedPlay play) => play.recorderId)
+          .values
+          .reduce((plays, otherPlays) => otherPlays.length > plays.length ? otherPlays : plays),
+  ];
+}
+
+String _keyOf(SharedPlay play) {
+  final results = [
+    for (final player in play.players)
+      '${player.user?.id ?? ''}:${player.points ?? ''}:${player.isWinner ?? ''}',
+  ]..sort();
+  final day = play.playedAt;
+  return [_gameKeyOf(play), day.year, day.month, day.day, ...results].join('|');
+}
+
+/// Games created by hand have another id on every phone.
+String _gameKeyOf(SharedPlay play) => play.gameName.trim().toLowerCase();
+
+/// Shared plays in the shape that the statistics are calculated from. Nothing is stored.
+class ConvertedSharedPlays {
+  ConvertedSharedPlays(Iterable<SharedPlay> plays) {
+    final gameIds = <String, String>{};
+    for (final play in withoutDuplicates(plays)) {
+      final gameId = gameIds.putIfAbsent(_gameKeyOf(play), () => play.gameId);
+      boardGamesById.putIfAbsent(gameId, () => _createBoardGame(gameId, play));
+      _add(play, gameId);
+    }
+  }
+
+  final Map<String, Player> playersById = {};
+  final List<Playthrough> playthroughs = [];
+  final List<Score> scores = [];
+  final Map<String, BoardGameDetails> boardGamesById = {};
+  final Map<String, String> firstPlayerIds = {};
+
+  void _add(SharedPlay play, String gameId) {
+    final playerIds = <String>[];
+    for (final (index, player) in play.players.indexed) {
+      final user = player.user;
+      // The ones without a name still count as opponents
+      final playerId = user?.id ?? '${play.id}-$index';
+      if (user != null) {
+        playersById.putIfAbsent(playerId, () => Player(id: playerId, name: user.username));
+      }
+      if (player.isFirst) {
+        firstPlayerIds[play.id] = playerId;
+      }
+      playerIds.add(playerId);
+      scores.add(Score(
+        id: '${play.id}-$index',
+        playerId: playerId,
+        boardGameId: gameId,
+        playthroughId: play.id,
+        scoreGameResult: play.isCoop
+            ? null
+            : ScoreGameResult(
+                points: player.points,
+                place: player.place,
+                tiebreakerType: ScoreTiebreakerType.values.asNameMap()[player.tie],
+              ),
+        noScoreGameResult: player.isWinner == null
+            ? null
+            : NoScoreGameResult(
+                cooperativeGameResult:
+                    player.isWinner! ? CooperativeGameResult.win : CooperativeGameResult.loss,
+              ),
+      ));
+    }
+    playthroughs.add(Playthrough(
+      id: play.id,
+      boardGameId: gameId,
+      playerIds: playerIds,
+      scoreIds: const [],
+      startDate: play.playedAt,
+      endDate: play.playedAt.add(play.duration),
+      status: PlaythroughStatus.Finished,
+    ));
+  }
+
+  BoardGameDetails _createBoardGame(String gameId, SharedPlay play) => BoardGameDetails(
+        id: gameId,
+        name: play.gameName,
+        thumbnailUrl: play.imageUrl,
+        settings: play.isCoop
+            ? const BoardGameSettings(
+                gameFamily: GameFamily.Cooperative,
+                gameClassification: GameClassification.NoScore,
+              )
+            : BoardGameSettings(
+                gameFamily: play.isLowest ? GameFamily.LowestScore : GameFamily.HighestScore,
+              ),
+      );
+}

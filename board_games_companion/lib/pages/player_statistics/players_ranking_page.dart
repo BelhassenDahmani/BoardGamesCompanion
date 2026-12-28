@@ -158,7 +158,12 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
       onTap: () => Navigator.pushNamed(
         context,
         PlayerPlaysPage.pageRoute,
-        arguments: PlayerPlaysPageArguments(player: ranking.player, filter: _filter),
+        arguments: PlayerPlaysPageArguments(
+          player: ranking.player,
+          filter: _filter,
+          isElsewhere: widget.viewModel.isElsewhere,
+          source: widget.viewModel.isElsewhere ? widget.viewModel : null,
+        ),
       ),
     );
   }

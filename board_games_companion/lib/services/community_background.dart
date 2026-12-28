@@ -1,0 +1,50 @@
+import 'dart:ui';
+
+import 'package:flutter/widgets.dart';
+import 'package:workmanager/workmanager.dart';
+
+import 'community_client.dart';
+import 'community_notifications.dart';
+import 'community_notifier.dart';
+import 'file_service.dart';
+
+const String _taskName = 'community-news';
+
+/// The shortest time that Android allows.
+const Duration _frequency = Duration(minutes: 15);
+
+/// Checks for news while the app is closed.
+Future<void> scheduleCommunityNews() async {
+  await Workmanager().initialize(checkCommunityNews);
+  await Workmanager().registerPeriodicTask(
+    _taskName,
+    _taskName,
+    frequency: _frequency,
+    constraints: Constraints(networkType: NetworkType.connected),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+  );
+}
+
+Future<void> cancelCommunityNews() async {
+  await Workmanager().initialize(checkCommunityNews);
+  await Workmanager().cancelByUniqueName(_taskName);
+}
+
+/// Android starts this on its own, there is no app around it.
+@pragma('vm:entry-point')
+void checkCommunityNews() => Workmanager().executeTask((_, __) async {
+      WidgetsFlutterBinding.ensureInitialized();
+      DartPluginRegistrant.ensureInitialized();
+      try {
+        final fileService = FileService();
+        final client = CommunityClient(fileService);
+        await client.load();
+        final notifications = CommunityNotifications();
+        await notifications.initialize();
+        await CommunityNotifier(client, fileService, notifications).check();
+      } catch (e) {
+        // The next check comes soon enough
+        debugPrint('No community news: $e');
+      }
+      return true;
+    });

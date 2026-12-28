@@ -74,6 +74,8 @@ class CommunityGame {
     this.minutes,
     this.isExpansion = false,
     this.imageUrl,
+    this.ids = const {},
+    this.baseGameIds = const {},
   });
 
   final String id;
@@ -84,6 +86,15 @@ class CommunityGame {
   final int? minutes;
   final bool isExpansion;
   final String? imageUrl;
+
+  /// All ids of the game, as the ones created by hand have another id on every phone.
+  final Set<String> ids;
+
+  /// The games that this expansion was linked to by hand.
+  final Set<String> baseGameIds;
+
+  /// Games created by hand say one player when nobody has set it.
+  bool get hasMaxPlayers => (maxPlayers ?? 0) > 1;
 
   bool isFor(int numberOfPlayers) =>
       (minPlayers == null || minPlayers! <= numberOfPlayers) &&
@@ -145,6 +156,30 @@ class GameTable {
             ),
         ],
       );
+
+  /// The other way around, in the form of the server.
+  Json toJson() => {
+        'id': id,
+        'community_id': communityId,
+        'community': {'name': communityName},
+        'host_id': hostId,
+        'game_id': gameId,
+        'game_name': gameName,
+        'starts_at': startsAt.toUtc().toIso8601String(),
+        'location': location,
+        'notes': notes,
+        'seats': seats,
+        'visibility': visibility.name,
+        'is_cancelled': isCancelled,
+        'players': [
+          for (final player in players)
+            {
+              'user_id': player.user.id,
+              'status': player.status.name,
+              'profile': {'username': player.user.username},
+            },
+        ],
+      };
 
   /// Long enough for a table to stay listed while it is being played.
   static const Duration _duration = Duration(hours: 12);

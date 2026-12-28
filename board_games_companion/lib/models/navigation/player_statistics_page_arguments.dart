@@ -1,3 +1,4 @@
+import '../../pages/player_statistics/player_statistics_view_model.dart';
 import '../hive/player.dart';
 import '../play_stats_filter.dart';
 
@@ -7,6 +8,7 @@ class PlayerPlaysPageArguments {
     this.opponent,
     this.filter = const PlayStatsFilter(),
     this.isElsewhere = false,
+    this.source,
   });
 
   final Player player;
@@ -17,6 +19,9 @@ class PlayerPlaysPageArguments {
 
   /// Show the plays that the player logged on BGG without the user of the app.
   final bool isElsewhere;
+
+  /// Where the plays come from, the ones on this phone when null.
+  final PlayerStatisticsViewModel? source;
 }
 
 class PlayerGamesPageArguments {
@@ -24,11 +29,15 @@ class PlayerGamesPageArguments {
     required this.player,
     this.opponent,
     this.isElsewhere = false,
+    this.source,
   });
 
   final Player player;
   final Player? opponent;
   final bool isElsewhere;
+
+  /// Where the plays come from, the ones on this phone when null.
+  final PlayerStatisticsViewModel? source;
 }
 
 class PlayersRankingPageArguments {

@@ -4,13 +4,17 @@ import 'dart:ui' as ui;
 
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/pages/about/about_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_export_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_import_page.dart';
+import 'package:board_games_companion/pages/community/add_guide_page.dart';
+import 'package:board_games_companion/pages/community/add_photos_page.dart';
 import 'package:board_games_companion/pages/community/community_details_page.dart';
 import 'package:board_games_companion/pages/community/community_page.dart';
 import 'package:board_games_companion/pages/community/game_table_form_page.dart';
 import 'package:board_games_companion/pages/community/game_table_page.dart';
+import 'package:board_games_companion/pages/community/member_statistics_page.dart';
 import 'package:board_games_companion/pages/expansions/expansion_actions.dart';
 import 'package:board_games_companion/pages/expansions/expansions_page.dart';
 import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
@@ -119,10 +123,16 @@ void main() {
           ),
       600
     ),
-    'community': (() => CommunityPage(store: community.store), 1500),
+    'community': (() => CommunityPage(
+        store: community.store,
+        playsStore: community.playsStore,
+        mediaStore: community.mediaStore,
+      ), 1500),
     'community_tables': (
       () => CommunityDetailsPage(
             store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
             communityId: FakeCommunityServer.communityId,
           ),
       700
@@ -130,9 +140,62 @@ void main() {
     'community_games': (
       () => CommunityDetailsPage(
             store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
             communityId: FakeCommunityServer.communityId,
           ),
       700
+    ),
+    'community_photos': (
+      () => CommunityDetailsPage(
+            store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      800
+    ),
+    'community_guides': (
+      () => CommunityDetailsPage(
+            store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      600
+    ),
+    'community_members': (
+      () => CommunityDetailsPage(
+            store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      1500
+    ),
+    'member_statistics': (
+      () => MemberStatisticsPage(
+            playsStore: community.playsStore,
+            user: const CommunityUser(id: FakeCommunityServer.blakeId, username: 'blake'),
+            communityId: FakeCommunityServer.communityId,
+          ),
+      1800
+    ),
+    'add_photos': (
+      () => AddPhotosPage(
+            store: community.store,
+            mediaStore: community.mediaStore,
+            draft: const PhotosDraft(gameName: 'Brass'),
+          ),
+      1000
+    ),
+    'add_guide': (
+      () => AddGuidePage(
+            store: community.store,
+            mediaStore: community.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      900
     ),
     'community_form': (
       () => GameTableFormPage(
@@ -147,13 +210,25 @@ void main() {
     'community_table': (
       () => GameTablePage(
             store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
             boardGamesStore: data.boardGamesStore,
             playersStore: data.playersStore,
             tableId: 'mine',
           ),
       1000
     ),
-    'community_sign_in': (() => CommunityPage(store: FakeCommunityServer().store), 600),
+    'community_sign_in': (
+      () {
+        final server = FakeCommunityServer();
+        return CommunityPage(
+          store: server.store,
+          playsStore: server.playsStore,
+          mediaStore: server.mediaStore,
+        );
+      },
+      600
+    ),
     'suggestions': (
       () => GameSuggestionsPage(
             boardGamesStore: owned.boardGamesStore,
@@ -258,11 +333,21 @@ void main() {
       } else {
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
-        if (page.key == 'community_games') {
-          await tester.tap(find.text(AppText.communityGames));
-          await tester.pumpAndSettle();
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-          await tester.pumpAndSettle();
+        const tabs = {
+          'community_games': AppText.communityGames,
+          'community_photos': AppText.communityPhotos,
+          'community_guides': AppText.communityGuides,
+          'community_members': AppText.communityMembers,
+        };
+        final tab = tabs[page.key];
+        if (tab != null) {
+          await tester.tap(find.text(tab));
+        }
+        if (page.key.startsWith('community_') || page.key == 'member_statistics') {
+          for (var i = 0; i < 5; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+            await tester.pump(const Duration(milliseconds: 400));
+          }
         }
         if (page.key == 'plays_tab') {
           await tester.tap(find.text(AppText.playSearchFilters));

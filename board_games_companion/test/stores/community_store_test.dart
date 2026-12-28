@@ -114,6 +114,22 @@ void main() {
     expect(server.requests.last.headers['authorization'], 'Bearer token');
   });
 
+  test('GIVEN a session renewed in the background WHEN it expires THEN the new one is used',
+      () async {
+    server.answers['/auth/v1/token'] =
+        Response(jsonEncode(FakeCommunityServer.session(expiresIn: 1, token: 'old')), 200);
+    await server.client.signIn('a@b.c', 'password');
+    server.answers.clear();
+    final background = CommunityClient(server.fileService)..client = server.client.client;
+    await background.load();
+    await background.select('friendships', {'select': '*'});
+    server.requests.clear();
+
+    await server.client.select('friendships', {'select': '*'});
+    expect(server.requests.map((request) => request.path), ['/rest/v1/friendships']);
+    expect(server.requests.single.headers['authorization'], 'Bearer token');
+  });
+
   test('GIVEN a session that ended WHEN refreshing THEN the user has to sign in again', () async {
     server.answers['/auth/v1/token'] =
         Response(jsonEncode(FakeCommunityServer.session(expiresIn: 1)), 200);

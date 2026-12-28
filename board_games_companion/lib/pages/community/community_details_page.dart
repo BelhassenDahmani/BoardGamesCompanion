@@ -9,6 +9,9 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/string_extensions.dart';
 import '../../models/community/community_models.dart';
+import '../../models/hive/player.dart';
+import '../../stores/community_media_store.dart';
+import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
@@ -20,9 +23,13 @@ import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import 'community_statistics_card.dart';
 import 'community_widgets.dart';
 import 'game_table_form_page.dart';
 import 'game_table_row.dart';
+import 'guides_tab.dart';
+import 'member_statistics_page.dart';
+import 'photos_tab.dart';
 
 enum _GamesSort { name, owners, shortest }
 
@@ -32,6 +39,8 @@ enum _TablesSort { date, seats }
 class CommunityDetailsPage extends StatefulWidget {
   const CommunityDetailsPage({
     required this.store,
+    required this.playsStore,
+    required this.mediaStore,
     required this.communityId,
     super.key,
   });
@@ -39,6 +48,8 @@ class CommunityDetailsPage extends StatefulWidget {
   static const String pageRoute = '/communityDetails';
 
   final CommunityStore store;
+  final CommunityPlaysStore playsStore;
+  final CommunityMediaStore mediaStore;
   final String communityId;
 
   @override
@@ -94,11 +105,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           final community = _store.community(_id);
           final details = _store.details(_id);
           return DefaultTabController(
-            length: 3,
+            length: 5,
             child: Scaffold(
               appBar: AppBar(
                 title: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
                 bottom: const TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.center,
                   labelColor: AppColors.accentColor,
                   unselectedLabelColor: AppColors.secondaryTextColor,
                   labelStyle: TextStyle(
@@ -109,6 +122,8 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                   tabs: [
                     Tab(text: AppText.communityTables),
                     Tab(text: AppText.communityGames),
+                    Tab(text: AppText.communityPhotos),
+                    Tab(text: AppText.communityGuides),
                     Tab(text: AppText.communityMembers),
                   ],
                 ),
@@ -123,6 +138,16 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                               children: [
                                 _list(_tables(context, details)),
                                 _games(context, details),
+                                PhotosTab(
+                                  store: _store,
+                                  mediaStore: widget.mediaStore,
+                                  communityId: _id,
+                                ),
+                                GuidesTab(
+                                  store: _store,
+                                  mediaStore: widget.mediaStore,
+                                  communityId: _id,
+                                ),
                                 _list(_members(community, details)),
                               ],
                             ),
@@ -143,19 +168,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           ),
         );
 
-  Widget _list(List<Widget> children, {Widget? sliver}) => RefreshIndicator(
+  Widget _list(List<Widget> children, {Widget? sliver}) => CommunityScrollView(
+        isBusy: isBusy,
         onRefresh: () => _refresh(),
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            if (isBusy) const SliverToBoxAdapter(child: LinearProgressIndicator()),
-            SliverList.builder(
-              itemCount: children.length,
-              itemBuilder: (_, index) => children[index],
-            ),
-            if (sliver != null) sliver,
-          ],
-        ),
+        sliver: sliver,
+        children: children,
       );
 
   Widget _padded(Widget child) => Padding(
@@ -363,12 +380,71 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                 game.owners.map((owner) => owner.username).join(', '),
                 _describe(game),
               ].where((text) => text.isNotEmpty).join('\n'),
-              onTap: () => _plan(context, game),
+              onTap: () => _showGame(game),
             ),
         ],
       ),
     );
   }
+
+  Future<void> _showGame(CommunityGame game) async {
+    final action = await _choose(game.name, {
+      () => _plan(context, game): AppText.communityNewTable,
+      () => _showMedia(
+            game,
+            AppText.communityGuides,
+            GuidesTab(
+              store: _store,
+              mediaStore: widget.mediaStore,
+              communityId: _id,
+              initialSearch: game.name,
+            ),
+          ): AppText.communityGuides,
+      () => _showMedia(
+            game,
+            AppText.communityPhotos,
+            PhotosTab(
+              store: _store,
+              mediaStore: widget.mediaStore,
+              communityId: _id,
+              initialSearch: game.name,
+            ),
+          ): AppText.communityPhotos,
+    });
+    if (mounted) {
+      await action?.call();
+    }
+  }
+
+  Future<void> _showMedia(CommunityGame game, String title, Widget list) => Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/communityGame'),
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(title, style: AppTheme.titleTextStyle)),
+            body: SafeArea(child: PageContainer(child: list)),
+          ),
+        ),
+      );
+
+  /// Returns what the user wants to do, null when they go back.
+  Future<Future<void> Function()?> _choose(
+    String title,
+    Map<Future<void> Function(), String> actions,
+  ) =>
+      showDialog<Future<void> Function()>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(title),
+          children: [
+            for (final action in actions.entries)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, action.key),
+                child: Text(action.value, style: AppTheme.theme.textTheme.bodyLarge),
+              ),
+          ],
+        ),
+      );
 
   String _describe(CommunityGame game) => [
         if (game.minPlayers != null && game.maxPlayers != null)
@@ -422,8 +498,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               subtitle: [
                 if (member.id == community.ownerId) AppText.communityOwner,
                 if (member.id == myId) AppText.communityYou,
+                if (widget.playsStore.playerOf(member) != null)
+                  sprintf(
+                    AppText.memberOnThisPhoneFormat,
+                    [widget.playsStore.playerOf(member)!.name ?? ''],
+                  ),
               ].join(', '),
-              onTap: isMine && member.id != myId ? () => _manageMember(member) : null,
+              onTap: () => _showMember(member, canManage: isMine && member.id != myId),
             ),
           for (final user in details.invited.where((user) => isFound(user)))
             PlayerStatisticsRow(
@@ -443,6 +524,12 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             onTap: () => _inviteByUsername(),
           ),
         ],
+      ),
+      CommunityStatisticsCard(
+        playsStore: widget.playsStore,
+        communityId: _id,
+        members: details.members,
+        myId: myId,
       ),
       if (details.code != null)
         StatisticsCard(
@@ -489,7 +576,10 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               onTap: () => _confirmAndRun(
                 AppText.communityDelete,
                 AppText.communityDeleteWarning,
-                () => _store.deleteCommunity(_id),
+                () async {
+                  await widget.mediaStore.deleteFilesOfCommunity(_id);
+                  await _store.deleteCommunity(_id);
+                },
               ),
             ),
           ] else
@@ -557,37 +647,45 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
     }
   }
 
-  Future<void> _manageMember(CommunityUser member) async {
-    final isRemoving = await showDialog<bool>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(member.username),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(AppText.communityGive, style: AppTheme.theme.textTheme.bodyLarge),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(AppText.communityRemoveMember, style: AppTheme.theme.textTheme.bodyLarge),
-          ),
-        ],
-      ),
-    );
-    if (isRemoving == null || !mounted) {
-      return;
+  Future<void> _showMember(CommunityUser member, {required bool canManage}) async {
+    final playsStore = widget.playsStore;
+    final player = playsStore.playerOf(member);
+    final action = await _choose(member.username, {
+      () => Navigator.push<void>(
+            context,
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: MemberStatisticsPage.pageRoute),
+              builder: (_) => MemberStatisticsPage(
+                playsStore: playsStore,
+                user: member,
+                communityId: _id,
+              ),
+            ),
+          ): AppText.memberStats,
+      () => pickPlayerOf(context, playsStore, member, (player) => _link(member, player)):
+          AppText.memberPickPlayer,
+      if (player != null && member.id != _store.me?.id)
+        () => _link(member, null): AppText.memberForgetPlayer,
+      if (canManage) ...{
+        () => _confirmAndRun(
+              AppText.communityGive,
+              sprintf(AppText.communityGiveWarningFormat, [member.username]),
+              () => _store.giveCommunity(_id, member.id),
+            ): AppText.communityGive,
+        () => _confirmAndRun(
+              AppText.communityRemoveMember,
+              sprintf(AppText.communityRemoveMemberWarningFormat, [member.username]),
+              () => _store.removeMember(_id, member.id),
+            ): AppText.communityRemoveMember,
+      },
+    });
+    if (mounted) {
+      await action?.call();
     }
-
-    await (isRemoving
-        ? _confirmAndRun(
-            AppText.communityRemoveMember,
-            sprintf(AppText.communityRemoveMemberWarningFormat, [member.username]),
-            () => _store.removeMember(_id, member.id),
-          )
-        : _confirmAndRun(
-            AppText.communityGive,
-            sprintf(AppText.communityGiveWarningFormat, [member.username]),
-            () => _store.giveCommunity(_id, member.id),
-          ));
   }
+
+  Future<void> _link(CommunityUser member, Player? player) => run(() async {
+        await widget.playsStore.link(member, player);
+        await widget.playsStore.load(_id);
+      });
 }

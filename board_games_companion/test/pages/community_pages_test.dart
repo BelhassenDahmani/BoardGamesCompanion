@@ -3,8 +3,10 @@ import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/pages/community/community_details_page.dart';
 import 'package:board_games_companion/pages/community/community_page.dart';
+import 'package:board_games_companion/pages/community/community_photo_view.dart';
 import 'package:board_games_companion/pages/community/game_table_form_page.dart';
 import 'package:board_games_companion/pages/community/game_table_page.dart';
+import 'package:board_games_companion/pages/community/member_statistics_page.dart';
 import 'package:board_games_companion/widgets/board_games/board_game_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,7 +58,11 @@ void main() {
 
   testWidgets('GIVEN no account WHEN signing up THEN a username is needed first', (tester) async {
     server.hasProfile = false;
-    await pump(tester, CommunityPage(store: server.store));
+    await pump(tester, CommunityPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+      ));
     await tester.enterText(find.byType(TextField).first, 'alex@example.com');
     await tester.enterText(find.byType(TextField).last, 'short');
     await tester.tap(find.text(AppText.communitySignUp).last);
@@ -79,7 +85,11 @@ void main() {
 
   testWidgets('GIVEN invitations WHEN accepting one THEN the server is told', (tester) async {
     await signIn(tester);
-    await pump(tester, CommunityPage(store: server.store));
+    await pump(tester, CommunityPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+      ));
     expect(find.text('Sunday Players'), findsOneWidget);
     await tester.tap(find.text(AppText.communityAccept).first);
     await settle(tester);
@@ -92,7 +102,12 @@ void main() {
     await signIn(tester);
     await pump(
       tester,
-      CommunityDetailsPage(store: server.store, communityId: FakeCommunityServer.communityId),
+      CommunityDetailsPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+        communityId: FakeCommunityServer.communityId,
+      ),
     );
     expect(find.text('Azul'), findsOneWidget);
     await tester.tap(find.text(AppText.communityGames));
@@ -118,6 +133,8 @@ void main() {
     expect(find.byType(BoardGameTile), findsNWidgets(2));
     await tester.tap(find.text('Azul'));
     await settle(tester);
+    await tester.tap(find.text(AppText.communityNewTable));
+    await settle(tester);
     final arguments = pushedRoutes.single.arguments! as GameTableFormArguments;
     expect(arguments.game!.name, 'Azul');
     expect(tester.takeException(), isNull);
@@ -127,7 +144,12 @@ void main() {
     await signIn(tester);
     await pump(
       tester,
-      CommunityDetailsPage(store: server.store, communityId: FakeCommunityServer.communityId),
+      CommunityDetailsPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+        communityId: FakeCommunityServer.communityId,
+      ),
     );
     await tester.tap(find.text(AppText.communityMembers));
     await settle(tester);
@@ -168,6 +190,8 @@ void main() {
     GameTablePage page(String tableId) => GameTablePage(
           key: ValueKey(tableId),
           store: server.store,
+          playsStore: server.playsStore,
+          mediaStore: server.mediaStore,
           boardGamesStore: data.boardGamesStore,
           playersStore: data.playersStore,
           tableId: tableId,
@@ -187,4 +211,127 @@ void main() {
     expect(find.text(AppText.tableCancel), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  CommunityDetailsPage details() => CommunityDetailsPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+        communityId: FakeCommunityServer.communityId,
+      );
+
+  Finder plus(String title) => find.byTooltip('$title +');
+
+  GameTableFormPage form([String? gameName]) => GameTableFormPage(
+        store: server.store,
+        arguments: GameTableFormArguments(
+          communityId: FakeCommunityServer.communityId,
+          game: gameName == null
+              ? null
+              : server.store
+                  .details(FakeCommunityServer.communityId)!
+                  .games
+                  .firstWhere((game) => game.name == gameName),
+        ),
+      );
+
+  testWidgets('GIVEN a game WHEN adding seats THEN it stops at its number of players',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, form('Duel'));
+    expect(tester.widget<IconButton>(_button(plus(AppText.tableSeats))).onPressed, isNull);
+    expect(find.text(AppText.tableMaxPlayers), findsNothing);
+
+    // Somebody owns an expansion for six
+    await tester.enterText(find.byType(TextField).first, 'brass');
+    await settle(tester);
+    expect(find.textContaining('6 at most, with Brass: More (casey)'), findsOneWidget);
+  });
+
+  testWidgets('GIVEN an unknown game WHEN setting its players THEN the seats follow',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, form());
+    await tester.enterText(find.byType(TextField).first, 'Homemade');
+    await settle(tester);
+    expect(tester.widget<IconButton>(_button(plus(AppText.tableSeats))).onPressed, isNull);
+    await tester.tap(plus(AppText.tableMaxPlayers));
+    await settle(tester);
+    await tester.tap(plus(AppText.tableSeats));
+    await settle(tester);
+    await tester.tap(find.text(AppText.communitySave));
+    await settle(tester);
+    expect(server.parametersOf('save_table')!['p_seats'], 5);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN photos WHEN filtering and opening them THEN the right ones are shown',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    await tester.tap(find.text(AppText.communityPhotos));
+    await settle(tester);
+    expect(find.text('Photos: 5'), findsOneWidget);
+    expect(find.textContaining('124 of 950 MB'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'azul casey');
+    await settle(tester);
+    expect(find.text('Photos: 1'), findsOneWidget);
+    await tester.tap(find.byType(CommunityPhotoView));
+    await settle(tester);
+    expect(find.text('Evening 3'), findsOneWidget);
+    expect(find.text('alex, casey'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN guides WHEN adding one THEN the title comes from YouTube', (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    await tester.tap(find.text(AppText.communityGuides));
+    await settle(tester);
+    expect(find.text('Guides: 2'), findsOneWidget);
+    await tester.tap(find.text(AppText.guidesAdd));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(0), 'youtu.be/dQw4w9WgXcQ');
+    await tester.enterText(find.byType(TextField).at(2), 'Azul');
+    await settle(tester);
+    await tester.tap(find.text(AppText.communitySave));
+    await settle(tester);
+    expect(server.parametersOf('add_guide'), {
+      'p_community': FakeCommunityServer.communityId,
+      'p_game_id': '2',
+      'p_game_name': 'Azul',
+      'p_url': 'https://youtu.be/dQw4w9WgXcQ',
+      'p_title': 'How to play',
+      'p_language': '',
+    });
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a member WHEN linking them to a player THEN the plays are shared',
+      (tester) async {
+    await signIn(tester);
+    await tester.runAsync(
+      () => server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id),
+    );
+    await pump(tester, details());
+    await tester.tap(find.text(AppText.communityMembers));
+    await settle(tester);
+    await tester.tap(find.text('Is it Casey?'));
+    await settle(tester);
+    await tester.tap(find.text(AppText.tableYes));
+    await settle(tester);
+    final plays = server.parametersOf('share_plays')!['p_plays'] as List<dynamic>;
+    expect(plays, hasLength(18));
+    expect(plays.toString(), isNot(contains('Longfellow')));
+
+    await tester.tap(find.text('blake').first);
+    await settle(tester);
+    await tester.tap(find.text(AppText.memberStats).last);
+    await settle(tester);
+    expect(find.byType(MemberStatisticsPage), findsOneWidget);
+    expect(find.text(AppText.playerStatsOverallSectionTitle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
+
+Finder _button(Finder tooltip) =>
+    find.ancestor(of: tooltip, matching: find.byType(IconButton));

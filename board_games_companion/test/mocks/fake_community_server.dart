@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/services/community_client.dart';
+import 'package:board_games_companion/stores/community_media_store.dart';
+import 'package:board_games_companion/stores/community_plays_store.dart';
 import 'package:board_games_companion/stores/community_store.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
@@ -13,7 +16,20 @@ import 'temporary_file_service.dart';
 class FakeCommunityServer {
   FakeCommunityServer({this.hasProfile = true}) {
     client = CommunityClient(fileService)..client = MockClient(_answer);
-    store = CommunityStore(client, (PlayerStatisticsTestData()..ownAllGames()).boardGamesStore);
+    data = PlayerStatisticsTestData()..ownAllGames();
+    store = CommunityStore(client, data.boardGamesStore, data.extrasStore);
+    playsStore = CommunityPlaysStore(
+      client,
+      store,
+      data.playersStore,
+      data.playthroughsStore,
+      data.scoresStore,
+      data.boardGamesStore,
+      data.extrasStore,
+      fileService,
+    );
+    mediaStore = CommunityMediaStore(client, store, data.extrasStore, fileService)
+      ..webClient = MockClient((_) async => Response(jsonEncode({'title': 'How to play'}), 200));
   }
 
   static const alexId = 'alex-id';
@@ -25,6 +41,9 @@ class FakeCommunityServer {
   final List<({String path, Json body, Map<String, String> headers})> requests = [];
   late final CommunityClient client;
   late final CommunityStore store;
+  late final PlayerStatisticsTestData data;
+  late final CommunityPlaysStore playsStore;
+  late final CommunityMediaStore mediaStore;
   bool hasProfile;
 
   /// Overrides the answer of a path, for example to make it fail.
@@ -48,11 +67,18 @@ class FakeCommunityServer {
       };
 
   Future<Response> _answer(Request request) async {
-    final body = request.body.isEmpty ? <String, dynamic>{} : jsonDecode(request.body) as Json;
+    final isFile = request.url.path.startsWith('/storage/');
+    final body = isFile || request.body.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(request.body) as Json;
     requests.add((path: request.url.path, body: body, headers: request.headers));
     final answer = answers[request.url.path];
     if (answer != null) {
       return answer;
+    }
+
+    if (isFile && request.method == 'GET') {
+      return Response.bytes(File('assets/icons/eagle.png').readAsBytesSync(), 200);
     }
 
     final Object? json = switch (request.url.pathSegments.last) {
@@ -93,9 +119,35 @@ class FakeCommunityServer {
           _game(blakeId, '1', 'Brass', minutes: 120),
           _game(blakeId, '2', 'Azul', minutes: 45, imageUrl: 'assets/icons/eagle.png'),
           _game(caseyId, '3', 'Duel', minutes: 30, maxPlayers: 2),
-          _game(caseyId, '4', 'Brass: More', isExpansion: true),
+          _game(caseyId, '4', 'Brass: More', isExpansion: true, maxPlayers: 6),
         ],
       'save_table' => 'new-table',
+      'community_plays' => {
+          'is_shared': true,
+          'plays': [
+            for (var i = 0; i < 6; i++) _play(i),
+          ],
+        },
+      'photos_size' => 123456789,
+      'add_photo' => 'new-photo',
+      'photos' => [
+          for (var i = 0; i < 5; i++)
+            {
+              'id': 'photo$i',
+              'community_id': communityId,
+              'user_id': i.isEven ? alexId : blakeId,
+              'user': {'username': i.isEven ? 'alex' : 'blake'},
+              'game_id': '$i',
+              'game_name': i < 3 ? 'Brass' : 'Azul',
+              'caption': 'Evening $i',
+              'taken_at': DateTime.utc(2026, 12, 20 - i, 20).toIso8601String(),
+              'player_ids': [alexId, if (i.isOdd) caseyId],
+            },
+        ],
+      'guides' => [
+          _guide('g1', alexId, 'Brass', 'Brass in 10 minutes', 'fr', 'https://youtu.be/dQw4w9WgXcQ'),
+          _guide('g2', blakeId, 'Azul', 'Azul explained', 'en', 'https://example.com/azul'),
+        ],
       _ => null,
     };
     return Response(
@@ -110,6 +162,47 @@ class FakeCommunityServer {
         'is_accepted': isAccepted,
         'requester': {'id': id, 'username': username},
         'addressee': {'id': alexId, 'username': 'alex'},
+      };
+
+  Json _play(int index) => {
+        'recorder_id': alexId,
+        'play_id': 'play$index',
+        'game_id': '1',
+        'game_name': index.isEven ? 'Brass' : 'Azul',
+        'image_url': null,
+        'is_coop': false,
+        'is_lowest': false,
+        'played_at': DateTime.now()
+            .toUtc()
+            .subtract(Duration(days: 20 * index + 1))
+            .toIso8601String(),
+        'seconds': 5400,
+        'players': [
+          {'user_id': alexId, 'username': 'alex', 'points': 40 + index},
+          {'user_id': blakeId, 'username': 'blake', 'points': 42, 'first': true},
+          {'points': 12},
+        ],
+      };
+
+  Json _guide(
+    String id,
+    String userId,
+    String gameName,
+    String title,
+    String language,
+    String url,
+  ) =>
+      {
+        'id': id,
+        'community_id': communityId,
+        'user_id': userId,
+        'user': {'username': userId.split('-').first},
+        'game_id': null,
+        'game_name': gameName,
+        'url': url,
+        'title': title,
+        'language': language,
+        'created_at': DateTime.utc(2026, 12, 1).toIso8601String(),
       };
 
   Json _user(String id, String username) => {

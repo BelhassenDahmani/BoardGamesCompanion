@@ -1,0 +1,174 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:collection/collection.dart';
+import 'package:injectable/injectable.dart';
+import 'package:mobx/mobx.dart';
+
+import '../models/community/community_models.dart';
+import '../models/community/shared_play.dart';
+import '../models/hive/player.dart';
+import '../models/hive/playthrough.dart';
+import '../services/community_client.dart';
+import '../services/file_service.dart';
+import '../utilities/shared_plays_converter.dart';
+import 'board_games_store.dart';
+import 'community_store.dart';
+import 'player_extras_store.dart';
+import 'players_store.dart';
+import 'playthroughs_store.dart';
+import 'scores_store.dart';
+
+/// Plays that the members of the communities have shared with each other.
+///
+/// The user tells which player of this phone is which member. From then on the plays with them
+/// show up in the statistics of that member, on every phone.
+@singleton
+class CommunityPlaysStore {
+  CommunityPlaysStore(
+    this._client,
+    this._communityStore,
+    this._playersStore,
+    this._playthroughsStore,
+    this._scoresStore,
+    this._boardGamesStore,
+    this._extrasStore,
+    this._fileService,
+  ) {
+    _communityStore.onSignedOut.add(() => runInAction(() => _playsByCommunityId.clear()));
+  }
+
+  // Text files are left out of the backups
+  static const String _fileName = 'community_shared_plays.txt';
+
+  final CommunityClient _client;
+  final CommunityStore _communityStore;
+  final PlayersStore _playersStore;
+  final PlaythroughsStore _playthroughsStore;
+  final ScoresStore _scoresStore;
+  final BoardGamesStore _boardGamesStore;
+  final PlayerExtrasStore _extrasStore;
+  final FileService _fileService;
+
+  final ObservableMap<String, CommunityPlays> _playsByCommunityId = ObservableMap();
+  Future<void>? _sharing;
+
+  CommunityPlays? of(String communityId) => _playsByCommunityId[communityId];
+
+  /// The plays that the user can see in all of their communities.
+  Iterable<SharedPlay> get allPlays => _communityStore.communities
+      .expand((community) => _playsByCommunityId[community.id]?.plays ?? const <SharedPlay>[]);
+
+  bool get isLoaded => _communityStore.communities
+      .any((community) => _playsByCommunityId.containsKey(community.id));
+
+  Future<void> load(String communityId) async {
+    await share();
+    final json = await _client.call('community_plays', {'p_community': communityId}) as Json;
+    runInAction(() => _playsByCommunityId[communityId] = CommunityPlays(
+          isShared: json['is_shared'] as bool? ?? false,
+          plays: (json['plays'] as List<dynamic>)
+              .map((play) => SharedPlay.fromJson(play as Json))
+              .toList(),
+        ));
+  }
+
+  Future<void> loadAll() async {
+    if (!_communityStore.isLoaded) {
+      await _communityStore.refresh();
+    }
+    for (final community in _communityStore.communities.toList()) {
+      await load(community.id);
+    }
+  }
+
+  Future<void> setShared(String communityId, {required bool isShared}) async {
+    await _client.call('set_shares_plays', {'p_community': communityId, 'p_shares': isShared});
+    await load(communityId);
+  }
+
+  // ------------------------------------------------------------------ who is who
+
+  Player? playerOf(CommunityUser user) => _playersStore.playersById[_playerIds[user.id]];
+
+  /// Null when the player isn't linked to an account.
+  String? userIdOf(Player player) => _userIdsByPlayerId[player.id];
+
+  String? gameNameOf(Playthrough playthrough) =>
+      _boardGamesStore.allBoardGamesMap[playthrough.boardGameId]?.name;
+
+  List<Player> get players => _playersStore.activePlayers;
+
+  /// A player of this phone with the same name as [user].
+  Player? suggestedPlayerOf(CommunityUser user) {
+    final username = user.username.toLowerCase();
+    bool isSame(String? name) =>
+        name != null && name.toLowerCase().replaceAll(RegExp(r'\s'), '') == username;
+    return players.firstWhereOrNull(
+      (player) =>
+          (isSame(player.name) || isSame(player.bggName)) &&
+          !_userIdsByPlayerId.containsKey(player.id),
+    );
+  }
+
+  Future<void> link(CommunityUser user, Player? player) async {
+    if (user.id == _client.userId) {
+      await _extrasStore.setMyPlayerId(player?.id);
+    } else {
+      await _extrasStore.setCommunityPlayer(user.id, player?.id);
+    }
+  }
+
+  Map<String, String> get _playerIds => {
+        ..._extrasStore.communityPlayers,
+        if (_client.userId != null && _extrasStore.myPlayerId != null)
+          _client.userId!: _extrasStore.myPlayerId!,
+      };
+
+  Map<String, String> get _userIdsByPlayerId =>
+      {for (final entry in _playerIds.entries) entry.value: entry.key};
+
+  // ------------------------------------------------------------------ sharing
+
+  /// Sends the plays with other members, but only when something has changed.
+  Future<void> share() => _sharing ??= _share().whenComplete(() => _sharing = null);
+
+  Future<void> _share() async {
+    final userId = _client.userId;
+    // Without any plays they just haven't been read from the phone yet
+    if (userId == null || _playthroughsStore.playthroughs.isEmpty || _scoresStore.scores.isEmpty) {
+      return;
+    }
+
+    final file = File(await _fileService.createDocumentsFilePath(_fileName));
+    final lastShared = file.existsSync() ? await file.readAsString() : '';
+    final hasSharedBefore = lastShared.startsWith(userId);
+    if (_extrasStore.communityPlayers.isEmpty && !hasSharedBefore) {
+      return;
+    }
+
+    final plays = createSharedPlays(
+      myUserId: userId,
+      userIdsByPlayerId: _userIdsByPlayerId,
+      playthroughs: _playthroughsStore.finishedPlaythroughs,
+      scores: _scoresStore.scores,
+      boardGamesById: _boardGamesStore.allBoardGamesMap,
+      firstPlayerIds: _extrasStore.firstPlayerIds,
+    );
+    final fingerprint = '$userId ${_fingerprintOf(jsonEncode(plays))}';
+    if (fingerprint != lastShared) {
+      await _client.call('share_plays', {'p_plays': plays});
+      await file.writeAsString(fingerprint, flush: true);
+    }
+  }
+
+  /// FNV-1a. The hash code of a string isn't the same after an update of the app.
+  String _fingerprintOf(String text) {
+    var hash = 0xcbf29ce484222325;
+    for (final unit in text.codeUnits) {
+      hash = (hash ^ unit) * 0x100000001b3;
+    }
+
+    return '${text.length}-${hash.toRadixString(16)}';
+  }
+}

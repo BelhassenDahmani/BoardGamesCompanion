@@ -60,9 +60,13 @@ import 'pages/settings/settings_view_model.dart';
 import 'services/bgg_import_service.dart';
 import 'services/bgg_sync_service.dart';
 import 'services/bgg_token_service.dart';
+import 'services/community_notifications.dart';
+import 'services/community_watcher.dart';
 import 'services/expansions_service.dart';
 import 'services/preferences_service.dart';
 import 'stores/board_games_store.dart';
+import 'stores/community_media_store.dart';
+import 'stores/community_plays_store.dart';
 import 'stores/community_store.dart';
 import 'stores/player_extras_store.dart';
 import 'stores/players_store.dart';
@@ -82,18 +86,21 @@ class BoardGamesCompanionApp extends StatefulWidget {
 class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
   late FirebaseAnalyticsObserver _analyticsObserver;
   late AnalyticsRouteObserver _analyticsRouteObserver;
+  final CommunityWatcher _communityWatcher = getIt<CommunityWatcher>();
 
   @override
   void initState() {
     super.initState();
     _analyticsObserver = getIt<FirebaseAnalyticsObserver>();
     _analyticsRouteObserver = getIt<AnalyticsRouteObserver>();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _communityWatcher.start());
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: AppText.appTitle,
+      navigatorKey: _communityWatcher.navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       localizationsDelegates: const [
@@ -131,6 +138,8 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 navigatingFromType: arguments.navigatingFromType,
                 preferencesService: preferencesService,
                 expansionsService: getIt<ExpansionsService>(),
+                communityStore: getIt<CommunityStore>(),
+                mediaStore: getIt<CommunityMediaStore>(),
               ),
             );
 
@@ -146,6 +155,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 viewModel: playersViewModel,
                 statisticsViewModel: getIt<PlayerStatisticsViewModel>(),
                 extrasStore: getIt<PlayerExtrasStore>(),
+                playsStore: getIt<CommunityPlaysStore>(),
               ),
             );
 
@@ -215,7 +225,12 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
           case CommunityPage.pageRoute:
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
-              builder: (_) => CommunityPage(store: getIt<CommunityStore>()),
+              builder: (_) => CommunityPage(
+                store: getIt<CommunityStore>(),
+                playsStore: getIt<CommunityPlaysStore>(),
+                mediaStore: getIt<CommunityMediaStore>(),
+                notifications: getIt<CommunityNotifications>(),
+              ),
             );
 
           case CommunityDetailsPage.pageRoute:
@@ -225,6 +240,8 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               settings: routeSettings,
               builder: (_) => CommunityDetailsPage(
                 store: getIt<CommunityStore>(),
+                playsStore: getIt<CommunityPlaysStore>(),
+                mediaStore: getIt<CommunityMediaStore>(),
                 communityId: communityId,
               ),
             );
@@ -247,6 +264,8 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               settings: routeSettings,
               builder: (_) => GameTablePage(
                 store: getIt<CommunityStore>(),
+                playsStore: getIt<CommunityPlaysStore>(),
+                mediaStore: getIt<CommunityMediaStore>(),
                 boardGamesStore: getIt<BoardGamesStore>(),
                 playersStore: getIt<PlayersStore>(),
                 tableId: tableId,
@@ -264,6 +283,9 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               pageBuilder: (_, __, ___) => EditPlaythroughPage(
                 viewModel: viewModel,
                 goBackPageRoute: arguments.goBackPageRoute,
+                communityStore: getIt<CommunityStore>(),
+                playsStore: getIt<CommunityPlaysStore>(),
+                mediaStore: getIt<CommunityMediaStore>(),
                 extrasStore: getIt<PlayerExtrasStore>(),
                 expansionsService: getIt<ExpansionsService>(),
               ),
@@ -275,7 +297,8 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
 
           case PlayerPlaysPage.pageRoute:
             final arguments = routeSettings.arguments as PlayerPlaysPageArguments;
-            final viewModel = _statisticsViewModel(arguments.player, arguments.isElsewhere);
+            final viewModel = arguments.source ??
+                _statisticsViewModel(arguments.player, arguments.isElsewhere);
 
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
@@ -289,7 +312,8 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
 
           case PlayerGamesPage.pageRoute:
             final arguments = routeSettings.arguments as PlayerGamesPageArguments;
-            final viewModel = _statisticsViewModel(arguments.player, arguments.isElsewhere);
+            final viewModel = arguments.source ??
+                _statisticsViewModel(arguments.player, arguments.isElsewhere);
 
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,

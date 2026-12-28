@@ -9,4 +9,7 @@ class TemporaryFileService extends FileService {
   @override
   Future<String> createDocumentsFilePath(String fileName, {String? filePath}) async =>
       '${directory.path}/$fileName';
+
+  @override
+  Future<String> createCacheFilePath(String fileName) async => '${directory.path}/$fileName';
 }

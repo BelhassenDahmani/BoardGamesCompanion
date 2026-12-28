@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
@@ -6,6 +8,9 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
+import '../../services/community_notifications.dart';
+import '../../stores/community_media_store.dart';
+import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -16,14 +21,24 @@ import '../../widgets/player_statistics/statistics_card.dart';
 import 'community_details_page.dart';
 import 'community_widgets.dart';
 import 'game_table_row.dart';
+import 'member_statistics_page.dart';
 
 /// The account of the user with their friends, communities and next tables.
 class CommunityPage extends StatefulWidget {
-  const CommunityPage({required this.store, super.key});
+  const CommunityPage({
+    required this.store,
+    required this.playsStore,
+    required this.mediaStore,
+    this.notifications,
+    super.key,
+  });
 
   static const String pageRoute = '/community';
 
   final CommunityStore store;
+  final CommunityPlaysStore playsStore;
+  final CommunityMediaStore mediaStore;
+  final CommunityNotifications? notifications;
 
   @override
   State<CommunityPage> createState() => _CommunityPageState();
@@ -36,6 +51,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   final _passwordController = TextEditingController();
   final _usernameController = TextEditingController();
   bool _isNewAccount = true;
+  bool? _hasNotifications;
 
   CommunityStore get _store => widget.store;
 
@@ -56,6 +72,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   }
 
   Future<void> _refresh() async {
+    unawaited(_checkNotifications());
     if (mounted) {
       await run(() => _store.refresh());
     }
@@ -304,6 +321,23 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
             children: [
               PlayerStatisticsRow(title: AppText.communityUsername, value: me.username),
               PlayerStatisticsRow(
+                title: AppText.memberMyStats,
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: MemberStatisticsPage.pageRoute),
+                    builder: (_) => MemberStatisticsPage(playsStore: widget.playsStore, user: me),
+                  ),
+                ),
+              ),
+              if (_hasNotifications != null)
+                PlayerStatisticsRow(
+                  title: AppText.newsTitle,
+                  subtitle: AppText.newsHint,
+                  value: _hasNotifications! ? AppText.newsOn : AppText.newsOff,
+                  onTap: () => _changeNotifications(),
+                ),
+              PlayerStatisticsRow(
                 title: AppText.communityChangePassword,
                 onTap: () => _changePassword(),
               ),
@@ -321,6 +355,22 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
         ],
       ),
     );
+  }
+
+  Future<void> _checkNotifications() async {
+    final isEnabled = await widget.notifications?.areEnabled();
+    if (mounted) {
+      setState(() => _hasNotifications = isEnabled);
+    }
+  }
+
+  /// Android only asks twice, then the user has to go to the settings.
+  Future<void> _changeNotifications() async {
+    final notifications = widget.notifications!;
+    if (_hasNotifications! || !await notifications.request()) {
+      await notifications.openSettings();
+    }
+    await _checkNotifications();
   }
 
   Widget _tables(String title, List<GameTable> tables) => StatisticsCard(
@@ -373,7 +423,16 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
       AppText.communityDeleteAccountWarning,
     );
     if (isConfirmed && mounted) {
-      await run(() => _store.deleteAccount());
+      await run(() async {
+        await _store.checkCanDeleteAccount();
+        for (final community in _store.communities.toList()) {
+          if (community.ownerId == _store.me?.id) {
+            await widget.mediaStore.deleteFilesOfCommunity(community.id);
+          }
+        }
+        await widget.mediaStore.deleteMyFiles();
+        await _store.deleteAccount();
+      });
     }
   }
 }

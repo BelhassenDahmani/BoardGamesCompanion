@@ -12,9 +12,17 @@ import 'file_service.dart';
 
 /// Has a [message] that can be shown to the user.
 class CommunityException implements Exception {
-  const CommunityException(this.message);
+  const CommunityException(this.message, {this.code});
+
+  /// The database hasn't got the function or the table yet.
+  static const Set<String> _outdatedCodes = {'PGRST202', 'PGRST205', '42P01', '42883'};
 
   final String message;
+
+  /// How the server calls the problem, if it has answered at all.
+  final String? code;
+
+  bool get isServerOutdated => _outdatedCodes.contains(code);
 
   @override
   String toString() => message;
@@ -29,6 +37,7 @@ class CommunityClient {
   CommunityClient(this._fileService);
 
   static const Duration _timeout = Duration(seconds: 20);
+  static const Duration _fileTimeout = Duration(minutes: 2);
   static const Duration _expiryMargin = Duration(minutes: 1);
 
   // Text files are left out of the backups, and the backups may be shared
@@ -39,8 +48,14 @@ class CommunityClient {
   @visibleForTesting
   Client client = Client();
 
+  /// The build for the test on an emulator talks to a made up server.
+  static const String _defaultUrl = String.fromEnvironment(
+    'COMMUNITY_URL',
+    defaultValue: 'https://rssdiywonrxhojzgemjb.supabase.co',
+  );
+
   @visibleForTesting
-  Uri baseUri = Uri.https('rssdiywonrxhojzgemjb.supabase.co');
+  Uri baseUri = Uri.parse(_defaultUrl);
 
   @visibleForTesting
   String publishableKey = 'sb_publishable_TOge197H-MiB9bQ_1IspQg_D02QKm5G';
@@ -52,16 +67,11 @@ class CommunityClient {
   String? get userId => _session?.userId;
 
   Future<void> load() async {
-    final file = await _file();
-    if (!file.existsSync()) {
-      return;
-    }
-
     try {
-      _session = _Session.fromJson(jsonDecode(await file.readAsString()) as Json);
+      _session = await _readSession();
     } catch (_) {
       // Signing in again is all it takes
-      await file.delete();
+      await (await _file()).delete();
     }
   }
 
@@ -99,6 +109,44 @@ class CommunityClient {
   Future<List<Json>> select(String table, Map<String, String> query) async =>
       (await _send('GET', '/rest/v1/$table', query: query) as List<dynamic>).cast<Json>();
 
+  /// The server cuts long lists, so this asks until there is nothing left. Needs an order.
+  Future<List<Json>> selectAll(String table, Map<String, String> query) async {
+    const pageSize = 1000;
+    final rows = <Json>[];
+    while (true) {
+      final page = await select(
+        table,
+        {...query, 'limit': '$pageSize', 'offset': '${rows.length}'},
+      );
+      rows.addAll(page);
+      if (page.length < pageSize) {
+        return rows;
+      }
+    }
+  }
+
+  Future<void> uploadFile(String path, Uint8List bytes, String contentType) => _send(
+        'POST',
+        '/storage/v1/object/$path',
+        bytes: bytes,
+        contentType: contentType,
+      );
+
+  Future<Uint8List> downloadFile(String path) async {
+    final response = await _sendRaw(
+      'GET',
+      '/storage/v1/object/authenticated/$path',
+      isFile: true,
+    );
+    if (response.statusCode != HttpStatus.ok) {
+      _read(response);
+    }
+
+    return response.bodyBytes;
+  }
+
+  Future<void> deleteFile(String path) => _send('DELETE', '/storage/v1/object/$path');
+
   Future<dynamic> call(String function, [Json parameters = const {}]) =>
       _send('POST', '/rest/v1/rpc/$function', body: parameters);
 
@@ -107,15 +155,45 @@ class CommunityClient {
     String path, {
     Map<String, String>? query,
     Json? body,
+    Uint8List? bytes,
+    String? contentType,
+  }) async =>
+      _read(await _sendRaw(
+        method,
+        path,
+        query: query,
+        body: body,
+        bytes: bytes,
+        contentType: contentType,
+        isFile: bytes != null,
+      ));
+
+  Future<Response> _sendRaw(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Json? body,
+    Uint8List? bytes,
+    String? contentType,
+    bool isFile = false,
   }) async {
     await _refreshIfNeeded();
-    var response = await _request(method, path, query: query, body: body);
+    Future<Response> send() => _request(
+          method,
+          path,
+          query: query,
+          body: body,
+          bytes: bytes,
+          contentType: contentType,
+          timeout: isFile ? _fileTimeout : _timeout,
+        );
+    final response = await send();
     if (response.statusCode == HttpStatus.unauthorized && isSignedIn) {
       await _refresh();
-      response = await _request(method, path, query: query, body: body);
+      return send();
     }
 
-    return _read(response);
+    return response;
   }
 
   Future<Json> _auth(String path, Json body, {Map<String, String>? query}) async =>
@@ -127,22 +205,27 @@ class CommunityClient {
     String path, {
     Map<String, String>? query,
     Json? body,
+    Uint8List? bytes,
+    String? contentType,
+    Duration timeout = _timeout,
     bool isAnonymous = false,
   }) async {
     final request = Request(method, baseUri.replace(path: path, queryParameters: query))
       ..headers.addAll({
         'apikey': publishableKey,
-        HttpHeaders.contentTypeHeader: 'application/json',
+        HttpHeaders.contentTypeHeader: contentType ?? 'application/json',
         if (!isAnonymous && isSignedIn)
           HttpHeaders.authorizationHeader: 'Bearer ${_session!.accessToken}',
       });
     if (body != null) {
       request.body = jsonEncode(body);
+    } else if (bytes != null) {
+      request.bodyBytes = bytes;
     }
 
     try {
-      return await Response.fromStream(await client.send(request).timeout(_timeout))
-          .timeout(_timeout);
+      return await Response.fromStream(await client.send(request).timeout(timeout))
+          .timeout(timeout);
     } on TimeoutException {
       throw const CommunityException(AppText.communityErrorOffline);
     } on SocketException {
@@ -164,16 +247,17 @@ class CommunityClient {
     }
 
     final error = json is Json ? json : const <String, dynamic>{};
-    final codes = [error['error_code'], error['code'], error['message']];
+    final codes = [error['error_code'], error['code'], error['error'], error['message']];
     for (final code in codes) {
       final message = AppText.communityErrors[code];
       if (message != null) {
-        throw CommunityException(message);
+        throw CommunityException(message, code: '$code');
       }
     }
 
     throw CommunityException(
       '${AppText.communityErrorUnknown} (${error['message'] ?? error['msg'] ?? response.statusCode})',
+      code: '${error['code'] ?? error['error'] ?? response.statusCode}',
     );
   }
 
@@ -188,7 +272,13 @@ class CommunityClient {
   Future<void> _refresh() =>
       _refreshing ??= _requestNewSession().whenComplete(() => _refreshing = null);
 
+  ///
+  /// The check for news in the background shares the session, so it might have refreshed it before.
   Future<void> _requestNewSession() async {
+    if (await _adoptStoredSession()) {
+      return;
+    }
+
     final response = await _request(
       'POST',
       '/auth/v1/token',
@@ -197,17 +287,50 @@ class CommunityClient {
       isAnonymous: true,
     );
     if (response.statusCode >= 400 && response.statusCode < 500 && response.statusCode != 429) {
+      if (await _adoptStoredSession()) {
+        return;
+      }
       await _setSession(null);
       throw const CommunityException(AppText.communityErrorSignInAgain);
     }
-    await _setSession(_Session.fromAuth(_read(response) as Json));
+    final session = _Session.fromAuth(_read(response) as Json);
+    if (!(await _file()).existsSync()) {
+      // Signed out in the meantime
+      _session = null;
+      throw const CommunityException(AppText.communityErrorSignInAgain);
+    }
+    await _setSession(session);
+  }
+
+  /// Returns whether another part of the app has got a newer session.
+  Future<bool> _adoptStoredSession() async {
+    final stored = await _readSession();
+    if (stored == null ||
+        stored.userId != _session?.userId ||
+        stored.refreshToken == _session?.refreshToken ||
+        stored.expiresAt.isBefore(DateTime.now().add(_expiryMargin))) {
+      return false;
+    }
+
+    _session = stored;
+    return true;
+  }
+
+  Future<_Session?> _readSession() async {
+    final file = await _file();
+    return file.existsSync()
+        ? _Session.fromJson(jsonDecode(await file.readAsString()) as Json)
+        : null;
   }
 
   Future<void> _setSession(_Session? session) async {
     _session = session;
     final file = await _file();
     if (session != null) {
-      await file.writeAsString(jsonEncode(session.toJson()), flush: true);
+      // Never leave half a file for the other part of the app to read
+      final temporaryFile = File('${file.path}.$hashCode.tmp');
+      await temporaryFile.writeAsString(jsonEncode(session.toJson()), flush: true);
+      await temporaryFile.rename(file.path);
     } else if (file.existsSync()) {
       await file.delete();
     }

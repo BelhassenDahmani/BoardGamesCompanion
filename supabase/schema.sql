@@ -71,6 +71,57 @@ create table if not exists public.shared_games (
 
 -- Added later
 alter table public.shared_games add column if not exists image_url text;
+-- The game that an expansion belongs to, when its owner has picked one by hand
+alter table public.shared_games add column if not exists base_game_id text;
+
+-- Plays that members took part in, as recorded on the phone of one of them. The ones who aren't
+-- members have no name here.
+alter table public.community_members
+  add column if not exists shares_plays boolean not null default true;
+create table if not exists public.shared_plays (
+  recorder_id uuid not null references public.profiles (id) on delete cascade,
+  play_id text not null check (char_length(play_id) <= 64),
+  game_id text not null check (char_length(game_id) <= 64),
+  game_name text not null check (char_length(game_name) <= 200),
+  image_url text,
+  is_coop boolean not null,
+  is_lowest boolean not null,
+  played_at timestamptz not null,
+  seconds int not null,
+  players jsonb not null check (
+    jsonb_typeof(players) = 'array' and octet_length(players::text) <= 10000
+  ),
+  primary key (recorder_id, play_id)
+);
+
+-- The pictures themselves are files in the storage, named after the community and the photo.
+create table if not exists public.photos (
+  id uuid primary key default gen_random_uuid(),
+  community_id uuid not null references public.communities (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  game_id text check (char_length(game_id) <= 64),
+  game_name text not null default '' check (char_length(game_name) <= 200),
+  caption text not null default '' check (char_length(caption) <= 500),
+  taken_at timestamptz not null,
+  player_ids uuid[] not null default '{}' check (cardinality(player_ids) <= 50),
+  size int not null check (size between 1 and 2097152),
+  created_at timestamptz not null default now()
+);
+create index if not exists photos_community on public.photos (community_id);
+
+-- Links to videos about a game.
+create table if not exists public.guides (
+  id uuid primary key default gen_random_uuid(),
+  community_id uuid not null references public.communities (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  game_id text check (char_length(game_id) <= 64),
+  game_name text not null check (char_length(game_name) between 1 and 200),
+  url text not null check (url ~ '^https://[^[:space:]]+$' and char_length(url) <= 500),
+  title text not null check (char_length(title) between 1 and 200),
+  language text not null default '' check (char_length(language) <= 8),
+  created_at timestamptz not null default now()
+);
+create index if not exists guides_community on public.guides (community_id);
 
 create table if not exists public.game_tables (
   id uuid primary key default gen_random_uuid(),
@@ -160,7 +211,8 @@ declare
 begin
   foreach v_table in array array[
     'profiles', 'friendships', 'communities', 'community_codes', 'community_members',
-    'community_invites', 'shared_games', 'game_tables', 'table_players'
+    'community_invites', 'shared_games', 'shared_plays', 'photos', 'guides', 'game_tables',
+    'table_players'
   ] loop
     execute format('alter table public.%I enable row level security', v_table);
     execute format('drop policy if exists "read" on public.%I', v_table);
@@ -187,6 +239,12 @@ create policy "read" on public.community_invites for select to authenticated
 -- The games of others come from the community_games function
 create policy "read" on public.shared_games for select to authenticated
   using (user_id = auth.uid());
+create policy "read" on public.shared_plays for select to authenticated
+  using (recorder_id = auth.uid());
+create policy "read" on public.photos for select to authenticated
+  using (private.is_member(community_id) or user_id = auth.uid());
+create policy "read" on public.guides for select to authenticated
+  using (private.is_member(community_id));
 create policy "read" on public.game_tables for select to authenticated
   using (private.can_see_table(id));
 create policy "read" on public.table_players for select to authenticated
@@ -496,17 +554,19 @@ begin
   end if;
   delete from public.shared_games where user_id = v_me;
   insert into public.shared_games
-    (user_id, game_id, name, min_players, max_players, minutes, is_expansion, image_url)
+    (user_id, game_id, name, min_players, max_players, minutes, is_expansion, image_url,
+      base_game_id)
   select v_me, g.game_id, left(g.name, 200), g.min_players, g.max_players, g.minutes,
     coalesce(g.is_expansion, false),
     -- Only photos of BGG, so that nobody can make the others load something else
     case
       when g.image_url like 'https://cf.geekdo-images.com/%' and char_length(g.image_url) <= 500
       then g.image_url
-    end
+    end,
+    left(g.base_game_id, 64)
   from jsonb_to_recordset(p_games) as g(
     game_id text, name text, min_players int, max_players int, minutes int, is_expansion boolean,
-    image_url text
+    image_url text, base_game_id text
   )
   on conflict do nothing;
 end;
@@ -521,7 +581,7 @@ begin
     select jsonb_agg(jsonb_build_object(
       'user_id', g.user_id, 'game_id', g.game_id, 'name', g.name, 'min_players', g.min_players,
       'max_players', g.max_players, 'minutes', g.minutes, 'is_expansion', g.is_expansion,
-      'image_url', g.image_url
+      'image_url', g.image_url, 'base_game_id', g.base_game_id
     ))
     from public.shared_games g
     join public.community_members m on m.user_id = g.user_id
@@ -529,6 +589,221 @@ begin
   ), '[]'::jsonb);
 end;
 $$;
+
+-- ------------------------------------------------------------------ plays
+
+create or replace function public.set_shares_plays(p_community uuid, p_shares boolean)
+returns void language sql security definer set search_path = '' as $$
+  update public.community_members set shares_plays = p_shares
+  where community_id = p_community and user_id = auth.uid();
+$$;
+
+-- Replaces everything that was shared before.
+create or replace function public.share_plays(p_plays jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+begin
+  if jsonb_typeof(p_plays) <> 'array' or jsonb_array_length(p_plays) > 20000 then
+    raise exception 'too_many';
+  end if;
+  delete from public.shared_plays where recorder_id = v_me and play_id not in (
+    select e ->> 'play_id' from jsonb_array_elements(p_plays) e where e ->> 'play_id' is not null
+  );
+  insert into public.shared_plays as s
+  select distinct on (g.play_id) v_me, g.play_id, g.game_id, left(g.game_name, 200),
+    case
+      when g.image_url like 'https://cf.geekdo-images.com/%' and char_length(g.image_url) <= 500
+      then g.image_url
+    end,
+    coalesce(g.is_coop, false), coalesce(g.is_lowest, false), g.played_at,
+    greatest(coalesce(g.seconds, 0), 0), g.players
+  from jsonb_to_recordset(p_plays) as g(
+    play_id text, game_id text, game_name text, image_url text, is_coop boolean,
+    is_lowest boolean, played_at timestamptz, seconds int, players jsonb
+  )
+  on conflict (recorder_id, play_id) do update set
+    game_id = excluded.game_id, game_name = excluded.game_name, image_url = excluded.image_url,
+    is_coop = excluded.is_coop, is_lowest = excluded.is_lowest, played_at = excluded.played_at,
+    seconds = excluded.seconds, players = excluded.players
+  where s is distinct from excluded;
+end;
+$$;
+
+-- The plays recorded by members who share theirs. Whoever doesn't share, or isn't a member, has
+-- no name in them, except for themselves.
+create or replace function public.community_plays(p_community uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_me uuid := auth.uid();
+begin
+  perform private.require_member(p_community);
+  return jsonb_build_object(
+    'is_shared', (
+      select shares_plays from public.community_members
+      where community_id = p_community and user_id = v_me
+    ),
+    'plays', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'recorder_id', p.recorder_id, 'play_id', p.play_id, 'game_id', p.game_id,
+        'game_name', p.game_name, 'image_url', p.image_url, 'is_coop', p.is_coop,
+        'is_lowest', p.is_lowest, 'played_at', p.played_at, 'seconds', p.seconds,
+        'players', q.players
+      ))
+      from public.shared_plays p
+      join public.community_members r on r.community_id = p_community
+        and r.user_id = p.recorder_id and r.shares_plays
+      cross join lateral (
+        select count(m.user_id) as members, jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+          'user_id', m.user_id, 'username', u.username, 'points', x.e -> 'points',
+          'place', x.e -> 'place', 'tie', x.e -> 'tie', 'win', x.e -> 'win',
+          'first', x.e -> 'first'
+        )) order by x.n) as players
+        from jsonb_array_elements(p.players) with ordinality x(e, n)
+        left join public.community_members m on m.community_id = p_community
+          and m.user_id::text = x.e ->> 'user_id' and (m.shares_plays or m.user_id = v_me)
+        left join public.profiles u on u.id = m.user_id
+      ) q
+      where q.members > 0
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+-- ------------------------------------------------------------------ photos and guides
+
+-- Comes before the upload of the file, which is only accepted for a photo that is known here.
+create or replace function public.add_photo(
+  p_community uuid, p_game_id text, p_game_name text, p_caption text, p_taken_at timestamptz,
+  p_players uuid[], p_size int
+)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_id uuid;
+begin
+  perform private.require_member(p_community);
+  -- The free project has 1 GB for everyone
+  if public.photos_size() + p_size > 950000000 then
+    raise exception 'photos_full';
+  end if;
+  insert into public.photos
+    (community_id, user_id, game_id, game_name, caption, taken_at, player_ids, size)
+  values (
+    p_community, v_me, p_game_id, coalesce(trim(p_game_name), ''), coalesce(trim(p_caption), ''),
+    p_taken_at,
+    array(
+      select user_id from public.community_members
+      where community_id = p_community and user_id = any (p_players)
+    ),
+    p_size
+  )
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Comes after the deletion of the file.
+create or replace function public.delete_photo(p_photo uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.photos p where p.id = p_photo and (
+    p.user_id = auth.uid()
+    or exists (
+      select 1 from public.communities c where c.id = p.community_id and c.owner_id = auth.uid()
+    )
+  );
+  if not found then
+    raise exception 'photo_not_found';
+  end if;
+end;
+$$;
+
+-- How much of the storage is used, by all communities together.
+create or replace function public.photos_size()
+returns bigint language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(size), 0)::bigint from public.photos;
+$$;
+
+create or replace function public.add_guide(
+  p_community uuid, p_game_id text, p_game_name text, p_url text, p_title text, p_language text
+)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_id uuid;
+begin
+  perform private.require_member(p_community);
+  if (select count(*) from public.guides where user_id = v_me) >= 2000 then
+    raise exception 'too_many';
+  end if;
+  insert into public.guides (community_id, user_id, game_id, game_name, url, title, language)
+  values (
+    p_community, v_me, p_game_id, trim(p_game_name), trim(p_url), left(trim(p_title), 200),
+    coalesce(p_language, '')
+  )
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.delete_guide(p_guide uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.guides g where g.id = p_guide and (
+    g.user_id = auth.uid()
+    or exists (
+      select 1 from public.communities c where c.id = g.community_id and c.owner_id = auth.uid()
+    )
+  );
+  if not found then
+    raise exception 'guide_not_found';
+  end if;
+end;
+$$;
+
+create or replace function private.can_see_photo(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.photos p
+    where p.community_id || '/' || p.id = p_name and private.is_member(p.community_id)
+  );
+$$;
+
+create or replace function private.can_add_photo(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.photos p
+    where p.community_id || '/' || p.id = p_name and p.user_id = auth.uid()
+      and private.is_member(p.community_id)
+  );
+$$;
+
+create or replace function private.can_delete_photo(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.photos p
+    join public.communities c on c.id = p.community_id
+    where p.community_id || '/' || p.id = p_name and auth.uid() in (p.user_id, c.owner_id)
+  );
+$$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 2097152, array['image/jpeg', 'image/png'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "see photos" on storage.objects;
+create policy "see photos" on storage.objects for select to authenticated
+  using (
+    bucket_id = 'photos' and (private.can_see_photo(name) or private.can_delete_photo(name))
+  );
+drop policy if exists "add photos" on storage.objects;
+create policy "add photos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and private.can_add_photo(name));
+drop policy if exists "delete photos" on storage.objects;
+create policy "delete photos" on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and private.can_delete_photo(name));
 
 -- ------------------------------------------------------------------ tables
 
@@ -679,7 +954,8 @@ revoke all on all functions in schema private from public, anon, authenticated;
 grant usage on schema private to authenticated;
 grant execute on function
   private.is_member(uuid, uuid), private.can_see_community(uuid), private.can_see_table(uuid),
-  private.can_see_profile(uuid)
+  private.can_see_profile(uuid), private.can_see_photo(text), private.can_add_photo(text),
+  private.can_delete_photo(text)
 to authenticated;
 
 do $$
@@ -692,7 +968,9 @@ begin
       'create_profile', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
       'create_community', 'rename_community', 'delete_community', 'give_community', 'renew_code',
       'join_with_code', 'invite_to_community', 'answer_invite', 'remove_member',
-      'set_shares_games', 'share_games', 'community_games', 'save_table', 'cancel_table',
+      'set_shares_games', 'share_games', 'community_games', 'set_shares_plays', 'share_plays',
+      'community_plays', 'add_photo', 'delete_photo', 'photos_size', 'add_guide', 'delete_guide',
+      'save_table', 'cancel_table',
       'invite_to_table', 'remove_from_table', 'join_table', 'leave_table', 'ping'
     )
   loop

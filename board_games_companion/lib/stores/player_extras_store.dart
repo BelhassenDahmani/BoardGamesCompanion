@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
 import '../models/bgg/bgg_play_record.dart';
+import '../models/community/community_media.dart';
 import '../models/hive/board_game_details.dart';
 import '../services/file_service.dart';
 
@@ -30,6 +31,9 @@ class PlayerExtrasStore {
   final ObservableMap<String, String> _movedFrom = ObservableMap.of({});
   final ObservableMap<String, List<BggPlayRecord>> _elsewherePlays = ObservableMap.of({});
 
+  final ObservableMap<String, String> _communityPlayers = ObservableMap.of({});
+  final ObservableList<GameGuide> _guides = ObservableList();
+
   String? get myPlayerId => _myPlayerId.value;
 
   /// Ids of the players who started, by the id of the playthrough.
@@ -50,6 +54,12 @@ class PlayerExtrasStore {
 
   /// Ids of the expansions that plays were moved from, by the id of the playthrough.
   Map<String, String> get movedFrom => _movedFrom;
+
+  /// Ids of the players who have an account, by the id of the account.
+  Map<String, String> get communityPlayers => _communityPlayers;
+
+  /// Links to videos that only the user sees.
+  List<GameGuide> get guides => _guides;
 
   List<BggPlayRecord> elsewherePlays(String playerId) => _elsewherePlays[playerId] ?? const [];
 
@@ -77,7 +87,18 @@ class PlayerExtrasStore {
               .toList(),
         ),
       );
+      final communityPlayers =
+          (json['communityPlayers'] as Map<String, dynamic>? ?? {}).cast<String, String>();
+      final guides = (json['guides'] as List<dynamic>? ?? [])
+          .map((guide) => GameGuide.fromJson(guide as Map<String, dynamic>))
+          .toList();
       runInAction(() {
+        _communityPlayers
+          ..clear()
+          ..addAll(communityPlayers);
+        _guides
+          ..clear()
+          ..addAll(guides);
         _myPlayerId.value = json['myPlayerId'] as String?;
         _firstPlayerIds
           ..clear()
@@ -150,6 +171,29 @@ class PlayerExtrasStore {
     await _save();
   }
 
+  /// A player can only be one member.
+  Future<void> setCommunityPlayer(String userId, String? playerId) async {
+    runInAction(() {
+      _communityPlayers.removeWhere((_, otherPlayerId) => otherPlayerId == playerId);
+      if (playerId == null) {
+        _communityPlayers.remove(userId);
+      } else {
+        _communityPlayers[userId] = playerId;
+      }
+    });
+    await _save();
+  }
+
+  Future<void> addGuide(GameGuide guide) async {
+    runInAction(() => _guides.insert(0, guide));
+    await _save();
+  }
+
+  Future<void> removeGuide(String id) async {
+    runInAction(() => _guides.removeWhere((guide) => guide.id == id));
+    await _save();
+  }
+
   Future<void> _save() async {
     final file = await _file();
     final temporaryFile = File('${file.path}.tmp');
@@ -160,6 +204,8 @@ class PlayerExtrasStore {
         'expansionIds': Map<String, List<String>>.of(_expansionIds),
         'baseGameIds': Map<String, String>.of(_baseGameIds),
         'movedFrom': Map<String, String>.of(_movedFrom),
+        'communityPlayers': Map<String, String>.of(_communityPlayers),
+        'guides': _guides.map((guide) => guide.toJson()).toList(),
         'elsewherePlays': <String, dynamic>{
           for (final entry in _elsewherePlays.entries)
             entry.key: entry.value.map((play) => play.toJson()).toList(),
