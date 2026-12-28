@@ -231,7 +231,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                       children: [
                         for (final member in otherMembers)
                           CommunityToggle(
-                            label: member.username,
+                            label: member.name,
                             isActive: _invitedIds.contains(member.id),
                             onChanged: (isInvited) => setState(
                               () => isInvited
@@ -277,7 +277,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
         : sprintf(AppText.tableMaxPlayersExpansionFormat, [
             _maxPlayers,
             expansion.name,
-            expansion.owners.map((owner) => owner.username).join(', '),
+            expansion.owners.map((owner) => owner.name).join(', '),
           ]);
   }
 

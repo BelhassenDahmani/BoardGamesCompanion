@@ -41,7 +41,7 @@ class CommunityMediaStore {
   static const int totalSize = 950000000;
 
   static const String _cacheDirectory = 'community_photos';
-  static const String _user = 'user:profiles(username)';
+  static const String _user = 'user:profiles(*)';
 
   final CommunityClient _client;
   final CommunityStore _communityStore;

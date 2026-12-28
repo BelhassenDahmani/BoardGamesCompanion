@@ -20,7 +20,7 @@ class CommunityStore {
   CommunityStore(this._client, this._boardGamesStore, this._extrasStore);
 
   static const String _tableColumns =
-      '*,community:communities(name),players:table_players(user_id,status,profile:profiles(username))';
+      '*,community:communities(name),players:table_players(user_id,status,profile:profiles(*))';
   static const Duration _pastTables = Duration(days: 60);
 
   final CommunityClient _client;
@@ -129,7 +129,14 @@ class CommunityStore {
 
   Future<void> changePassword(String password) => _client.changePassword(password);
 
-  Future<void> createProfile(String username) => _change('create_profile', {'p_username': username});
+  Future<void> createProfile(String username) =>
+      _change('create_profile', {'p_username': username});
+
+  /// The username stays, so that friends can still find the user.
+  Future<void> setDisplayName(String name) => _change('set_display_name', {'p_name': name});
+
+  int _compareNames(CommunityUser user, CommunityUser otherUser) =>
+      user.name.toLowerCase().compareTo(otherUser.name.toLowerCase());
 
   /// Loads everything but the details of the communities.
   Future<void> refresh() async {
@@ -149,7 +156,7 @@ class CommunityStore {
       return;
     }
 
-    final profiles = await _client.select('profiles', {'id': 'eq.$userId', 'select': 'id,username'});
+    final profiles = await _client.select('profiles', {'id': 'eq.$userId', 'select': '*'});
     if (profiles.isEmpty) {
       runInAction(() {
         _me.value = null;
@@ -161,8 +168,8 @@ class CommunityStore {
     final [friendshipRows, memberRows, inviteRows, tableRows] = await Future.wait([
       _client.select('friendships', {
         'select': 'requester_id,is_accepted,'
-            'requester:profiles!friendships_requester_id_fkey(id,username),'
-            'addressee:profiles!friendships_addressee_id_fkey(id,username)',
+            'requester:profiles!friendships_requester_id_fkey(*),'
+            'addressee:profiles!friendships_addressee_id_fkey(*)',
       }),
       _client.select('community_members', {
         'user_id': 'eq.$userId',
@@ -171,7 +178,7 @@ class CommunityStore {
       _client.select('community_invites', {
         'user_id': 'eq.$userId',
         'select': 'community:communities(id,name),'
-            'inviter:profiles!community_invites_invited_by_fkey(username)',
+            'inviter:profiles!community_invites_invited_by_fkey(*)',
       }),
       _client.select('game_tables', {
         'starts_at': 'gte.${_sinceYesterday()}',
@@ -192,7 +199,7 @@ class CommunityStore {
             isAccepted: row['is_accepted'] as bool,
             isSentByMe: row['requester_id'] == userId,
           ),
-      ]..sort((friendship, other) => friendship.user.username.compareTo(other.user.username)));
+      ]..sort((friendship, other) => _compareNames(friendship.user, other.user)));
       _replace(communities, [
         for (final row in memberRows)
           Community(
@@ -208,7 +215,7 @@ class CommunityStore {
           CommunityInvite(
             communityId: (row['community'] as Json)['id'] as String,
             communityName: (row['community'] as Json)['name'] as String,
-            invitedBy: (row['inviter'] as Json?)?['username'] as String? ?? '?',
+            invitedBy: CommunityUser.fromJson(row['inviter'] as Json?, id: '').name,
           ),
       ]);
       _replace(tables, tableRows.map((row) => GameTable.fromJson(row)).toList());
@@ -229,11 +236,11 @@ class CommunityStore {
     final [memberRows, inviteRows, tableRows, codeRows] = await Future.wait([
       _client.select('community_members', {
         ...inCommunity,
-        'select': 'user:profiles(id,username)',
+        'select': 'user:profiles(*)',
       }),
       _client.select('community_invites', {
         ...inCommunity,
-        'select': 'user:profiles!community_invites_user_id_fkey(id,username)',
+        'select': 'user:profiles!community_invites_user_id_fkey(*)',
       }),
       _client.select('game_tables', {
         ...inCommunity,
@@ -247,7 +254,7 @@ class CommunityStore {
 
     List<CommunityUser> usersOf(List<Json> rows) =>
         rows.map((row) => CommunityUser.fromJson(row['user'] as Json)).toList()
-          ..sort((user, otherUser) => user.username.compareTo(otherUser.username));
+          ..sort((user, otherUser) => _compareNames(user, otherUser));
     final members = usersOf(memberRows);
     runInAction(() => _details[communityId] = CommunityDetails(
           members: members,

@@ -159,7 +159,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
             title: table.communityName,
             subtitle: host.isEmpty
                 ? null
-                : sprintf(AppText.tableHostFormat, [host.first.username]),
+                : sprintf(AppText.tableHostFormat, [host.first.name]),
             hasSeparator: false,
           ),
           if (table.notes.isNotEmpty)
@@ -214,7 +214,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               for (final user in table.withStatus(status))
                 PlayerStatisticsRow(
                   leading: CommunityUserAvatar(user: user),
-                  title: user.username,
+                  title: user.name,
                   onTap: isHost && !isOver && user.id != myId
                       ? () => _removePlayer(table, user)
                       : null,
@@ -326,7 +326,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
   Future<void> _removePlayer(GameTable table, CommunityUser user) async {
     final isConfirmed = await confirm(
       AppText.tablePlayers,
-      sprintf(AppText.tableRemovePlayerFormat, [user.username]),
+      sprintf(AppText.tableRemovePlayerFormat, [user.name]),
     );
     if (isConfirmed && mounted) {
       await run(() => _store.removeFromTable(table, user.id));
@@ -352,7 +352,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
             final status = table.statusOf(member.id);
             return status == null || status == TablePlayerStatus.declined;
           }).toList(),
-          nameOf: (member) => member.username,
+          nameOf: (member) => member.name,
           leadingOf: (member) => CommunityUserAvatar(user: member),
         ),
       ),
@@ -381,7 +381,8 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
 
   /// Players of this phone who are at the table, either linked or with the same name.
   List<Player> _localPlayers(List<CommunityUser> users) {
-    final usernames = users.map((user) => user.username).toSet();
+    final usernames =
+        users.expand((user) => [user.username, user.name.toLowerCase()]).toSet();
     final linkedPlayers = users.map((user) => widget.playsStore.playerOf(user)?.id).toSet();
     return widget.playersStore.activePlayers
         .where((player) =>

@@ -47,7 +47,7 @@ class GuideRow extends StatelessWidget {
               title: guide.title,
               subtitle: [
                 if (hasGameName) guide.gameName,
-                guide.isPrivate ? AppText.guidesOnlyMe : guide.user?.username ?? '?',
+                guide.isPrivate ? AppText.guidesOnlyMe : guide.user?.name ?? '?',
                 if (guide.language.isNotEmpty) guideLanguages[guide.language] ?? guide.language,
               ].join(', '),
               hasSeparator: false,

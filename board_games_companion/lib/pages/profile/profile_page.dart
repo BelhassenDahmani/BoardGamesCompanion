@@ -53,6 +53,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage>
     with CommunityActions, AutomaticKeepAliveClientMixin {
   static const double _avatarSize = 96;
+  static const double _editIconSize = 18;
 
   CommunityStore get _store => widget.store;
 
@@ -115,7 +116,8 @@ class _ProfilePageState extends State<ProfilePage>
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   if (isBusy) const LinearProgressIndicator(),
-                  if (me == null) _whoAmI() else _header(me),
+                  if (me != null || _store.me != null) _header(me),
+                  if (me == null) _whoAmI(),
                   ..._community(),
                   if (me != null) ...[
                     Padding(
@@ -148,36 +150,71 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
-  Widget _header(Player me) {
+  Widget _header(Player? me) {
     final username = _store.me?.username;
+    final name = _store.me?.displayName ?? me?.name ?? username ?? '';
     return Padding(
       padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
       child: Column(
         children: [
-          PlayerStatisticsAvatar(player: me, size: _avatarSize),
+          if (me != null) PlayerStatisticsAvatar(player: me, size: _avatarSize),
           const SizedBox(height: Dimensions.standardSpacing),
-          Text(me.name ?? '', style: AppTheme.titleTextStyle, textAlign: TextAlign.center),
+          InkWell(
+            onTap: isBusy ? null : () => _rename(name),
+            child: Padding(
+              padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      style: AppTheme.titleTextStyle,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(width: Dimensions.standardSpacing),
+                  const Icon(Icons.edit, color: AppColors.accentColor, size: _editIconSize),
+                ],
+              ),
+            ),
+          ),
           if (username != null)
             Text(
               '@$username',
               style: AppTheme.theme.textTheme.bodyLarge?.copyWith(color: AppColors.accentColor),
             ),
-          if (me.bggName?.isNotEmpty ?? false)
+          if (me?.bggName?.isNotEmpty ?? false)
             Text(
-              sprintf(AppText.profileBggFormat, [me.bggName]),
+              sprintf(AppText.profileBggFormat, [me!.bggName]),
               style: AppTheme.theme.textTheme.titleMedium,
             ),
-          CommunityTextButton(
-            title: AppText.profileEdit,
-            onPressed: () => Navigator.pushNamed(
-              context,
-              PlayerPage.pageRoute,
-              arguments: PlayerPageArguments(player: me),
+          if (me != null)
+            CommunityTextButton(
+              title: AppText.profileEdit,
+              onPressed: () => Navigator.pushNamed(
+                context,
+                PlayerPage.pageRoute,
+                arguments: PlayerPageArguments(player: me),
+              ),
             ),
-          ),
         ],
       ),
     );
+  }
+
+  Future<void> _rename(String name) async {
+    final newName = await askForText(
+      AppText.profileRename,
+      AppText.profileName,
+      initialText: name,
+      notice: _store.me == null
+          ? null
+          : sprintf(AppText.profileRenameNoticeFormat, [_store.me!.username]),
+    );
+    if (newName != null && newName != name && mounted) {
+      await run(() => widget.playsStore.rename(newName));
+    }
   }
 
   Widget _whoAmI() => StatisticsCard(

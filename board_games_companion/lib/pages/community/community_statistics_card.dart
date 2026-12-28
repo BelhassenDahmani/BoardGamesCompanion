@@ -113,15 +113,15 @@ class _CommunityStatisticsCardState extends State<CommunityStatisticsCard>
       leading: CommunityUserAvatar(user: member),
       title: isMe
           ? AppText.memberWhoAmI
-          : sprintf(AppText.memberWhoIsFormat, [member.username]),
+          : sprintf(AppText.memberWhoIsFormat, [member.name]),
       subtitle: suggestion == null
           ? AppText.memberPickPlayer
           : sprintf(AppText.memberIsItFormat, [suggestion.name ?? '']),
       onTap: () async {
         if (suggestion != null) {
           final isRight = await confirm(
-            member.username,
-            sprintf(AppText.memberConfirmFormat, [suggestion.name ?? '', member.username]),
+            member.name,
+            sprintf(AppText.memberConfirmFormat, [suggestion.name ?? '', member.name]),
           );
           if (isRight && mounted) {
             await _link(member, suggestion);
@@ -157,7 +157,7 @@ Future<void> pickPlayerOf(
     MaterialPageRoute<Player>(
       settings: const RouteSettings(name: SearchSelectionPage.playersPageRoute),
       builder: (_) => SearchSelectionPage<Player>(
-        title: sprintf(AppText.memberWhoIsFormat, [member.username]),
+        title: sprintf(AppText.memberWhoIsFormat, [member.name]),
         searchHint: AppText.playerPageSearchHintText,
         items: store.players,
         nameOf: (player) => player.name ?? '',

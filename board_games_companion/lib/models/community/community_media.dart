@@ -101,7 +101,5 @@ class GameGuide {
 }
 
 /// Without a name when they have left.
-CommunityUser _userFrom(Json json) => CommunityUser(
-      id: json['user_id'] as String,
-      username: (json['user'] as Json?)?['username'] as String? ?? '?',
-    );
+CommunityUser _userFrom(Json json) =>
+    CommunityUser.fromJson(json['user'] as Json?, id: json['user_id'] as String);

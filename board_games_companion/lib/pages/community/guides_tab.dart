@@ -131,7 +131,7 @@ class _GuidesTabState extends State<GuidesTab> with CommunityActions {
             (_authorId.isEmpty || guide.user?.id == _authorId) &&
             (_language == _anyLanguage || guide.language == _language) &&
             matchesSearchQuery(
-              '${guide.gameName} ${guide.title} ${guide.user?.username ?? ''}',
+              '${guide.gameName} ${guide.title} ${guide.user?.name ?? ''}',
               _searchController.text,
             ))
         .toList()
@@ -151,7 +151,7 @@ class _GuidesTabState extends State<GuidesTab> with CommunityActions {
       ..sort((name, otherName) => name.toLowerCase().compareTo(otherName.toLowerCase()));
     final authors = {
       for (final guide in guides)
-        if (guide.user != null) guide.user!.id: guide.user!.username,
+        if (guide.user != null) guide.user!.id: guide.user!.name,
     };
     final languages = guides.map((guide) => guide.language).toSet().toList()..sort();
 

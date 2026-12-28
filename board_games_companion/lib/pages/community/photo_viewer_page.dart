@@ -98,7 +98,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> with CommunityActions
                     Text(
                       [
                         _dateFormat.format(_photo.takenAt),
-                        sprintf(AppText.photosByFormat, [_photo.user.username]),
+                        sprintf(AppText.photosByFormat, [_photo.user.name]),
                       ].join(', '),
                       style: AppTheme.theme.textTheme.titleMedium,
                     ),
@@ -120,7 +120,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> with CommunityActions
 
   String get _players => [
         for (final member in widget.store.details(_photo.communityId)?.members ?? const [])
-          if (_photo.playerIds.contains(member.id)) member.username,
+          if (_photo.playerIds.contains(member.id)) member.name,
       ].join(', ');
 
   Future<void> _delete() async {

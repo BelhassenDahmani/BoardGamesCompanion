@@ -243,7 +243,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                   ),
                 for (final request in requests)
                   _Question(
-                    title: request.user.username,
+                    title: request.user.name,
                     subtitle: AppText.communityFriendRequest,
                     onAnswer: ({required isAccepted}) => run(
                       () => isAccepted
@@ -300,8 +300,11 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
               for (final friendship in friendships)
                 PlayerStatisticsRow(
                   leading: CommunityUserAvatar(user: friendship.user),
-                  title: friendship.user.username,
-                  subtitle: friendship.isAccepted ? null : AppText.communityFriendPending,
+                  title: friendship.user.name,
+                  subtitle: [
+                    if (friendship.user.hasDisplayName) '@${friendship.user.username}',
+                    if (!friendship.isAccepted) AppText.communityFriendPending,
+                  ].join(', '),
                   onTap: () => _removeFriend(friendship.user),
                 ),
               PlayerStatisticsRow(
@@ -397,7 +400,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   Future<void> _removeFriend(CommunityUser user) async {
     final isConfirmed = await confirm(
       AppText.communityFriends,
-      sprintf(AppText.communityRemoveFriendFormat, [user.username]),
+      sprintf(AppText.communityRemoveFriendFormat, [user.name]),
     );
     if (isConfirmed && mounted) {
       await run(() => _store.removeFriend(user.id));

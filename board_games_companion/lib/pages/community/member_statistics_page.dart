@@ -38,7 +38,7 @@ class MemberStatisticsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(user.username, style: AppTheme.titleTextStyle)),
+        appBar: AppBar(title: Text(user.name, style: AppTheme.titleTextStyle)),
         body: SafeArea(
           child: PageContainer(
             child: ListView(

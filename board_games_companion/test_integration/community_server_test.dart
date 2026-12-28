@@ -72,6 +72,12 @@ void main() {
     await bob.refresh();
     expect(bob.invites.single.communityName, 'TNDice');
     expect(bob.invites.single.invitedBy, ann.me!.username);
+    await ann.setDisplayName(' Ann  Lee ');
+    expect(ann.me!.name, 'Ann Lee');
+    await bob.refresh();
+    expect(bob.invites.single.invitedBy, 'Ann Lee');
+    expect(bob.friends.single.name, 'Ann Lee');
+    expect(bob.friends.single.username, ann.me!.username);
     await bob.answerInvite(id, isAccepted: true);
     await cat.joinWithCode(ann.details(id)!.code!);
     await cat.loadCommunity(id);

@@ -38,7 +38,11 @@ class AppText {
   static const homePageCollectionsTabTitle = 'Collections';
   static const homePageHotBoardGamesTabTitle = 'Hot';
   static const profilePageTitle = 'Profile';
-  static const profileEdit = 'Edit my player';
+  static const profileEdit = 'Photo and BoardGameGeek name';
+  static const profileRename = 'Change my name';
+  static const profileName = 'Displayed name';
+  static const profileRenameNoticeFormat =
+      'Your friends see this name. Your username stays @%s.';
   static const profileBggFormat = '%s on BoardGameGeek';
   static const profileWhoAmI = 'Who are you?';
   static const profileWhoAmIHint = 'Tell which player you are to see your statistics here.';

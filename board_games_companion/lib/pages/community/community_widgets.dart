@@ -195,7 +195,7 @@ class CommunityUserAvatar extends StatelessWidget {
   Widget build(BuildContext context) => CircleAvatar(
         backgroundColor: AppColors.accentColor,
         foregroundColor: AppColors.onAccentColor,
-        child: Text(user.username.substring(0, 1).toUpperCase()),
+        child: Text(user.name.substring(0, 1).toUpperCase()),
       );
 }
 
@@ -244,7 +244,7 @@ Future<CommunityGame?> pickCommunityGame(BuildContext context, List<CommunityGam
           searchHint: AppText.playerGamesSearchHint,
           items: games.where((game) => !game.isExpansion).toList(),
           nameOf: (game) => game.name,
-          detailsOf: (game) => game.owners.map((owner) => owner.username).join(', '),
+          detailsOf: (game) => game.owners.map((owner) => owner.name).join(', '),
           gameOf: (game) => (id: game.id, imageUrl: game.imageUrl),
         ),
       ),

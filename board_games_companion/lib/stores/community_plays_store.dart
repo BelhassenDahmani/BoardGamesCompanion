@@ -123,9 +123,9 @@ class CommunityPlaysStore {
 
   /// A player of this phone with the same name as [user].
   Player? suggestedPlayerOf(CommunityUser user) {
-    final username = user.username.toLowerCase();
-    bool isSame(String? name) =>
-        name != null && name.toLowerCase().replaceAll(RegExp(r'\s'), '') == username;
+    String simplify(String name) => name.toLowerCase().replaceAll(RegExp(r'\s'), '');
+    final names = {simplify(user.username), simplify(user.name)};
+    bool isSame(String? name) => name != null && names.contains(simplify(name));
     return players.firstWhereOrNull(
       (player) =>
           (isSame(player.name) || isSame(player.bggName)) &&
@@ -138,6 +138,18 @@ class CommunityPlaysStore {
       await _extrasStore.setMyPlayerId(player?.id);
     } else {
       await _extrasStore.setCommunityPlayer(user.id, player?.id);
+    }
+  }
+
+  /// Changes how the user is called, on this phone and for the communities.
+  Future<void> rename(String name) async {
+    // The part that can fail comes first
+    if (_communityStore.me != null) {
+      await _communityStore.setDisplayName(name);
+    }
+    final player = _playersStore.playersById[_extrasStore.myPlayerId];
+    if (player != null) {
+      await _playersStore.createOrUpdatePlayer(player.copyWith(name: name));
     }
   }
 

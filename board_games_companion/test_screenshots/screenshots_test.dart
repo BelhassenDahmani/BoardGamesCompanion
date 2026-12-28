@@ -2,10 +2,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:board_games_companion/common/app_colors.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
-import 'package:board_games_companion/common/dimensions.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/pages/about/about_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_export_page.dart';
@@ -23,6 +21,7 @@ import 'package:board_games_companion/pages/expansions/expansions_page.dart';
 import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
 import 'package:board_games_companion/pages/game_suggestions/game_suggestions_page.dart';
 import 'package:board_games_companion/pages/home/home_page_drawer.dart';
+import 'package:board_games_companion/pages/home/home_tab_bar.dart';
 import 'package:board_games_companion/pages/period_review/period_review_page.dart';
 import 'package:board_games_companion/pages/player/player_page.dart';
 import 'package:board_games_companion/pages/player/player_view_model.dart';
@@ -36,10 +35,8 @@ import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:board_games_companion/pages/plays/plays_page.dart';
 import 'package:board_games_companion/pages/profile/profile_page.dart';
 import 'package:board_games_companion/services/bgg_import_service.dart';
-import 'package:board_games_companion/widgets/bottom_tab_icon.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
 import 'package:board_games_companion/widgets/playthrough/expansions_selector.dart';
-import 'package:convex_bottom_bar/convex_bottom_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,32 +104,14 @@ void main() {
       1900
     ),
     'tabs': (
-      // As many as there can be, with a community as the home page
-      () => Scaffold(
-            bottomNavigationBar: ConvexAppBar(
-              backgroundColor: AppColors.bottomTabBackgroundColor,
-              activeColor: AppColors.accentColor,
-              color: AppColors.inactiveBottomTabColor,
-              top: -Dimensions.bottomTabTopHeight,
-              initialActiveIndex: 5,
-              items: [
-                for (final (title, icon) in const [
-                  (AppText.homePageCommunityTabTitle, Icons.groups),
-                  (AppText.homePageCollectionsTabTitle, Icons.grid_on),
-                  (AppText.homePagePlaysTabTitle, Icons.video_library),
-                  (AppText.homePageGamesPlayersTabTitle, Icons.group),
-                  (AppText.homePageHotBoardGamesTabTitle, Icons.whatshot),
-                  (AppText.profilePageTitle, Icons.account_circle),
-                ])
-                  TabItem<BottomTabIcon>(
-                    title: title,
-                    icon: BottomTabIcon(iconData: icon),
-                    activeIcon: BottomTabIcon(iconData: icon, isActive: true),
-                  ),
-              ],
-            ),
+      () => const Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              SizedBox(width: 360, child: HomeTabBar(hasCommunity: false)),
+              SizedBox(width: 360, child: HomeTabBar(hasCommunity: true, initialIndex: 5)),
+            ],
           ),
-      200
+      300
     ),
     'picker': (() => const FingerPickerPage(), 700),
     'bgg_import': (

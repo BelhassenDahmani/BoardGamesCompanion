@@ -114,7 +114,7 @@ class SeatsView extends StatelessWidget {
       child: Text(
         [
           if (player != null && player.id == hostId) '★',
-          player?.username ?? '',
+          player?.name ?? '',
         ].join(' '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

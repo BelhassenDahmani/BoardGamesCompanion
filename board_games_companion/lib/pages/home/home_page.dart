@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:board_games_companion/injectable.dart';
-import 'package:convex_bottom_bar/convex_bottom_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
@@ -22,7 +21,6 @@ import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../utilities/screenshot_generator.dart';
-import '../../widgets/bottom_tab_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/search/bgg_search.dart';
@@ -39,6 +37,7 @@ import '../plays/plays_page.dart';
 import '../playthroughs/playthroughs_page.dart';
 import '../profile/profile_page.dart';
 import 'home_page_drawer.dart';
+import 'home_tab_bar.dart';
 import 'home_view_model.dart';
 
 class HomePage extends StatefulWidget {
@@ -141,50 +140,11 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                   ),
                 ),
               ),
-              bottomNavigationBar: ConvexAppBar(
+              bottomNavigationBar: HomeTabBar(
                 key: ValueKey(_communityId),
                 controller: _tabController,
-                backgroundColor: AppColors.bottomTabBackgroundColor,
-                top: -Dimensions.bottomTabTopHeight,
-                items: <TabItem<BottomTabIcon>>[
-                  if (_communityId != null)
-                    const TabItem<BottomTabIcon>(
-                      title: AppText.homePageCommunityTabTitle,
-                      icon: BottomTabIcon(iconData: Icons.groups),
-                      activeIcon: BottomTabIcon(iconData: Icons.groups, isActive: true),
-                    ),
-                  const TabItem<BottomTabIcon>(
-                    title: AppText.homePageCollectionsTabTitle,
-                    icon: BottomTabIcon(iconData: Icons.grid_on),
-                    activeIcon: BottomTabIcon(iconData: Icons.grid_on, isActive: true),
-                  ),
-                  const TabItem<BottomTabIcon>(
-                    title: AppText.homePagePlaysTabTitle,
-                    icon: BottomTabIcon(iconData: Icons.video_library),
-                    activeIcon: BottomTabIcon(iconData: Icons.video_library, isActive: true),
-                  ),
-                  const TabItem<BottomTabIcon>(
-                    title: AppText.homePageGamesPlayersTabTitle,
-                    icon: BottomTabIcon(iconData: Icons.group),
-                    activeIcon: BottomTabIcon(iconData: Icons.group, isActive: true),
-                  ),
-                  const TabItem<BottomTabIcon>(
-                    title: AppText.homePageHotBoardGamesTabTitle,
-                    icon: BottomTabIcon(iconData: FontAwesomeIcons.fireFlameCurved),
-                    activeIcon: BottomTabIcon(
-                      iconData: FontAwesomeIcons.fireFlameCurved,
-                      isActive: true,
-                    ),
-                  ),
-                  const TabItem<BottomTabIcon>(
-                    title: AppText.profilePageTitle,
-                    icon: BottomTabIcon(iconData: Icons.account_circle),
-                    activeIcon: BottomTabIcon(iconData: Icons.account_circle, isActive: true),
-                  ),
-                ],
-                initialActiveIndex: _initialTabIndex,
-                activeColor: AppColors.accentColor,
-                color: AppColors.inactiveBottomTabColor,
+                hasCommunity: _communityId != null,
+                initialIndex: _initialTabIndex,
                 onTap: (int tabIndex) {
                   if (tabIndex >= _collectionsTabIndex) {
                     widget.viewModel.trackTabChange(tabIndex - _collectionsTabIndex);

@@ -16,6 +16,9 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 create unique index if not exists profiles_username on public.profiles (username);
+-- What a user wants to be called. Friends are still found by the username.
+alter table public.profiles add column if not exists display_name text
+  check (char_length(display_name) between 2 and 40);
 
 create table if not exists public.friendships (
   requester_id uuid not null references public.profiles (id) on delete cascade,
@@ -357,6 +360,21 @@ exception when unique_violation then
 end;
 $$;
 
+create or replace function public.set_display_name(p_name text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_name text := trim(regexp_replace(p_name, '\s+', ' ', 'g'));
+begin
+  if v_name is null or char_length(v_name) not between 2 and 40 or v_name ~ '[[:cntrl:]]' then
+    raise exception 'invalid_name';
+  end if;
+  update public.profiles set display_name = v_name where id = auth.uid();
+  if not found then
+    raise exception 'no_profile';
+  end if;
+end;
+$$;
+
 create or replace function public.delete_account()
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -655,7 +673,8 @@ begin
         and r.user_id = p.recorder_id and r.shares_plays
       cross join lateral (
         select count(m.user_id) as members, jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
-          'user_id', m.user_id, 'username', u.username, 'points', x.e -> 'points',
+          'user_id', m.user_id, 'username', u.username, 'display_name', u.display_name,
+          'points', x.e -> 'points',
           'place', x.e -> 'place', 'tie', x.e -> 'tie', 'win', x.e -> 'win',
           'first', x.e -> 'first'
         )) order by x.n) as players
@@ -965,7 +984,7 @@ begin
   for v_function in
     select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in (
-      'create_profile', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
+      'create_profile', 'set_display_name', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
       'create_community', 'rename_community', 'delete_community', 'give_community', 'renew_code',
       'join_with_code', 'invite_to_community', 'answer_invite', 'remove_member',
       'set_shares_games', 'share_games', 'community_games', 'set_shares_plays', 'share_plays',

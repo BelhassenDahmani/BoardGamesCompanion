@@ -159,7 +159,7 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
   }
 
   List<CommunityPhoto> _filter(List<CommunityPhoto> allPhotos) {
-    final namesById = {for (final member in _members) member.id: member.username};
+    final namesById = {for (final member in _members) member.id: member.name};
     final photos = allPhotos
         .where((photo) =>
             (_gameName.isEmpty || photo.gameName == _gameName) &&
@@ -171,7 +171,7 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
               [
                 photo.gameName,
                 photo.caption,
-                photo.user.username,
+                photo.user.name,
                 ...photo.playerIds.map((id) => namesById[id] ?? ''),
               ].join(' '),
               _searchController.text,
@@ -200,10 +200,10 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
       ..sort((name, otherName) => name.toLowerCase().compareTo(otherName.toLowerCase()));
     final years = photos.map((photo) => photo.takenAt.year).toSet().toList()
       ..sort((year, otherYear) => otherYear.compareTo(year));
-    final uploaders = {for (final photo in photos) photo.user.id: photo.user.username};
+    final uploaders = {for (final photo in photos) photo.user.id: photo.user.name};
     final players = {
       for (final member in _members)
-        if (photos.any((photo) => photo.playerIds.contains(member.id))) member.id: member.username,
+        if (photos.any((photo) => photo.playerIds.contains(member.id))) member.id: member.name,
     };
 
     return CommunityFilters(

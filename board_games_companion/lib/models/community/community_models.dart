@@ -4,13 +4,26 @@ typedef Json = Map<String, dynamic>;
 
 @immutable
 class CommunityUser {
-  const CommunityUser({required this.id, required this.username});
+  const CommunityUser({required this.id, required this.username, this.displayName});
 
-  factory CommunityUser.fromJson(Json json) =>
-      CommunityUser(id: json['id'] as String, username: json['username'] as String);
+  /// The profile comes without an id when the row around it already has it.
+  factory CommunityUser.fromJson(Json? json, {String? id}) => CommunityUser(
+        id: id ?? json!['id'] as String,
+        username: json?['username'] as String? ?? '?',
+        displayName: json?['display_name'] as String?,
+      );
 
   final String id;
+
+  /// Unique, friends are found by it.
   final String username;
+
+  /// What the user wants to be called, null until they have chosen.
+  final String? displayName;
+
+  bool get hasDisplayName => displayName != null && displayName != username;
+
+  String get name => displayName ?? username;
 
   @override
   bool operator ==(Object other) => other is CommunityUser && other.id == id;
@@ -148,9 +161,9 @@ class GameTable {
         players: [
           for (final player in (json['players'] as List<dynamic>).cast<Json>())
             TablePlayer(
-              user: CommunityUser(
+              user: CommunityUser.fromJson(
+                player['profile'] as Json?,
                 id: player['user_id'] as String,
-                username: (player['profile'] as Json?)?['username'] as String? ?? '?',
               ),
               status: TablePlayerStatus.values.byName(player['status'] as String),
             ),
@@ -176,7 +189,10 @@ class GameTable {
             {
               'user_id': player.user.id,
               'status': player.status.name,
-              'profile': {'username': player.user.username},
+              'profile': {
+                'username': player.user.username,
+                'display_name': player.user.displayName,
+              },
             },
         ],
       };

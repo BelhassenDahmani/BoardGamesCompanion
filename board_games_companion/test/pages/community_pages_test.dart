@@ -1,7 +1,9 @@
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/games_layout.dart';
+import 'package:board_games_companion/models/hive/player.dart';
 import 'package:board_games_companion/models/home_community.dart';
+import 'package:board_games_companion/models/result.dart';
 import 'package:board_games_companion/pages/community/champion_widgets.dart';
 import 'package:board_games_companion/pages/community/community_details_page.dart';
 import 'package:board_games_companion/pages/community/community_page.dart';
@@ -17,6 +19,7 @@ import 'package:board_games_companion/widgets/board_games/games_sliver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response;
+import 'package:mocktail/mocktail.dart';
 
 import '../mocks/app_fonts.dart';
 import '../mocks/fake_community_server.dart';
@@ -383,6 +386,31 @@ void main() {
     await tester.tap(find.text(AppText.profileAccount));
     await settle(tester);
     expect(pushedRoutes.last.name, CommunityPage.pageRoute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN the profile WHEN changing the name THEN it changes everywhere',
+      (tester) async {
+    registerFallbackValue(PlayerStatisticsTestData.alex);
+    final playersStore = server.data.playersStore;
+    when(() => playersStore.createOrUpdatePlayer(any()))
+        .thenAnswer((_) async => Result<Player?>.success());
+    await signIn(tester);
+    await tester.runAsync(
+      () => server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id),
+    );
+    await pump(tester, profile());
+    await tester.tap(find.byIcon(Icons.edit));
+    await settle(tester);
+    expect(find.textContaining('@alex'), findsWidgets);
+    await tester.enterText(find.byType(TextField), 'Alex the Great');
+    await tester.tap(find.text(AppText.ok));
+    await settle(tester);
+    expect(server.parametersOf('set_display_name'), {'p_name': 'Alex the Great'});
+    final player =
+        verify(() => playersStore.createOrUpdatePlayer(captureAny())).captured.single as Player;
+    expect(player.id, PlayerStatisticsTestData.alex.id);
+    expect(player.name, 'Alex the Great');
     expect(tester.takeException(), isNull);
   });
 

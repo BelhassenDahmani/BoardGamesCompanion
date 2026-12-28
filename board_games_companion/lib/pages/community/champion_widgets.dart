@@ -20,7 +20,7 @@ class CrownIcon extends StatelessWidget {
 
 String formatChampion(GameChampion champion) => sprintf(
       AppText.championWinRateFormat,
-      [champion.user.username, (champion.record.winRate * 100).round()],
+      [champion.user.name, (champion.record.winRate * 100).round()],
     );
 
 /// Tells who is the one to beat at a game.
@@ -32,7 +32,7 @@ class ChampionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PlayerStatisticsRow(
         leading: const CrownIcon(),
-        title: sprintf(AppText.championFormat, [champion.user.username]),
+        title: sprintf(AppText.championFormat, [champion.user.name]),
         subtitle: formatWinsOutOf(champion.record),
         value: formatWinRate(champion.record),
       );

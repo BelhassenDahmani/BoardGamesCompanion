@@ -249,7 +249,7 @@ Iterable<NewsItem> _guestNews(GameTable table, GameTable before, String myId) sy
         table,
         '${status.name}-${player.user.id}',
         NewsChannel.myTables,
-        sprintf(text, [player.user.username]),
+        sprintf(text, [player.user.name]),
       );
     }
   }
@@ -271,5 +271,5 @@ String _hostOf(GameTable table) =>
     table.players
         .firstWhereOrNull((player) => player.user.id == table.hostId)
         ?.user
-        .username ??
+        .name ??
     table.communityName;

@@ -256,7 +256,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             [
               table.gameName,
               table.location,
-              ...table.players.map((player) => player.user.username),
+              ...table.players.map((player) => player.user.name),
             ].join(' '),
             _tablesSearchController.text,
           );
@@ -343,7 +343,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             (!_isOnlyNotMine || !game.owners.contains(me)) &&
             (!_isHidingExpansions || !game.isExpansion) &&
             matchesSearchQuery(
-              '${game.name} ${game.owners.map((owner) => owner.username).join(' ')}',
+              '${game.name} ${game.owners.map((owner) => owner.name).join(' ')}',
               _gamesSearchController.text,
             ))
         .toList();
@@ -366,11 +366,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
       '': AppText.championAnyone,
       _noChampion: AppText.championNobody,
       for (final member in details.members)
-        if (widget.playsStore.crownsOf(_id, member.id).isNotEmpty) member.id: member.username,
+        if (widget.playsStore.crownsOf(_id, member.id).isNotEmpty) member.id: member.name,
     };
     final ownerName = [
       for (final member in details.members)
-        if (member.id == _ownerId) member.username,
+        if (member.id == _ownerId) member.name,
     ];
 
     final children = [
@@ -406,7 +406,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             isActive: _ownerId.isNotEmpty,
             options: {
               '': AppText.communityAnyOwner,
-              for (final member in details.members) member.id: member.username,
+              for (final member in details.members) member.id: member.name,
             },
             onSelected: (ownerId) => setState(() => _ownerId = ownerId),
           ),
@@ -454,7 +454,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               name: game.name,
               imageUrl: game.imageUrl,
               details: [
-                game.owners.map((owner) => owner.username).join(', '),
+                game.owners.map((owner) => owner.name).join(', '),
                 _describe(game),
               ].where((text) => text.isNotEmpty).join('\n'),
               value: championOf(game) == null ? '' : formatChampion(championOf(game)!),
@@ -569,7 +569,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
     final myId = _store.me?.id;
     final isMine = community.ownerId == myId;
     bool isFound(CommunityUser user) =>
-        matchesSearchQuery(user.username, _membersSearchController.text);
+        matchesSearchQuery('${user.name} ${user.username}', _membersSearchController.text);
 
     return [
       BgcSearchField(
@@ -584,8 +584,9 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           for (final member in details.members.where((member) => isFound(member)))
             PlayerStatisticsRow(
               leading: CommunityUserAvatar(user: member),
-              title: member.username,
+              title: member.name,
               subtitle: [
+                if (member.hasDisplayName) '@${member.username}',
                 if (member.id == community.ownerId) AppText.communityOwner,
                 if (member.id == myId) AppText.communityYou,
                 if (widget.playsStore.playerOf(member) != null)
@@ -604,7 +605,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           for (final user in details.invited.where((user) => isFound(user)))
             PlayerStatisticsRow(
               leading: CommunityUserAvatar(user: user),
-              title: user.username,
+              title: user.name,
               subtitle: AppText.communityInvited,
             ),
           PlayerStatisticsRow(
@@ -745,7 +746,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               .where((friend) =>
                   !details.members.contains(friend) && !details.invited.contains(friend))
               .toList(),
-          nameOf: (friend) => friend.username,
+          nameOf: (friend) => friend.name,
           leadingOf: (friend) => CommunityUserAvatar(user: friend),
         ),
       ),
@@ -758,7 +759,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   Future<void> _showMember(CommunityUser member, {required bool canManage}) async {
     final playsStore = widget.playsStore;
     final player = playsStore.playerOf(member);
-    final action = await _choose(member.username, {
+    final action = await _choose(member.name, {
       () => Navigator.push<void>(
             context,
             MaterialPageRoute<void>(
@@ -777,12 +778,12 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
       if (canManage) ...{
         () => _confirmAndRun(
               AppText.communityGive,
-              sprintf(AppText.communityGiveWarningFormat, [member.username]),
+              sprintf(AppText.communityGiveWarningFormat, [member.name]),
               () => _store.giveCommunity(_id, member.id),
             ): AppText.communityGive,
         () => _confirmAndRun(
               AppText.communityRemoveMember,
-              sprintf(AppText.communityRemoveMemberWarningFormat, [member.username]),
+              sprintf(AppText.communityRemoveMemberWarningFormat, [member.name]),
               () => _store.removeMember(_id, member.id),
             ): AppText.communityRemoveMember,
       },

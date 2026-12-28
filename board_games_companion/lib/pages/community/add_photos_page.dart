@@ -286,7 +286,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
             children: [
               for (final member in members)
                 CommunityToggle(
-                  label: member.username,
+                  label: member.name,
                   isActive: _playerIds.contains(member.id),
                   onChanged: (isIn) => setState(
                     () => isIn ? _playerIds.add(member.id) : _playerIds.remove(member.id),

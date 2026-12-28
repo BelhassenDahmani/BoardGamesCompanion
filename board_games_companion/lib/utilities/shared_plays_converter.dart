@@ -135,7 +135,7 @@ class ConvertedSharedPlays {
       // The ones without a name still count as opponents
       final playerId = user?.id ?? '${play.id}-$index';
       if (user != null) {
-        playersById.putIfAbsent(playerId, () => Player(id: playerId, name: user.username));
+        playersById.putIfAbsent(playerId, () => Player(id: playerId, name: user.name));
       }
       if (player.isFirst) {
         firstPlayerIds[play.id] = playerId;

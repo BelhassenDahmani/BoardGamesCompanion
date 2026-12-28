@@ -18,10 +18,7 @@ class SharedPlayPlayer {
   factory SharedPlayPlayer.fromJson(Json json) => SharedPlayPlayer(
         user: json['user_id'] == null
             ? null
-            : CommunityUser(
-                id: json['user_id'] as String,
-                username: json['username'] as String? ?? '?',
-              ),
+            : CommunityUser.fromJson(json, id: json['user_id'] as String),
         points: (json['points'] as num?)?.toDouble(),
         place: (json['place'] as num?)?.toInt(),
         tie: json['tie'] as String?,

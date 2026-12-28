@@ -62,19 +62,19 @@ class CommunityNotifier {
     final [friendships, invites, tables] = await Future.wait([
       _client.select('friendships', {
         'select': 'requester_id,is_accepted,'
-            'requester:profiles!friendships_requester_id_fkey(id,username),'
-            'addressee:profiles!friendships_addressee_id_fkey(id,username)',
+            'requester:profiles!friendships_requester_id_fkey(*),'
+            'addressee:profiles!friendships_addressee_id_fkey(*)',
       }),
       _client.select('community_invites', {
         'user_id': 'eq.$userId',
         'select': 'community:communities(id,name),'
-            'inviter:profiles!community_invites_invited_by_fkey(username)',
+            'inviter:profiles!community_invites_invited_by_fkey(*)',
       }),
       _client.select('game_tables', {
         'starts_at': 'gte.$since',
         'order': 'starts_at',
         'select': '*,community:communities(name),'
-            'players:table_players(user_id,status,profile:profiles(username))',
+            'players:table_players(user_id,status,profile:profiles(*))',
       }),
     ]);
 
@@ -85,7 +85,7 @@ class CommunityNotifier {
               for (final user in [
                 row[row['requester_id'] == userId ? 'addressee' : 'requester'] as Json,
               ])
-                user['id'] as String: user['username'] as String,
+                user['id'] as String: CommunityUser.fromJson(user).name,
         };
 
     return CommunityState(
@@ -97,7 +97,7 @@ class CommunityNotifier {
         for (final row in invites)
           (row['community'] as Json)['id'] as String: [
             (row['community'] as Json)['name'],
-            if (row['inviter'] != null) (row['inviter'] as Json)['username'],
+            if (row['inviter'] != null) CommunityUser.fromJson(row['inviter'] as Json, id: '').name,
           ].join(', '),
       },
       tables: {
