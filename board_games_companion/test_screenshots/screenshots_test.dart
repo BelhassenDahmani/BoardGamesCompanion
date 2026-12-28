@@ -2,8 +2,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:board_games_companion/common/app_colors.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/common/dimensions.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/pages/about/about_page.dart';
 import 'package:board_games_companion/pages/bgg_sync/bgg_export_page.dart';
@@ -32,9 +34,12 @@ import 'package:board_games_companion/pages/player_statistics/players_shared_gam
 import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:board_games_companion/pages/plays/plays_page.dart';
+import 'package:board_games_companion/pages/profile/profile_page.dart';
 import 'package:board_games_companion/services/bgg_import_service.dart';
+import 'package:board_games_companion/widgets/bottom_tab_icon.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
 import 'package:board_games_companion/widgets/playthrough/expansions_selector.dart';
+import 'package:convex_bottom_bar/convex_bottom_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,6 +96,43 @@ void main() {
             extrasStore: data.extrasStore,
           ),
       2100
+    ),
+    'profile': (
+      () => ProfilePage(
+            store: community.store,
+            playsStore: community.playsStore,
+            extrasStore: data.extrasStore,
+            statisticsViewModel: data.viewModel,
+          ),
+      1900
+    ),
+    'tabs': (
+      // As many as there can be, with a community as the home page
+      () => Scaffold(
+            bottomNavigationBar: ConvexAppBar(
+              backgroundColor: AppColors.bottomTabBackgroundColor,
+              activeColor: AppColors.accentColor,
+              color: AppColors.inactiveBottomTabColor,
+              top: -Dimensions.bottomTabTopHeight,
+              initialActiveIndex: 5,
+              items: [
+                for (final (title, icon) in const [
+                  (AppText.homePageCommunityTabTitle, Icons.groups),
+                  (AppText.homePageCollectionsTabTitle, Icons.grid_on),
+                  (AppText.homePagePlaysTabTitle, Icons.video_library),
+                  (AppText.homePageGamesPlayersTabTitle, Icons.group),
+                  (AppText.homePageHotBoardGamesTabTitle, Icons.whatshot),
+                  (AppText.profilePageTitle, Icons.account_circle),
+                ])
+                  TabItem<BottomTabIcon>(
+                    title: title,
+                    icon: BottomTabIcon(iconData: icon),
+                    activeIcon: BottomTabIcon(iconData: icon, isActive: true),
+                  ),
+              ],
+            ),
+          ),
+      200
     ),
     'picker': (() => const FingerPickerPage(), 700),
     'bgg_import': (
@@ -375,7 +417,7 @@ void main() {
           await tester.tap(find.widgetWithText(Tab, tab));
         }
         if (page.key.startsWith('community_') ||
-            const {'seats', 'member_statistics'}.contains(page.key)) {
+            const {'seats', 'member_statistics', 'profile'}.contains(page.key)) {
           for (var i = 0; i < 25; i++) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));

@@ -83,6 +83,7 @@ abstract class _HomeViewModelBase with Store {
     1: Tuple2<String, String>('Plays', 'PlaysPage'),
     2: Tuple2<String, String>('Players', 'PlayersPage'),
     3: Tuple2<String, String>('Hot', 'HotBoardGamesPage'),
+    4: Tuple2<String, String>('Profile', 'ProfilePage'),
   };
 
   final List<BoardGameDetails> _searchResults = [];

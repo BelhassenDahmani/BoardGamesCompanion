@@ -37,6 +37,17 @@ class AppText {
   static const homeCommunityJoin = 'Go to the communities';
   static const homePageCollectionsTabTitle = 'Collections';
   static const homePageHotBoardGamesTabTitle = 'Hot';
+  static const profilePageTitle = 'Profile';
+  static const profileEdit = 'Edit my player';
+  static const profileBggFormat = '%s on BoardGameGeek';
+  static const profileWhoAmI = 'Who are you?';
+  static const profileWhoAmIHint = 'Tell which player you are to see your statistics here.';
+  static const profilePickPlayer = 'Pick one of the players';
+  static const profileNewPlayer = 'Create my player';
+  static const profileNewPlayerHint = 'Then come back here to pick it';
+  static const profileSignIn = 'Sign in or create an account';
+  static const profileAccount = 'Friends and account';
+  static const profileReviewHint = 'Your year or month of games';
   static const homePagePlaysTabTitle = 'Plays';
   static const homePageGamesPlayersTabTitle = 'Players';
   static const homePageSearchCollectionsDialOptionText = 'Search collections';

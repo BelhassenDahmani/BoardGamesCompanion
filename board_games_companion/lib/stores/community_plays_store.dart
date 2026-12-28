@@ -68,6 +68,13 @@ class CommunityPlaysStore {
           .toSet()
           .sortedBy((champion) => championKeyOf(champion.gameName));
 
+  /// The crowns in all communities of the user, a game counts once.
+  List<GameChampion> allCrownsOf(String userId) => {
+        for (final community in _communityStore.communities)
+          for (final champion in crownsOf(community.id, userId))
+            championKeyOf(champion.gameName): champion,
+      }.values.sortedBy((champion) => championKeyOf(champion.gameName));
+
   /// The plays that the user can see in all of their communities.
   Iterable<SharedPlay> get allPlays => _communityStore.communities
       .expand((community) => _playsByCommunityId[community.id]?.plays ?? const <SharedPlay>[]);

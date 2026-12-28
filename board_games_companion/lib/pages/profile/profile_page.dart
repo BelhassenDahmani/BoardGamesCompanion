@@ -1,0 +1,298 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:sprintf/sprintf.dart';
+
+import '../../common/app_colors.dart';
+import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
+import '../../models/community/community_models.dart';
+import '../../models/hive/player.dart';
+import '../../models/navigation/player_page_arguments.dart';
+import '../../services/community_client.dart';
+import '../../stores/community_plays_store.dart';
+import '../../stores/community_store.dart';
+import '../../stores/player_extras_store.dart';
+import '../../widgets/common/page_container.dart';
+import '../../widgets/player/player_statistics_tabs.dart';
+import '../../widgets/player_statistics/player_statistics_row.dart';
+import '../../widgets/player_statistics/search_selection_page.dart';
+import '../../widgets/player_statistics/statistics_card.dart';
+import '../community/champion_widgets.dart';
+import '../community/community_details_page.dart';
+import '../community/community_page.dart';
+import '../community/community_widgets.dart';
+import '../community/game_table_row.dart';
+import '../period_review/period_review_page.dart';
+import '../player/player_page.dart';
+import '../player_statistics/player_statistics_view_model.dart';
+import '../settings/settings_page.dart';
+
+/// Everything about the user of the app: who they are, their next tables, crowns, communities
+/// and statistics.
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({
+    required this.store,
+    required this.playsStore,
+    required this.extrasStore,
+    required this.statisticsViewModel,
+    super.key,
+  });
+
+  final CommunityStore store;
+  final CommunityPlaysStore playsStore;
+  final PlayerExtrasStore extrasStore;
+  final PlayerStatisticsViewModel statisticsViewModel;
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage>
+    with CommunityActions, AutomaticKeepAliveClientMixin {
+  static const double _avatarSize = 96;
+
+  CommunityStore get _store => widget.store;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_store.isSignedIn) {
+      unawaited(_loadQuietly());
+    }
+  }
+
+  /// The profile is also there without internet, so nobody needs to hear about it.
+  Future<void> _loadQuietly() async {
+    try {
+      await _load();
+    } on CommunityException {
+      return;
+    }
+  }
+
+  Future<void> _load() async {
+    await _store.refresh();
+    await widget.playsStore.loadAll();
+  }
+
+  Future<void> _refresh() async {
+    if (_store.isSignedIn) {
+      await run(() => _load());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(AppText.profilePageTitle, style: AppTheme.titleTextStyle),
+        leading: IconButton(
+          icon: const Icon(Icons.menu),
+          onPressed: () => Scaffold.of(context).openDrawer(),
+        ),
+        actions: [
+          IconButton(
+            tooltip: AppText.settingsPageTitle,
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.pushNamed(context, SettingsPage.pageRoute),
+          ),
+        ],
+      ),
+      body: PageContainer(
+        child: RefreshIndicator(
+          onRefresh: () => _refresh(),
+          child: Observer(
+            builder: (context) {
+              final me = widget.statisticsViewModel.me;
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  if (isBusy) const LinearProgressIndicator(),
+                  if (me == null) _whoAmI() else _header(me),
+                  ..._community(),
+                  if (me != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Dimensions.standardSpacing,
+                        Dimensions.standardSpacing,
+                        Dimensions.standardSpacing,
+                        0,
+                      ),
+                      child: PlayerStatisticsRow(
+                        leading: const Icon(Icons.auto_awesome),
+                        title: AppText.reviewPageTitle,
+                        subtitle: AppText.profileReviewHint,
+                        hasSeparator: false,
+                        onTap: () => Navigator.pushNamed(context, PeriodReviewPage.pageRoute),
+                      ),
+                    ),
+                    PlayerStatisticsTabs(
+                      viewModel: widget.statisticsViewModel,
+                      player: me,
+                      playsStore: widget.playsStore,
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(Player me) {
+    final username = _store.me?.username;
+    return Padding(
+      padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
+      child: Column(
+        children: [
+          PlayerStatisticsAvatar(player: me, size: _avatarSize),
+          const SizedBox(height: Dimensions.standardSpacing),
+          Text(me.name ?? '', style: AppTheme.titleTextStyle, textAlign: TextAlign.center),
+          if (username != null)
+            Text(
+              '@$username',
+              style: AppTheme.theme.textTheme.bodyLarge?.copyWith(color: AppColors.accentColor),
+            ),
+          if (me.bggName?.isNotEmpty ?? false)
+            Text(
+              sprintf(AppText.profileBggFormat, [me.bggName]),
+              style: AppTheme.theme.textTheme.titleMedium,
+            ),
+          CommunityTextButton(
+            title: AppText.profileEdit,
+            onPressed: () => Navigator.pushNamed(
+              context,
+              PlayerPage.pageRoute,
+              arguments: PlayerPageArguments(player: me),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _whoAmI() => StatisticsCard(
+        title: AppText.profileWhoAmI,
+        children: [
+          const Text(AppText.profileWhoAmIHint),
+          if (widget.playsStore.players.isNotEmpty)
+            PlayerStatisticsRow(
+              leading: const Icon(Icons.how_to_reg),
+              title: AppText.profilePickPlayer,
+              onTap: () => _pickMe(),
+            ),
+          PlayerStatisticsRow(
+            leading: const Icon(Icons.person_add),
+            title: AppText.profileNewPlayer,
+            subtitle: AppText.profileNewPlayerHint,
+            hasSeparator: false,
+            onTap: () => Navigator.pushNamed(
+              context,
+              PlayerPage.pageRoute,
+              arguments: const PlayerPageArguments(),
+            ),
+          ),
+        ],
+      );
+
+  Future<void> _pickMe() async {
+    final player = await Navigator.push<Player>(
+      context,
+      MaterialPageRoute<Player>(
+        settings: const RouteSettings(name: SearchSelectionPage.playersPageRoute),
+        builder: (_) => SearchSelectionPage<Player>(
+          title: AppText.profileWhoAmI,
+          searchHint: AppText.playerPageSearchHintText,
+          items: widget.playsStore.players,
+          nameOf: (player) => player.name ?? '',
+          leadingOf: (player) => PlayerStatisticsAvatar(player: player),
+        ),
+      ),
+    );
+    if (player != null) {
+      await widget.extrasStore.setMyPlayerId(player.id);
+    }
+  }
+
+  List<Widget> _community() {
+    final me = _store.me;
+    if (!_store.isSignedIn || me == null) {
+      return [
+        StatisticsCard(
+          title: AppText.communityPageTitle,
+          children: [
+            const Text(AppText.communityIntro),
+            PlayerStatisticsRow(
+              leading: const Icon(Icons.login),
+              title: _store.isSignedIn ? AppText.homeCommunityJoin : AppText.profileSignIn,
+              hasSeparator: false,
+              onTap: () => _openCommunity(),
+            ),
+          ],
+        ),
+      ];
+    }
+
+    final now = DateTime.now();
+    final tables = _store.tables.where((table) => !table.isOver(now)).toList();
+    final myTables = tables.where((table) {
+      final status = table.statusOf(me.id);
+      return status == TablePlayerStatus.joined || status == TablePlayerStatus.waiting;
+    }).toList();
+    final numberOfInvitations = _store.invites.length +
+        _store.friendships
+            .where((friendship) => !friendship.isAccepted && !friendship.isSentByMe)
+            .length +
+        tables.where((table) => table.statusOf(me.id) == TablePlayerStatus.invited).length;
+    final crowns = widget.playsStore.allCrownsOf(me.id);
+
+    return [
+      if (myTables.isNotEmpty)
+        StatisticsCard(
+          title: AppText.communityMyTables,
+          count: myTables.length,
+          children: [
+            for (final table in myTables)
+              GameTableRow(table: table, store: _store, hasCommunityName: true),
+          ],
+        ),
+      if (crowns.isNotEmpty) CrownsCard(crowns: crowns),
+      StatisticsCard(
+        title: AppText.communityMine,
+        count: _store.communities.length,
+        children: [
+          for (final community in _store.communities)
+            PlayerStatisticsRow(
+              leading: const Icon(Icons.groups),
+              title: community.name,
+              onTap: () => Navigator.pushNamed(
+                context,
+                CommunityDetailsPage.pageRoute,
+                arguments: community.id,
+              ),
+            ),
+          PlayerStatisticsRow(
+            leading: const Icon(Icons.manage_accounts),
+            title: AppText.profileAccount,
+            subtitle: numberOfInvitations == 0
+                ? null
+                : '${AppText.communityInvitations}: $numberOfInvitations',
+            hasSeparator: false,
+            onTap: () => _openCommunity(),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  void _openCommunity() => Navigator.pushNamed(context, CommunityPage.pageRoute);
+}

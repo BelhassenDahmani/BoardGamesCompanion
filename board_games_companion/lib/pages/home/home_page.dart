@@ -20,6 +20,7 @@ import '../../models/results/board_game_creation_result.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../stores/player_extras_store.dart';
 import '../../utilities/screenshot_generator.dart';
 import '../../widgets/bottom_tab_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
@@ -32,9 +33,11 @@ import '../collections/collections_page.dart';
 import '../community/community_details_page.dart';
 import '../create_board_game/create_board_game_page.dart';
 import '../hot_board_games/hot_board_games_page.dart';
+import '../player_statistics/player_statistics_view_model.dart';
 import '../players/players_page.dart';
 import '../plays/plays_page.dart';
 import '../playthroughs/playthroughs_page.dart';
+import '../profile/profile_page.dart';
 import 'home_page_drawer.dart';
 import 'home_view_model.dart';
 
@@ -59,7 +62,7 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
   late TabController _tabController;
   late final ScreenshotGenerator _screenshotGenerator;
 
-  static const int _numberOfTabs = 4;
+  static const int _numberOfTabs = 5;
   static const int _initialTabIndex = 0;
 
   /// Shown in a tab of its own, before the collections.
@@ -128,6 +131,12 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                       PlaysPage(viewModel: widget.viewModel.playsViewModel),
                       PlayersPage(viewModel: widget.viewModel.playersViewModel),
                       HotBoardGamesPage(viewModel: widget.viewModel.hotBoardGamesViewModel),
+                      ProfilePage(
+                        store: getIt<CommunityStore>(),
+                        playsStore: getIt<CommunityPlaysStore>(),
+                        extrasStore: getIt<PlayerExtrasStore>(),
+                        statisticsViewModel: getIt<PlayerStatisticsViewModel>(),
+                      ),
                     ],
                   ),
                 ),
@@ -166,6 +175,11 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                       iconData: FontAwesomeIcons.fireFlameCurved,
                       isActive: true,
                     ),
+                  ),
+                  const TabItem<BottomTabIcon>(
+                    title: AppText.profilePageTitle,
+                    icon: BottomTabIcon(iconData: Icons.account_circle),
+                    activeIcon: BottomTabIcon(iconData: Icons.account_circle, isActive: true),
                   ),
                 ],
                 initialActiveIndex: _initialTabIndex,

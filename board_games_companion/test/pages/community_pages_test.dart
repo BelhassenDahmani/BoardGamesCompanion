@@ -11,10 +11,12 @@ import 'package:board_games_companion/pages/community/game_table_form_page.dart'
 import 'package:board_games_companion/pages/community/game_table_page.dart';
 import 'package:board_games_companion/pages/community/member_statistics_page.dart';
 import 'package:board_games_companion/pages/community/seats_view.dart';
+import 'package:board_games_companion/pages/profile/profile_page.dart';
 import 'package:board_games_companion/widgets/board_games/board_game_tile.dart';
 import 'package:board_games_companion/widgets/board_games/games_sliver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
 
 import '../mocks/app_fonts.dart';
 import '../mocks/fake_community_server.dart';
@@ -222,6 +224,13 @@ void main() {
         communityId: FakeCommunityServer.communityId,
       );
 
+  ProfilePage profile() => ProfilePage(
+        store: server.store,
+        playsStore: server.playsStore,
+        extrasStore: server.data.extrasStore,
+        statisticsViewModel: server.data.viewModel,
+      );
+
   Finder plus(String title) => find.byTooltip('$title +');
 
   GameTableFormPage form([String? gameName]) => GameTableFormPage(
@@ -348,6 +357,40 @@ void main() {
     await settle(tester);
     expect(find.text('Games: 1'), findsOneWidget);
     expect(find.byType(CrownIcon), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN no player WHEN opening the profile THEN it asks who the user is',
+      (tester) async {
+    await pump(tester, profile());
+    expect(find.text(AppText.profileSignIn), findsOneWidget);
+    await tester.tap(find.text(AppText.profilePickPlayer));
+    await settle(tester);
+    await tester.tap(find.text('Alex'));
+    await settle(tester);
+    expect(server.data.extrasStore.myPlayerId, PlayerStatisticsTestData.alex.id);
+    expect(find.text(AppText.profileEdit), findsOneWidget);
+    expect(find.text(AppText.playerStatsOverallSectionTitle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN an account WHEN opening the profile THEN tables and crowns are shown',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, profile());
+    expect(find.text(AppText.communityMyTables), findsOneWidget);
+    expect(find.byType(CrownsCard), findsOneWidget);
+    await tester.tap(find.text(AppText.profileAccount));
+    await settle(tester);
+    expect(pushedRoutes.last.name, CommunityPage.pageRoute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN no internet WHEN opening the profile THEN it still works', (tester) async {
+    await signIn(tester);
+    server.answers['/rest/v1/friendships'] = Response('{}', 500);
+    await pump(tester, profile());
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
