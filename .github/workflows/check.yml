@@ -1,0 +1,21 @@
+name: Check server
+on:
+  push:
+    branches: [check-server]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          U=https://rssdiywonrxhojzgemjb.supabase.co; K='apikey: sb_publishable_TOge197H-MiB9bQ_1IspQg_D02QKm5G'
+          call() { echo "RESULT $1: $(curl -sS -X POST "$U/rest/v1/rpc/$1" -H "$K" -H 'content-type: application/json' -d "$2")"; }
+          call ping '{}'
+          call photos_size '{}'
+          call share_plays '{"p_plays":[]}'
+          call community_plays '{"p_community":"00000000-0000-0000-0000-000000000000"}'
+          call delete_guide '{"p_guide":"00000000-0000-0000-0000-000000000000"}'
+          call no_such_function '{}'
+          for t in photos guides shared_plays; do echo "RESULT table $t: $(curl -sS "$U/rest/v1/$t?limit=1" -H "$K")"; done
