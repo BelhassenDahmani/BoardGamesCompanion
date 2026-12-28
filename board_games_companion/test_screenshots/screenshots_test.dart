@@ -133,7 +133,10 @@ void main() {
           ),
       300
     ),
-    'shelf_key': (() => ShelfScanPage(reader: shelfWithoutKey.reader, comparer: shelf.comparer), 600),
+    'shelf_key': (
+      () => ShelfScanPage(reader: shelfWithoutKey.reader, comparer: shelf.comparer),
+      600
+    ),
     'shelf': (
       () => ShelfScanPage(
             reader: shelf.reader,

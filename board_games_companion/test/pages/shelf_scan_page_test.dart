@@ -4,6 +4,7 @@ import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/pages/shelf_scan/shelf_scan_page.dart';
+import 'package:board_games_companion/widgets/player_statistics/player_statistics_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
@@ -37,8 +38,8 @@ void main() {
   });
 
   /// Files and the reading of the photo need real time.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 30; i++) {
+  Future<void> settle(WidgetTester tester, {int times = 30}) async {
+    for (var i = 0; i < times; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
       await tester.pump(const Duration(milliseconds: 300));
     }
@@ -65,7 +66,8 @@ void main() {
     expect(find.text(AppText.photosFromCamera), findsNothing);
     await tester.enterText(find.byType(TextField), 'wrong');
     await tester.tap(find.text(AppText.communitySave));
-    await settle(tester);
+    // The message goes away after a few seconds
+    await settle(tester, times: 8);
     expect(find.text(AppText.shelfErrorKey), findsOneWidget);
     await tester.enterText(find.byType(TextField), FakeShelfServer.key);
     await tester.tap(find.text(AppText.communitySave));
@@ -97,7 +99,7 @@ void main() {
     // Another edition
     await tester.tap(find.text('The Castles of Burgundy'));
     await settle(tester);
-    await tester.tap(find.text('Castles of Burgundy').last);
+    await tester.tap(find.widgetWithText(PlayerStatisticsRow, 'Castles of Burgundy').last);
     await settle(tester);
 
     // The right name

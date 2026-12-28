@@ -28,7 +28,7 @@ void main() {
   group('photo', () {
     test('GIVEN a large photo WHEN cutting it THEN the parts overlap and have no place', () {
       final original = image.Image(width: 3000, height: 4000)
-        ..exif.gpsIfd.gpsLatitude = 36.8
+        ..exif.gpsIfd['GPSLatitudeRef'] = 'N'
         ..exif.imageIfd.orientation = 1;
       final parts = cutShelfPhoto(image.encodeJpg(original)).map(image.decodeJpg).toList();
       expect(parts, hasLength(7));
