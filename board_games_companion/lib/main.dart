@@ -40,6 +40,7 @@ import 'models/home_community.dart';
 import 'models/sort_by.dart';
 import 'services/bgg_token_service.dart';
 import 'services/preferences_service.dart';
+import 'services/shelf_reader.dart';
 import 'stores/community_store.dart';
 import 'stores/player_extras_store.dart';
 
@@ -96,6 +97,7 @@ Future<void> main() async {
         .addListener(() => preferencesService.setHomeCommunityId(homeCommunityId.value));
     getIt<CommunityStore>().onSignedOut.add(() => homeCommunityId.value = null);
     await getIt<BggTokenService>().load();
+    await getIt<ShelfReader>().load();
     await getIt<CommunityStore>().load();
     await getIt<PlayerExtrasStore>().load();
 

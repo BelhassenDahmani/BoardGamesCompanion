@@ -57,6 +57,7 @@ import 'pages/playthroughs/playthroughs_page.dart';
 import 'pages/playthroughs/playthroughs_view_model.dart';
 import 'pages/settings/settings_page.dart';
 import 'pages/settings/settings_view_model.dart';
+import 'pages/shelf_scan/shelf_scan_page.dart';
 import 'services/bgg_import_service.dart';
 import 'services/bgg_sync_service.dart';
 import 'services/bgg_token_service.dart';
@@ -64,6 +65,8 @@ import 'services/community_notifications.dart';
 import 'services/community_watcher.dart';
 import 'services/expansions_service.dart';
 import 'services/preferences_service.dart';
+import 'services/shelf_comparer.dart';
+import 'services/shelf_reader.dart';
 import 'stores/board_games_store.dart';
 import 'stores/community_media_store.dart';
 import 'stores/community_plays_store.dart';
@@ -399,6 +402,15 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               builder: (_) => ExpansionsPage(
                 expansionsService: getIt<ExpansionsService>(),
                 boardGamesStore: getIt<BoardGamesStore>(),
+              ),
+            );
+
+          case ShelfScanPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => ShelfScanPage(
+                reader: getIt<ShelfReader>(),
+                comparer: getIt<ShelfComparer>(),
               ),
             );
 

@@ -36,6 +36,7 @@ import '../players/players_page.dart';
 import '../plays/plays_page.dart';
 import '../playthroughs/playthroughs_page.dart';
 import '../profile/profile_page.dart';
+import '../shelf_scan/shelf_scan_page.dart';
 import 'home_page_drawer.dart';
 import 'home_tab_bar.dart';
 import 'home_view_model.dart';
@@ -191,7 +192,20 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                               labelBackgroundColor: AppColors.greenColor,
                               shape: const CircleBorder(),
                               onTap: () => _searchBgg(),
-                            )
+                            ),
+                            SpeedDialChild(
+                              child: const Icon(Icons.document_scanner),
+                              backgroundColor: AppColors.accentColor,
+                              foregroundColor: AppColors.onAccentColor,
+                              labelStyle: const TextStyle(
+                                color: AppColors.onAccentColor,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              label: AppText.shelfPageTitle,
+                              labelBackgroundColor: AppColors.accentColor,
+                              shape: const CircleBorder(),
+                              onTap: () => Navigator.pushNamed(context, ShelfScanPage.pageRoute),
+                            ),
                           ],
                         );
                       },

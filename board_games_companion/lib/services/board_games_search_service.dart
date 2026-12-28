@@ -14,6 +14,12 @@ import '../models/api/search/board_game_search_dto.dart';
 import 'bgg_token_service.dart';
 import 'environment_service.dart';
 
+class BggSearchException extends HttpException {
+  const BggSearchException(this.statusCode) : super('BGG search failed with $statusCode');
+
+  final int statusCode;
+}
+
 @singleton
 class BoardGamesSearchService {
   BoardGamesSearchService(this._environmentService, this._tokenService) {
@@ -32,6 +38,15 @@ class BoardGamesSearchService {
   final Duration _searchTimeout = const Duration(seconds: 10);
 
   late RetryClient _httpClient;
+
+  /// BGG asks to slow down when there are many requests in a row.
+  static const int _maxAttempts = 4;
+
+  @visibleForTesting
+  Duration pause = const Duration(milliseconds: 700);
+
+  @visibleForTesting
+  set webClient(http.Client client) => _httpClient = RetryClient(client);
 
   Future<List<BoardGameSearchResultDto>> search(String? searchPhrase) async {
     if (searchPhrase?.isEmpty ?? true) {
@@ -71,12 +86,50 @@ class BoardGamesSearchService {
     return parseBggGames(await _getFromBgg('xmlapi2/thing', {'id': ids.join(','), 'stats': '1'}));
   }
 
+  /// Ids of the games on BGG with that name: 0 when it is the same, 1 when it only starts the
+  /// same way and 2 for the other ones. Meant for many names in a row.
+  Future<Map<String, int>> rankIds(
+    String name, {
+    required String Function(String name) simplify,
+  }) async =>
+      rankBggSearchResults(
+        await _getPatiently('xmlapi2/search', {
+          'query': name,
+          'type': 'boardgame,boardgameexpansion',
+        }),
+        name,
+        simplify,
+      );
+
+  Future<List<BoardGameSearchResultDto>> describe(List<String> ids) async => [
+        for (var start = 0; start < ids.length; start += _maxNumberOfResults)
+          ...parseBggGames(await _getPatiently('xmlapi2/thing', {
+            'id': ids.skip(start).take(_maxNumberOfResults).join(','),
+            'stats': '1',
+          })),
+      ];
+
+  Future<XmlDocument> _getPatiently(String path, Map<String, String> queryParameters) async {
+    for (var attempt = 1;; attempt++) {
+      await Future<void>.delayed(pause * (attempt * attempt));
+      try {
+        return await _getFromBgg(path, queryParameters);
+      } on BggSearchException catch (e) {
+        final isBusy = e.statusCode == HttpStatus.tooManyRequests ||
+            e.statusCode >= HttpStatus.internalServerError;
+        if (!isBusy || attempt == _maxAttempts) {
+          rethrow;
+        }
+      }
+    }
+  }
+
   Future<XmlDocument> _getFromBgg(String path, Map<String, String> queryParameters) async {
     final response = await _httpClient
         .get(Uri.https(_bggHost, path, queryParameters), headers: _tokenService.headers)
         .timeout(_searchTimeout);
     if (response.statusCode != HttpStatus.ok) {
-      throw HttpException('BGG search failed with ${response.statusCode}');
+      throw BggSearchException(response.statusCode);
     }
 
     return XmlDocument.parse(response.body);
@@ -87,7 +140,25 @@ class BoardGamesSearchService {
 /// start with it.
 @visibleForTesting
 List<String> sortBggSearchResults(XmlDocument document, String searchPhrase) {
-  final phrase = searchPhrase.trim().toLowerCase();
+  final ranks = rankBggSearchResults(
+    document,
+    searchPhrase,
+    (name) => name.trim().toLowerCase(),
+  );
+  return [
+    for (var wantedRank = 0; wantedRank <= 2; wantedRank++)
+      ...ranks.entries.where((entry) => entry.value == wantedRank).map((entry) => entry.key),
+  ];
+}
+
+/// How much the names of the found games are like the [searchPhrase], by their ids.
+@visibleForTesting
+Map<String, int> rankBggSearchResults(
+  XmlDocument document,
+  String searchPhrase,
+  String Function(String name) simplify,
+) {
+  final phrase = simplify(searchPhrase);
   int rank(String name) => name == phrase
       ? 0
       : name.startsWith(phrase)
@@ -97,17 +168,14 @@ List<String> sortBggSearchResults(XmlDocument document, String searchPhrase) {
   final ranks = <String, int>{};
   for (final item in document.rootElement.findElements('item')) {
     final id = item.getAttribute('id');
-    final name = item.getElement('name')?.getAttribute('value')?.toLowerCase();
+    final name = item.getElement('name')?.getAttribute('value');
     if (id != null && name != null) {
       // The same game is listed under each of its names and types
-      ranks[id] = min(ranks[id] ?? 2, rank(name));
+      ranks[id] = min(ranks[id] ?? 2, rank(simplify(name)));
     }
   }
 
-  return [
-    for (var wantedRank = 0; wantedRank <= 2; wantedRank++)
-      ...ranks.entries.where((entry) => entry.value == wantedRank).map((entry) => entry.key),
-  ];
+  return ranks;
 }
 
 @visibleForTesting
@@ -139,6 +207,14 @@ List<BoardGameSearchResultDto> parseBggGames(XmlDocument document) {
       maxNumberOfPlayers: valueOf('maxplayers'),
       minPlaytimeInMinutes: valueOf('minplaytime'),
       maxPlaytimeInMinutes: valueOf('maxplaytime'),
+      rank: int.tryParse(
+        item
+                .findAllElements('rank')
+                .where((rank) => rank.getAttribute('name') == 'boardgame')
+                .firstOrNull
+                ?.getAttribute('value') ??
+            '',
+      ),
     ));
   }
 

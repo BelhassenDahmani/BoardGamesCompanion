@@ -34,12 +34,14 @@ import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:board_games_companion/pages/plays/plays_page.dart';
 import 'package:board_games_companion/pages/profile/profile_page.dart';
+import 'package:board_games_companion/pages/shelf_scan/shelf_scan_page.dart';
 import 'package:board_games_companion/services/bgg_import_service.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
 import 'package:board_games_companion/widgets/playthrough/expansions_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobx/mobx.dart' show ObservableList;
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -48,7 +50,20 @@ import '../test/mocks/app_fonts.dart';
 import '../test/mocks/bgg_test_data.dart';
 import '../test/mocks/expansions_test_data.dart';
 import '../test/mocks/fake_community_server.dart';
+import '../test/mocks/fake_shelf_server.dart';
 import '../test/mocks/player_statistics_test_data.dart';
+
+class _ShelfPicker extends ImagePicker {
+  @override
+  Future<List<XFile>> pickMultiImage({
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    int? limit,
+    bool requestFullMetadata = true,
+  }) async =>
+      [XFile(File('assets/icons/eagle.png').absolute.path)];
+}
 
 void main() {
   const alex = PlayerStatisticsTestData.alex;
@@ -56,8 +71,11 @@ void main() {
   final data = PlayerStatisticsTestData();
   final expansions = ExpansionsTestData();
   final community = FakeCommunityServer();
+  final shelf = FakeShelfServer();
+  final shelfWithoutKey = FakeShelfServer();
   setUpAll(() async {
     await community.store.signIn('alex@example.com', 'password');
+    await shelf.saveKeys();
     await community.store.loadCommunity(FakeCommunityServer.communityId);
   });
   final owned = PlayerStatisticsTestData()..ownAllGames();
@@ -114,6 +132,15 @@ void main() {
             ),
           ),
       300
+    ),
+    'shelf_key': (() => ShelfScanPage(reader: shelfWithoutKey.reader, comparer: shelf.comparer), 600),
+    'shelf': (
+      () => ShelfScanPage(
+            reader: shelf.reader,
+            comparer: shelf.comparer,
+            imagePicker: _ShelfPicker(),
+          ),
+      1450
     ),
     'picker': (() => const FingerPickerPage(), 700),
     'bgg_import': (
@@ -402,6 +429,15 @@ void main() {
           for (var i = 0; i < 25; i++) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));
+          }
+        }
+        if (page.key == 'shelf') {
+          for (final text in [AppText.photosFromGallery, AppText.shelfRead]) {
+            await tester.tap(find.text(text));
+            for (var i = 0; i < 25; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+              await tester.pump(const Duration(milliseconds: 400));
+            }
           }
         }
         if (page.key == 'plays_tab') {

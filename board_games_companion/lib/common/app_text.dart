@@ -845,6 +845,55 @@ class AppText {
   static const mediaSortOldest = 'Oldest first';
   static const mediaSortGame = 'By game';
 
+  static const shelfPageTitle = 'Scan my shelf';
+  static const shelfKeyTitle = 'One thing first';
+  static const shelfKeyBody =
+      'Gemini, the AI of Google, reads the names on your photos. It is free with a key of your own, which stays on this phone.';
+  static const shelfKeyGet = 'Get a free key';
+  static const shelfKeyGetHint =
+      'Sign in with Google, tap "Create API key" and copy it. No payment card is needed.';
+  static const shelfKeyLabel = 'Paste the key here';
+  static const shelfKeyChecking = 'Checking the key...';
+  static const shelfKeyRemove = 'Remove my Gemini key';
+  static const shelfPrivacy =
+      'Google may keep the photos and use them to improve its products. Only show the shelf, no people or papers.';
+  static const shelfPhotos = 'Photos of the shelf';
+  static const shelfPhotosHint =
+      'Stand right in front of it, with enough light. Several photos from close by work better than a single one.';
+  static const shelfRead = 'Find the missing games';
+  static const shelfReading = 'Reading...';
+  static const shelfReadingFormat = 'Reading photo %i of %i...';
+  static const shelfLookingUpFormat = 'Looking up game %i of %i...';
+  static const shelfNothing = 'No games found on the photos.';
+  static const shelfMissing = 'Not in my collection';
+  static const shelfMissingHint =
+      'Tick the ones to add. Tap a game when it is the wrong one or another edition.';
+  static const shelfNothingMissing = 'All games that were recognised are in your collection.';
+  static const shelfPickAll = 'Tick all';
+  static const shelfPickNone = 'Tick none';
+  static const shelfUnknown = 'Not found on BGG';
+  static const shelfUnknownHint = 'Tap a name to correct it and search again.';
+  static const shelfOwned = 'Already in my collection';
+  static const shelfOnlyUnsure = 'Only unsure';
+  static const shelfUnsureFormat = 'Not sure, read as "%s"';
+  static const shelfExpansion = 'expansion';
+  static const shelfSortYear = 'Newest games';
+  static const shelfSortUnsure = 'Unsure first';
+  static const shelfOtherName = 'Another name';
+  static const shelfCorrect = 'Which game is it?';
+  static const shelfCorrectLabel = 'Name of the game';
+  static const shelfAddOne = 'Add 1 game';
+  static const shelfAddFormat = 'Add %i games';
+  static const shelfAdding = 'Adding...';
+  static const shelfAddedFormat = 'Added to your collection: %i';
+  static const shelfErrorPhoto = 'This photo can not be read.';
+  static const shelfErrorKey = 'Google does not accept this key. Copy it again, or create another.';
+  static const shelfErrorCountry = 'Google does not offer free keys in your country.';
+  static const shelfErrorLimit = 'The free limit of Google is reached. Try again later or tomorrow.';
+  static const shelfErrorBusy = 'Gemini is busy. Try again in a few minutes.';
+  static const shelfErrorUnknown = 'Gemini could not read the photo.';
+  static const shelfErrorBgg = 'BGG did not answer for all games. Try again in a few minutes.';
+
   static const photosAdd = 'Add photos';
   static const photosEmpty = 'No photos found.';
   static const photosSearchHint = 'Game, player or caption';

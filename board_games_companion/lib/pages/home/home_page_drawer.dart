@@ -16,6 +16,7 @@ import '../finger_picker/finger_picker_page.dart';
 import '../game_suggestions/game_suggestions_page.dart';
 import '../period_review/period_review_page.dart';
 import '../settings/settings_page.dart';
+import '../shelf_scan/shelf_scan_page.dart';
 
 class HomePageDrawer extends StatelessWidget {
   const HomePageDrawer({super.key});
@@ -139,6 +140,11 @@ class HomePageDrawer extends StatelessWidget {
                     icon: Icons.extension,
                     title: AppText.expansionsPageTitle,
                     onTap: () async => Navigator.pushNamed(context, ExpansionsPage.pageRoute),
+                  ),
+                  _MenuItem(
+                    icon: Icons.document_scanner,
+                    title: AppText.shelfPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, ShelfScanPage.pageRoute),
                   ),
                   _MenuItem(
                     icon: Icons.upload,

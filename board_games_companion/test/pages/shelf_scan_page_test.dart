@@ -1,0 +1,120 @@
+import 'dart:io';
+
+import 'package:board_games_companion/common/app_text.dart';
+import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/models/hive/board_game_details.dart';
+import 'package:board_games_companion/pages/shelf_scan/shelf_scan_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../mocks/app_fonts.dart';
+import '../mocks/fake_shelf_server.dart';
+
+class _MockImagePicker extends Mock implements ImagePicker {}
+
+void main() {
+  late FakeShelfServer server;
+  late ImagePicker imagePicker;
+
+  setUpAll(() async {
+    await loadAppFonts();
+    registerFallbackValue(const BoardGameDetails(id: '', name: ''));
+  });
+
+  setUp(() {
+    server = FakeShelfServer();
+    imagePicker = _MockImagePicker();
+    when(() => imagePicker.pickMultiImage(
+          maxWidth: any(named: 'maxWidth'),
+          maxHeight: any(named: 'maxHeight'),
+          imageQuality: any(named: 'imageQuality'),
+        )).thenAnswer((_) async => [XFile(File('assets/icons/eagle.png').absolute.path)]);
+    final store = server.data.boardGamesStore;
+    when(() => store.addOrUpdateBoardGame(any())).thenAnswer((_) async {});
+    when(() => store.refreshBoardGameDetails(any())).thenAnswer((_) async {});
+  });
+
+  /// Files and the reading of the photo need real time.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  Future<void> pump(WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 2400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.theme,
+      home: ShelfScanPage(
+        reader: server.reader,
+        comparer: server.comparer,
+        imagePicker: imagePicker,
+      ),
+    ));
+    await settle(tester);
+  }
+
+  testWidgets('GIVEN no key WHEN pasting one THEN photos can be picked', (tester) async {
+    await pump(tester);
+    expect(find.text(AppText.photosFromCamera), findsNothing);
+    await tester.enterText(find.byType(TextField), 'wrong');
+    await tester.tap(find.text(AppText.communitySave));
+    await settle(tester);
+    expect(find.text(AppText.shelfErrorKey), findsOneWidget);
+    await tester.enterText(find.byType(TextField), FakeShelfServer.key);
+    await tester.tap(find.text(AppText.communitySave));
+    await settle(tester);
+    expect(find.text(AppText.photosFromCamera), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a photo WHEN reading it THEN the missing games can be added',
+      (tester) async {
+    await tester.runAsync(() => server.saveKeys());
+    await pump(tester);
+    await tester.tap(find.text(AppText.photosFromGallery));
+    await settle(tester);
+    await tester.tap(find.text(AppText.shelfRead));
+    await settle(tester);
+    // The one that isn't sure has to be ticked by the user
+    expect(find.text('Add 2 games'), findsOneWidget);
+    expect(find.text('Homemade Game'), findsOneWidget);
+    expect(find.text('Unplayed'), findsOneWidget);
+
+    await tester.tap(find.text(AppText.shelfOnlyUnsure));
+    await settle(tester);
+    expect(find.byType(Checkbox), findsOneWidget);
+    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.text(AppText.shelfOnlyUnsure));
+    await settle(tester);
+
+    // Another edition
+    await tester.tap(find.text('The Castles of Burgundy'));
+    await settle(tester);
+    await tester.tap(find.text('Castles of Burgundy').last);
+    await settle(tester);
+
+    // The right name
+    await tester.tap(find.text('Homemade Game'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Unplayed');
+    await tester.tap(find.text(AppText.ok));
+    await settle(tester);
+    expect(find.text('Homemade Game'), findsNothing);
+
+    await tester.tap(find.text('Add 3 games'));
+    await settle(tester);
+    final added = verify(() => server.data.boardGamesStore.addOrUpdateBoardGame(captureAny()))
+        .captured
+        .cast<BoardGameDetails>();
+    expect(added.map((game) => game.id), unorderedEquals(['10', '21', '30']));
+    expect(find.text(AppText.shelfNothingMissing), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -30,6 +30,8 @@ import 'services/community_client.dart' as _i746;
 import 'services/community_notifications.dart' as _i750;
 import 'services/community_notifier.dart' as _i751;
 import 'services/community_watcher.dart' as _i752;
+import 'services/shelf_comparer.dart' as _i754;
+import 'services/shelf_reader.dart' as _i753;
 import 'services/expansions_service.dart' as _i745;
 import 'services/bgg_sync_service.dart' as _i742;
 import 'services/bgg_token_service.dart' as _i741;
@@ -102,6 +104,8 @@ _i174.GetIt $initGetIt(
       () => _i741.BggTokenService(gh<_i207.FileService>()));
   gh.singleton<_i742.BggSyncService>(
       () => _i742.BggSyncService(gh<_i741.BggTokenService>()));
+  gh.singleton<_i753.ShelfReader>(
+      () => _i753.ShelfReader(gh<_i207.FileService>()));
   gh.singleton<_i746.CommunityClient>(
       () => _i746.CommunityClient(gh<_i207.FileService>()));
   gh.singleton<_i743.PlayerExtrasStore>(
@@ -216,6 +220,11 @@ _i174.GetIt $initGetIt(
         gh<_i747.CommunityStore>(),
         gh<_i743.PlayerExtrasStore>(),
         gh<_i207.FileService>(),
+      ));
+  gh.singleton<_i754.ShelfComparer>(() => _i754.ShelfComparer(
+        gh<_i75.BoardGamesSearchService>(),
+        gh<_i839.BoardGamesStore>(),
+        gh<_i741.BggTokenService>(),
       ));
   gh.singleton<_i745.ExpansionsService>(() => _i745.ExpansionsService(
         gh<_i839.BoardGamesStore>(),
