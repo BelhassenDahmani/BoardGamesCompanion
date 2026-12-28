@@ -793,20 +793,20 @@ class AppText {
   static const memberStats = 'Statistics';
   static const memberMyStats = 'My statistics';
   static const memberStatsIntro =
-      'Tell which of your players is which member. Your plays with them then appear in their statistics, for all members. Players who are not members are never named.';
+      'Link the members to your players. Your plays with them then appear in their statistics, for all members. Players who are not members are never named.';
   static const memberStatsHint =
       'From the plays that the members share with each other.';
   static const memberStatsEmpty =
       'No shared plays yet. Someone who logs plays with this member has to link them to a player, in the members of the community.';
   static const memberStatsShare = 'Show my plays here';
   static const memberStatsPlaysFormat = '%i shared plays';
-  static const memberWhoAmI = 'Which player are you?';
-  static const memberWhoIsFormat = 'Who is %s?';
+  static const memberWhoAmI = 'Link yourself to a player';
+  static const memberWhoIsFormat = 'Link %s to a player';
   static const memberIsItFormat = 'Is it %s?';
   static const memberConfirmFormat =
       'Is your player %s the member %s? All your plays together will be shared with the community.';
-  static const memberPickPlayer = 'Pick a player of this phone';
-  static const memberForgetPlayer = 'Not a player of this phone anymore';
+  static const memberPickPlayer = 'Link to a player of this phone';
+  static const memberForgetPlayer = 'Unlink from the player';
   static const memberOnThisPhoneFormat = '%s on this phone';
 
   static const mediaSortNewest = 'Newest first';
