@@ -35,6 +35,20 @@ class Handler(BaseHTTPRequestHandler):
             }],
             'game_tables': [table()] if os.path.exists('/tmp/invite') else [],
             'photos_size': 0,
+            'community_games': [{
+                'user_id': 'alex', 'game_id': '1', 'name': 'Brass', 'image_url': None,
+                'min_players': 2, 'max_players': 4, 'minutes': 60, 'is_expansion': False,
+                'base_game_id': None,
+            }],
+            'community_plays': {'is_shared': True, 'plays': [{
+                'recorder_id': 'alex', 'play_id': str(index), 'game_id': '1',
+                'game_name': 'Brass', 'image_url': None, 'is_coop': False, 'is_lowest': False,
+                'played_at': f'2026-01-0{index + 1}T12:00:00Z', 'seconds': 60,
+                'players': [
+                    {'user_id': 'alex', 'username': 'alex', 'points': 2},
+                    {'user_id': 'blake', 'username': 'blake', 'points': 1},
+                ],
+            } for index in range(3)]},
         }
         is_function = '/rpc/' in url.path
         body = json.dumps(answers.get(name, None if is_function else [])).encode()

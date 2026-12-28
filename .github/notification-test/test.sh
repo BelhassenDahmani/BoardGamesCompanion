@@ -19,6 +19,8 @@ requests() { wc -l < /tmp/requests.txt 2>/dev/null || echo 0; }
 python3 .github/notification-test/server.py > /dev/null 2>&1 &
 trap 'kill %1' EXIT
 adb root; sleep 5; adb wait-for-device
+# The launcher of the emulator is slow, its warnings would cover the app
+adb shell settings put global hide_error_dialogs 1
 adb install -r board_games_companion/build/app/outputs/flutter-apk/app-release.apk || fail install
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 25
