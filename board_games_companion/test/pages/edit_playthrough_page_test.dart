@@ -1,3 +1,4 @@
+import 'package:board_games_companion/common/app_icons.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/enums/game_classification.dart';
 import 'package:board_games_companion/common/enums/game_family.dart';
@@ -76,7 +77,7 @@ void main() {
       try {
         await pumpPage(tester);
 
-        await tester.tap(find.byIcon(Icons.close).first);
+        await tester.tap(find.byIcon(AppIcons.close).first);
         await tester.pumpAndSettle();
         expect(find.text(AppText.editPlaythroughPageUnsavedChangesDialogTitle), findsOneWidget);
 
@@ -84,7 +85,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(AppText.editPlaythroughPageUnsavedChangesDialogTitle), findsNothing);
 
-        await tester.tap(find.byIcon(Icons.close).first);
+        await tester.tap(find.byIcon(AppIcons.close).first);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
@@ -105,7 +106,7 @@ void main() {
         await pumpPage(tester);
         const title = AppText.editPlaythroughPageUnsavedChangesDialogTitle;
 
-        await tester.tap(find.byIcon(Icons.close).first);
+        await tester.tap(find.byIcon(AppIcons.close).first);
         await tester.pumpAndSettle();
         expect(find.text(title), findsOneWidget);
 
@@ -113,7 +114,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(title), findsNothing);
 
-        await tester.tap(find.byIcon(Icons.close).first);
+        await tester.tap(find.byIcon(AppIcons.close).first);
         await tester.pumpAndSettle();
         expect(find.text(title), findsOneWidget);
       } finally {

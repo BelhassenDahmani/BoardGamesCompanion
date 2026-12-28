@@ -1,8 +1,8 @@
 import 'package:convex_bottom_bar/convex_bottom_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
 import '../../widgets/bottom_tab_icon.dart';
@@ -36,12 +36,12 @@ class HomeTabBar extends StatelessWidget {
           backgroundColor: AppColors.bottomTabBackgroundColor,
           top: -Dimensions.bottomTabTopHeight,
           items: <TabItem<BottomTabIcon>>[
-            if (hasCommunity) _tab(AppText.homePageCommunityTabTitle, Icons.groups),
-            _tab(AppText.homePageCollectionsTabTitle, Icons.grid_on),
-            _tab(AppText.homePagePlaysTabTitle, Icons.video_library),
-            _tab(AppText.homePageGamesPlayersTabTitle, Icons.group),
-            _tab(AppText.homePageHotBoardGamesTabTitle, FontAwesomeIcons.fireFlameCurved),
-            _tab(AppText.profilePageTitle, Icons.account_circle),
+            if (hasCommunity) _tab(AppText.homePageCommunityTabTitle, AppIcons.community),
+            _tab(AppText.homePageCollectionsTabTitle, AppIcons.games),
+            _tab(AppText.homePagePlaysTabTitle, AppIcons.plays),
+            _tab(AppText.homePageGamesPlayersTabTitle, AppIcons.allPlayers),
+            _tab(AppText.homePageHotBoardGamesTabTitle, AppIcons.hot),
+            _tab(AppText.profilePageTitle, AppIcons.profile),
           ],
           initialActiveIndex: initialIndex,
           activeColor: AppColors.accentColor,

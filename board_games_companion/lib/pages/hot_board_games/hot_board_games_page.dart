@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -148,7 +149,7 @@ class _HotBoardGames extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerRight,
                       child: ElevatedIconButton(
-                        icon: const DefaultIcon(Icons.refresh),
+                        icon: const DefaultIcon(AppIcons.refresh),
                         title: AppText.searchBoardGamesPageHotBoardGamesErrorRetryButtonText,
                         onPressed: () => viewModel.refresh(),
                       ),

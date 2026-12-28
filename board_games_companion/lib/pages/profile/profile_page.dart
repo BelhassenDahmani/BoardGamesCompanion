@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -15,6 +16,7 @@ import '../../services/community_client.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player/player_statistics_tabs.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -95,13 +97,13 @@ class _ProfilePageState extends State<ProfilePage>
       appBar: AppBar(
         title: const Text(AppText.profilePageTitle, style: AppTheme.titleTextStyle),
         leading: IconButton(
-          icon: const Icon(Icons.menu),
+          icon: const AppIcon(AppIcons.menu),
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
         actions: [
           IconButton(
             tooltip: AppText.settingsPageTitle,
-            icon: const Icon(Icons.settings),
+            icon: const AppIcon(AppIcons.settings),
             onPressed: () => Navigator.pushNamed(context, SettingsPage.pageRoute),
           ),
         ],
@@ -128,7 +130,7 @@ class _ProfilePageState extends State<ProfilePage>
                         0,
                       ),
                       child: PlayerStatisticsRow(
-                        leading: const Icon(Icons.auto_awesome),
+                        leading: const AppIcon(AppIcons.recap),
                         title: AppText.reviewPageTitle,
                         subtitle: AppText.profileReviewHint,
                         hasSeparator: false,
@@ -174,7 +176,7 @@ class _ProfilePageState extends State<ProfilePage>
                     ),
                   ),
                   const SizedBox(width: Dimensions.standardSpacing),
-                  const Icon(Icons.edit, color: AppColors.accentColor, size: _editIconSize),
+                  const AppIcon(AppIcons.edit, color: AppColors.accentColor, size: _editIconSize),
                 ],
               ),
             ),
@@ -223,12 +225,12 @@ class _ProfilePageState extends State<ProfilePage>
           const Text(AppText.profileWhoAmIHint),
           if (widget.playsStore.players.isNotEmpty)
             PlayerStatisticsRow(
-              leading: const Icon(Icons.how_to_reg),
+              leading: const AppIcon(AppIcons.thatIsMe),
               title: AppText.profilePickPlayer,
               onTap: () => _pickMe(),
             ),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.person_add),
+            leading: const AppIcon(AppIcons.invite),
             title: AppText.profileNewPlayer,
             subtitle: AppText.profileNewPlayerHint,
             hasSeparator: false,
@@ -269,7 +271,7 @@ class _ProfilePageState extends State<ProfilePage>
           children: [
             const Text(AppText.communityIntro),
             PlayerStatisticsRow(
-              leading: const Icon(Icons.login),
+              leading: const AppIcon(AppIcons.signIn),
               title: _store.isSignedIn ? AppText.homeCommunityJoin : AppText.profileSignIn,
               hasSeparator: false,
               onTap: () => _openCommunity(),
@@ -309,7 +311,7 @@ class _ProfilePageState extends State<ProfilePage>
         children: [
           for (final community in _store.communities)
             PlayerStatisticsRow(
-              leading: const Icon(Icons.groups),
+              leading: const AppIcon(AppIcons.community),
               title: community.name,
               onTap: () => Navigator.pushNamed(
                 context,
@@ -318,7 +320,7 @@ class _ProfilePageState extends State<ProfilePage>
               ),
             ),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.manage_accounts),
+            leading: const AppIcon(AppIcons.account),
             title: AppText.profileAccount,
             subtitle: numberOfInvitations == 0
                 ? null

@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -153,7 +154,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                 child: StatsFilterChip(
                   label: player.name ?? '',
                   isActive: isSelected(player),
-                  icon: isSelected(player) ? Icons.check_box : Icons.check_box_outline_blank,
+                  icon: isSelected(player) ? AppIcons.checked : AppIcons.unchecked,
                 ),
               ),
             if (otherPlayers.isNotEmpty)
@@ -161,7 +162,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                 onTap: () async => _pickOtherPlayer(context, otherPlayers),
                 child: const StatsFilterChip(
                   label: AppText.expansionsOther,
-                  icon: Icons.search,
+                  icon: AppIcons.search,
                 ),
               ),
             StatsFilterMenu<int>(
@@ -251,7 +252,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                   ),
                   ElevatedIconButton(
                     title: AppText.suggestionsPickOne,
-                    icon: const DefaultIcon(Icons.casino),
+                    icon: const DefaultIcon(AppIcons.play),
                     onPressed: () => _pickOne(context, suggestions),
                   ),
                 ],
@@ -366,7 +367,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
         child: StatsFilterChip(
           label: label,
           isActive: isActive,
-          icon: isActive ? Icons.check_box : Icons.check_box_outline_blank,
+          icon: isActive ? AppIcons.checked : AppIcons.unchecked,
         ),
       );
 

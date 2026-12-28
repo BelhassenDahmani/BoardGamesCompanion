@@ -6,11 +6,11 @@ import 'package:board_games_companion/widgets/common/section_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:sprintf/sprintf.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -28,6 +28,7 @@ import '../../stores/community_store.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/board_games/bgc_flexible_space_bar.dart';
 import '../../widgets/board_games/board_game_rating_hexagon.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_shimmer.dart';
 import '../../widgets/common/board_game/board_game_property.dart';
 import '../../widgets/common/board_game/collection_flags.dart';
@@ -109,7 +110,7 @@ class BoardGamesDetailsPageState extends BasePageState<BoardGamesDetailsPage> {
         ),
         floatingActionButton: widget.viewModel.isCreatedByUser
             ? FloatingActionButton(
-                child: const Icon(Icons.edit),
+                child: const AppIcon(AppIcons.edit),
                 onPressed: () => _navigateToCreateBoardGamePage(),
               )
             : null,
@@ -232,8 +233,8 @@ class _Error extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                const Icon(
-                  Icons.error,
+                const AppIcon(
+                  AppIcons.error,
                   size: Dimensions.emptyPageTitleIconSize,
                   color: AppColors.accentColor,
                 ),
@@ -250,7 +251,7 @@ class _Error extends StatelessWidget {
                   children: [
                     ElevatedIconButton(
                       title: 'Refresh',
-                      icon: const DefaultIcon(Icons.refresh),
+                      icon: const DefaultIcon(AppIcons.refresh),
                       onPressed: () => onRefresh(),
                     ),
                   ],
@@ -480,7 +481,7 @@ class _Links extends StatelessWidget {
       children: [
         _Link(
             title: 'Overview',
-            icon: Icons.info,
+            icon: AppIcons.info,
             boardGameDetailsStore: _boardGameDetailsStore,
             onPressed: () async {
               await LauncherHelper.launchUri(
@@ -492,7 +493,7 @@ class _Links extends StatelessWidget {
         const SizedBox(width: Dimensions.doubleStandardSpacing),
         _Link(
           title: 'Videos',
-          icon: Icons.videocam,
+          icon: AppIcons.video,
           boardGameDetailsStore: _boardGameDetailsStore,
           onPressed: () async {
             await LauncherHelper.launchUri(
@@ -505,7 +506,7 @@ class _Links extends StatelessWidget {
         const SizedBox(width: Dimensions.doubleStandardSpacing),
         _Link(
           title: 'Forums',
-          icon: Icons.forum,
+          icon: AppIcons.forum,
           boardGameDetailsStore: _boardGameDetailsStore,
           onPressed: () async {
             await LauncherHelper.launchUri(
@@ -545,7 +546,7 @@ class _Link extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               icon,
               color: AppColors.accentColor,
               size: Dimensions.boardGameDetailsLinkIconSize,
@@ -660,28 +661,28 @@ class _GeneralAndCollections extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   BoardGameProperty(
-                    icon: const Icon(Icons.tag, size: _iconSize),
+                    icon: const AppIcon(AppIcons.rank, size: _iconSize),
                     iconWidth: _iconSize,
                     propertyName: viewModel.boardGame.rankFormatted,
                     fontSize: Dimensions.mediumFontSize,
                   ),
                   const SizedBox(height: Dimensions.halfStandardSpacing),
                   BoardGameProperty(
-                    icon: const Icon(Icons.how_to_vote, size: _iconSize),
+                    icon: const AppIcon(AppIcons.votes, size: _iconSize),
                     iconWidth: _iconSize,
                     propertyName: viewModel.boardGame.votesNumberFormatted,
                     fontSize: Dimensions.mediumFontSize,
                   ),
                   const SizedBox(height: Dimensions.halfStandardSpacing),
                   BoardGameProperty(
-                    icon: const Icon(Icons.comment, size: _iconSize),
+                    icon: const AppIcon(AppIcons.comment, size: _iconSize),
                     iconWidth: _iconSize,
                     propertyName: viewModel.boardGame.commentsNumberFormatted,
                     fontSize: Dimensions.mediumFontSize,
                   ),
                   const SizedBox(height: Dimensions.halfStandardSpacing),
                   BoardGameProperty(
-                    icon: const Icon(Icons.event, size: _iconSize),
+                    icon: const AppIcon(AppIcons.calendar, size: _iconSize),
                     iconWidth: _iconSize,
                     propertyName: '${viewModel.boardGame.yearPublished}',
                     fontSize: Dimensions.mediumFontSize,
@@ -727,13 +728,13 @@ class _FirstRowGeneralInfoPanels extends StatelessWidget {
             Expanded(
               child: _InfoPanel(
                 title: playersFormatted,
-                icon: const Icon(Icons.people),
+                icon: const AppIcon(AppIcons.players),
               ),
             ),
             const SizedBox(width: Dimensions.standardSpacing),
             Expanded(
               child: _InfoPanel(
-                icon: const Icon(Icons.hourglass_bottom),
+                icon: const AppIcon(AppIcons.duration),
                 title: playtimeFormatted,
               ),
             ),
@@ -765,7 +766,7 @@ class _SecondRowGeneralInfoPanels extends StatelessWidget {
             if (minAge != null)
               Expanded(
                 child: _InfoPanel(
-                  icon: const Icon(Icons.family_restroom),
+                  icon: const AppIcon(AppIcons.age),
                   title: '$minAge+',
                 ),
               ),
@@ -773,7 +774,7 @@ class _SecondRowGeneralInfoPanels extends StatelessWidget {
             if (avgWeight != null && avgWeight != 0)
               Expanded(
                 child: _InfoPanel(
-                  icon: const FaIcon(FontAwesomeIcons.scaleUnbalanced),
+                  icon: const AppIcon(AppIcons.complexity),
                   title: '${avgWeight!.toStringAsFixed(2)} / 5',
                 ),
               ),

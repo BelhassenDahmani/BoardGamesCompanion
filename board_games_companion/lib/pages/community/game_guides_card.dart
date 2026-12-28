@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../models/community/community_media.dart';
@@ -8,6 +9,7 @@ import '../../models/hive/board_game_details.dart';
 import '../../services/community_client.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'add_guide_page.dart';
@@ -67,7 +69,7 @@ class _GameGuidesCardState extends State<GameGuidesCard> with CommunityActions {
                       canDeleteGuide(widget.store, guide) ? () => _delete(guide) : null,
                 ),
               PlayerStatisticsRow(
-                leading: const Icon(Icons.add),
+                leading: const AppIcon(AppIcons.add),
                 title: AppText.guidesAdd,
                 hasSeparator: false,
                 onTap: () => openAddGuidePage(

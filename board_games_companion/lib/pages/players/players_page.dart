@@ -8,6 +8,7 @@ import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/animation_tags.dart';
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -17,6 +18,7 @@ import '../../models/hive/player.dart';
 import '../../models/navigation/player_page_arguments.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../utilities/players_sorting.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -263,7 +265,7 @@ class _AppBar extends StatelessWidget {
       title: const Text(AppText.playersPageTitle, style: AppTheme.titleTextStyle),
       actions: [
         IconButton(
-          icon: const Icon(Icons.delete_sweep, color: AppColors.enabledIconIconColor),
+          icon: const AppIcon(AppIcons.delete, color: AppColors.enabledIconIconColor),
           onPressed: onToggleShowDeletedPlayers,
         ),
       ],
@@ -298,12 +300,12 @@ class _Tools extends StatelessWidget {
             spacing: Dimensions.standardSpacing,
             children: [
               ElevatedIconButton(
-                icon: const DefaultIcon(Icons.touch_app),
+                icon: const DefaultIcon(AppIcons.whoStarts),
                 title: AppText.fingerPickerTitle,
                 onPressed: () => Navigator.pushNamed(context, FingerPickerPage.pageRoute),
               ),
               ElevatedIconButton(
-                icon: const DefaultIcon(Icons.leaderboard),
+                icon: const DefaultIcon(AppIcons.ranking),
                 title: AppText.playersRankingPageTitle,
                 onPressed: () => Navigator.pushNamed(
                   context,
@@ -312,7 +314,7 @@ class _Tools extends StatelessWidget {
                 ),
               ),
               ElevatedIconButton(
-                icon: const DefaultIcon(Icons.compare_arrows),
+                icon: const DefaultIcon(AppIcons.compare),
                 title: AppText.playersComparisonPageTitle,
                 onPressed: () => Navigator.pushNamed(
                   context,
@@ -344,8 +346,8 @@ class _NoPlayers extends StatelessWidget {
               ),
             ),
             SizedBox(height: Dimensions.doubleStandardSpacing),
-            Icon(
-              Icons.people,
+            AppIcon(
+              AppIcons.allPlayers,
               size: Dimensions.emptyPageTitleIconSize,
               color: AppColors.accentColor,
             ),
@@ -379,8 +381,8 @@ class _NoDeletedPlayers extends StatelessWidget {
               ),
             ),
             SizedBox(height: Dimensions.doubleStandardSpacing),
-            Icon(
-              Icons.delete_sweep,
+            AppIcon(
+              AppIcons.delete,
               size: Dimensions.emptyPageTitleIconSize,
               color: AppColors.accentColor,
             ),
@@ -561,7 +563,7 @@ class _PlayersSerach extends SearchDelegate<Player?> {
 
     return [
       IconButton(
-        icon: const Icon(Icons.clear),
+        icon: const AppIcon(AppIcons.close),
         onPressed: () {
           query = '';
         },
@@ -572,7 +574,7 @@ class _PlayersSerach extends SearchDelegate<Player?> {
   @override
   Widget? buildLeading(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.arrow_back),
+      icon: const AppIcon(AppIcons.back),
       onPressed: () => close(context, null),
     );
   }
@@ -611,8 +613,8 @@ class _PlayersSerach extends SearchDelegate<Player?> {
           titleAlignment: ListTileTitleAlignment.center,
           subtitle: player.bggName != null ? Text(player.bggName!) : const SizedBox.shrink(),
           trailing: (player.isDeleted ?? false)
-              ? const Icon(
-                  Icons.delete_outline_sharp,
+              ? const AppIcon(
+                  AppIcons.delete,
                   color: AppColors.redColor,
                 )
               : null,
@@ -742,7 +744,7 @@ class _NoSearchResults extends StatelessWidget {
         Center(
           child: ElevatedIconButton(
             title: AppText.playerPageSearchClearSaerch,
-            icon: const DefaultIcon(Icons.clear),
+            icon: const DefaultIcon(AppIcons.close),
             onPressed: onClear,
           ),
         ),
@@ -779,7 +781,7 @@ class _FloatingActionButtonState extends State<_FloatingActionButton> {
       child: widget.isDeletePlayersMode
           ? ElevatedIconButton(
               title: AppText.playersPageDeletePlayersButtonText,
-              icon: const DefaultIcon(Icons.delete),
+              icon: const DefaultIcon(AppIcons.delete),
               color: AppColors.redColor,
               onPressed: () async {
                 final deleteConfirmed = await widget.confirmDeletePlayersCallback();
@@ -789,15 +791,15 @@ class _FloatingActionButtonState extends State<_FloatingActionButton> {
               },
             )
           : SpeedDial(
-              icon: Icons.menu,
+              icon: AppIcons.menu,
               foregroundColor: AppColors.onAccentColor,
               backgroundColor: AppColors.accentColor,
               activeBackgroundColor: AppColors.redColor,
               overlayColor: AppColors.dialogBackgroundColor,
-              activeIcon: Icons.close,
+              activeIcon: AppIcons.close,
               children: [
                 SpeedDialChild(
-                  child: const Icon(Icons.create),
+                  child: const AppIcon(AppIcons.edit),
                   backgroundColor: AppColors.accentColor,
                   foregroundColor: AppColors.onAccentColor,
                   labelStyle: const TextStyle(
@@ -815,7 +817,7 @@ class _FloatingActionButtonState extends State<_FloatingActionButton> {
                 ),
                 if (widget.hasAnyActivePlayers)
                   SpeedDialChild(
-                    child: const Icon(Icons.search),
+                    child: const AppIcon(AppIcons.search),
                     backgroundColor: AppColors.greenColor,
                     foregroundColor: AppColors.onAccentColor,
                     labelStyle: const TextStyle(

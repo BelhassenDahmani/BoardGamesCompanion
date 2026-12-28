@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -13,6 +14,7 @@ import '../../models/hive/player.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -94,7 +96,7 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
                         child: StatsFilterChip(
                           label: AppText.playersComparisonOnlyTogether,
                           isActive: _isOnlyTogether,
-                          icon: _isOnlyTogether ? Icons.check_box : Icons.check_box_outline_blank,
+                          icon: _isOnlyTogether ? AppIcons.checked : AppIcons.unchecked,
                         ),
                       ),
                     ],
@@ -269,7 +271,7 @@ class _PlayerPicker extends StatelessWidget {
         child: Column(
           children: [
             if (player == null)
-              const Icon(Icons.person_add, size: _avatarSize)
+              const AppIcon(AppIcons.invite, size: _avatarSize)
             else
               PlayerStatisticsAvatar(player: player!, size: _avatarSize),
             const SizedBox(height: Dimensions.standardSpacing),

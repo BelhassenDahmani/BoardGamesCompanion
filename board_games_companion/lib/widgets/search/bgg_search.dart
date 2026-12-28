@@ -1,11 +1,11 @@
 import 'package:board_games_companion/utilities/launcher_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -21,6 +21,7 @@ import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/panel_container.dart';
+import '../common/app_icon.dart';
 import '../common/bgc_shimmer.dart';
 import '../common/empty_page_information_panel.dart';
 import '../common/search/search_result_game_details.dart';
@@ -66,7 +67,7 @@ class BggSearch extends SearchDelegate<BggSearchResult?> {
 
     return [
       IconButton(
-        icon: const Icon(Icons.clear),
+        icon: const AppIcon(AppIcons.close),
         onPressed: () => query = '',
       ),
     ];
@@ -75,7 +76,7 @@ class BggSearch extends SearchDelegate<BggSearchResult?> {
   @override
   Widget? buildLeading(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.arrow_back),
+      icon: const AppIcon(AppIcons.back),
       onPressed: () => close(context, null),
     );
   }
@@ -171,8 +172,8 @@ class BggSearch extends SearchDelegate<BggSearchResult?> {
       itemBuilder: (_, index) {
         final suggestion = suggestions[index];
         return ListTile(
-          leading: Icon(
-            suggestion.type == SuggestionType.boardGame ? Icons.search : Icons.history,
+          leading: AppIcon(
+            suggestion.type == SuggestionType.boardGame ? AppIcons.search : AppIcons.history,
             color: AppColors.whiteColor,
           ),
           title: Text(suggestion.suggestion),
@@ -536,8 +537,8 @@ class _SearchError extends StatelessWidget {
           const SizedBox(height: Dimensions.emptyPageTitleTopSpacing),
           EmptyPageInformationPanel(
             title: AppText.searchBoardGamesErrorTitle,
-            icon: const Icon(
-              FontAwesomeIcons.faceSadTear,
+            icon: const AppIcon(
+              AppIcons.sad,
               size: Dimensions.emptyPageTitleIconSize,
               color: AppColors.accentColor,
             ),
@@ -552,7 +553,7 @@ class _SearchError extends StatelessWidget {
               const Spacer(),
               ElevatedIconButton(
                 title: AppText.searchBoardGamesCreateGame,
-                icon: const DefaultIcon(Icons.add),
+                icon: const DefaultIcon(AppIcons.add),
                 onPressed: () => onCreateGame(),
               ),
             ],
@@ -585,8 +586,8 @@ class _NoSearchResults extends StatelessWidget {
           const SizedBox(height: Dimensions.emptyPageTitleTopSpacing),
           const EmptyPageInformationPanel(
             title: "We didn't find any board games",
-            icon: Icon(
-              FontAwesomeIcons.faceSadTear,
+            icon: AppIcon(
+              AppIcons.sad,
               size: Dimensions.emptyPageTitleIconSize,
               color: AppColors.accentColor,
             ),
@@ -599,7 +600,7 @@ class _NoSearchResults extends StatelessWidget {
               const Spacer(),
               ElevatedIconButton(
                 title: AppText.searchBoardGamesCreateGame,
-                icon: const DefaultIcon(Icons.add),
+                icon: const DefaultIcon(AppIcons.add),
                 onPressed: () => onCreateGame(),
               ),
             ],

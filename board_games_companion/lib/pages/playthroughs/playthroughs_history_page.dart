@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -21,6 +22,7 @@ import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
 import '../../utilities/players_sorting.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
@@ -68,8 +70,8 @@ class PlaythroughsHistoryPageState extends State<PlaythroughsHistoryPage> {
                 return const EmptyPageInformationPanel(
                   title: AppText.playthroughsHistoryPageNoGamesTitle,
                   subtitle: AppText.playthroughsHistoryPageNoGamesSubtitle,
-                  icon: Icon(
-                    Icons.history,
+                  icon: AppIcon(
+                    AppIcons.history,
                     size: Dimensions.emptyPageTitleIconSize,
                     color: AppColors.accentColor,
                   ),
@@ -253,7 +255,7 @@ class _PlaythroughPlayersStats extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Icon(Icons.sticky_note_2_outlined, color: AppColors.accentColor),
+                      const AppIcon(AppIcons.note, color: AppColors.accentColor),
                       const SizedBox(width: Dimensions.standardSpacing),
                       Expanded(
                         child: Text(
@@ -269,7 +271,7 @@ class _PlaythroughPlayersStats extends StatelessWidget {
               if (!migrateToCooperativeResult)
                 ElevatedIconButton(
                   title: AppText.edit,
-                  icon: const DefaultIcon(Icons.edit),
+                  icon: const DefaultIcon(AppIcons.edit),
                   color: AppColors.accentColor,
                   onPressed: () => _editPlaythrough(context),
                 ),
@@ -278,7 +280,7 @@ class _PlaythroughPlayersStats extends StatelessWidget {
                   title: AppText.migrate,
                   color: AppColors.blueColor,
                   icon: const DefaultIcon(
-                    Icons.compare_arrows,
+                    AppIcons.move,
                   ),
                   onPressed: () => _migratePlaythrough(context),
                 ),

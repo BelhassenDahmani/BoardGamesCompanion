@@ -60,7 +60,7 @@ class Dimensions {
   static const double defaultCheckboxSize = 24;
 
   static const double defaultStatsIconSize = 28;
-  static const double defaultFontAwesomeStatsIconSize = 24;
+  static const double smallStatsIconSize = 24;
 
   static const double floatingActionButtonBottomSpacing = 72;
   static const double halfFloatingActionButtonBottomSpacing = floatingActionButtonBottomSpacing / 2;

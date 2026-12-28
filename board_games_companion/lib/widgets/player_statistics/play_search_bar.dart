@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -75,7 +76,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
                         ? AppText.playSearchFilters
                         : sprintf(AppText.playSearchFiltersFormat, [_search.numberOfFilters]),
                     isActive: _search.numberOfFilters > 0,
-                    icon: _isExpanded ? Icons.expand_less : Icons.tune,
+                    icon: _isExpanded ? AppIcons.fold : AppIcons.filters,
                   ),
                 ),
                 StatsFilterMenu<PlaysSort>(
@@ -92,7 +93,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
                     },
                     child: const StatsFilterChip(
                       label: AppText.playStatsFilterClear,
-                      icon: Icons.clear,
+                      icon: AppIcons.close,
                     ),
                   ),
               ],
@@ -149,7 +150,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
           },
           child: const StatsFilterChip(
             label: AppText.playSearchAddPlayer,
-            icon: Icons.person_add,
+            icon: AppIcons.invite,
           ),
         ),
         if (_winnerName != null)
@@ -167,7 +168,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
             },
             child: const StatsFilterChip(
               label: AppText.playSearchWinner,
-              icon: Icons.emoji_events,
+              icon: AppIcons.trophy,
             ),
           ),
         _toggle(
@@ -195,7 +196,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
 
   Widget _removableChip(String label, PlaySearch Function() removed) => InkWell(
         onTap: () => widget.onChanged(removed()),
-        child: StatsFilterChip(label: label, isActive: true, icon: Icons.clear),
+        child: StatsFilterChip(label: label, isActive: true, icon: AppIcons.close),
       );
 
   Widget _toggle(
@@ -208,7 +209,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
         child: StatsFilterChip(
           label: label,
           isActive: isActive,
-          icon: isActive ? Icons.check_box : Icons.check_box_outline_blank,
+          icon: isActive ? AppIcons.checked : AppIcons.unchecked,
         ),
       );
 

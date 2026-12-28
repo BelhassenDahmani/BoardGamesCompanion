@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../common/app_colors.dart';
+import 'common/app_icon.dart';
 
 class BottomTabIcon extends StatelessWidget {
   const BottomTabIcon({
@@ -14,7 +15,7 @@ class BottomTabIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Icon(
+    return AppIcon(
       iconData,
       color: isActive ? AppColors.activeBottomTabColor : AppColors.inactiveBottomTabColor,
     );

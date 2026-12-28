@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../../common/app_icons.dart';
 import '../../../common/app_text.dart';
 import '../../../common/app_theme.dart';
 import '../../../common/constants.dart';
 import '../../../common/dimensions.dart';
 import '../../../models/hive/board_game_details.dart';
+import '../app_icon.dart';
 import '../board_game/board_game_property.dart';
 import '../rating_hexagon.dart';
 
@@ -32,7 +33,7 @@ class SearchResultGameDetails extends StatelessWidget {
         if (boardGame.minPlayers != null) ...[
           const SizedBox(height: Dimensions.standardSpacing),
           BoardGameProperty(
-            icon: const Icon(Icons.people, size: Dimensions.smallButtonIconSize),
+            icon: const AppIcon(AppIcons.players, size: Dimensions.smallButtonIconSize),
             iconWidth: _gamePropertyIconSize,
             propertyName: boardGame.playersFormatted,
           ),
@@ -40,7 +41,7 @@ class SearchResultGameDetails extends StatelessWidget {
         if (boardGame.minPlaytime != null && boardGame.minPlaytime != 0) ...[
           const SizedBox(height: Dimensions.standardSpacing),
           BoardGameProperty(
-            icon: const Icon(Icons.hourglass_bottom, size: Dimensions.smallButtonIconSize),
+            icon: const AppIcon(AppIcons.duration, size: Dimensions.smallButtonIconSize),
             iconWidth: _gamePropertyIconSize,
             propertyName: boardGame.playtimeFormatted,
           ),
@@ -48,7 +49,7 @@ class SearchResultGameDetails extends StatelessWidget {
         if (boardGame.avgWeight != null && boardGame.avgWeight != 0) ...[
           const SizedBox(height: Dimensions.standardSpacing),
           BoardGameProperty(
-            icon: const FaIcon(FontAwesomeIcons.scaleUnbalanced,
+            icon: const AppIcon(AppIcons.complexity,
                 size: Dimensions.smallButtonIconSize),
             iconWidth: _gamePropertyIconSize,
             propertyName: sprintf(
@@ -70,7 +71,7 @@ class SearchResultGameDetails extends StatelessWidget {
         if (boardGame.yearPublished != null && boardGame.yearPublished != 0) ...[
           const SizedBox(height: Dimensions.standardSpacing),
           BoardGameProperty(
-            icon: const Icon(Icons.event, size: Dimensions.smallButtonIconSize),
+            icon: const AppIcon(AppIcons.calendar, size: Dimensions.smallButtonIconSize),
             iconWidth: _gamePropertyIconSize,
             propertyName: '${boardGame.yearPublished}',
           ),

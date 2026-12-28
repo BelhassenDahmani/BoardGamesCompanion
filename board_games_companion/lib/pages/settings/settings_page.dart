@@ -2,11 +2,11 @@ import 'package:board_games_companion/extensions/build_context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:mobx/mobx.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/constants.dart';
@@ -19,6 +19,7 @@ import '../../stores/players_store.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/about/detail_item.dart';
 import '../../widgets/about/section_title.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgg_community_member_text_widget.dart';
 import '../../widgets/common/bgg_community_member_user_name_text_field_widget.dart';
 import '../../widgets/common/default_icon.dart';
@@ -159,7 +160,7 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
                   children: <Widget>[
                     ElevatedIconButton(
                       title: 'Remove',
-                      icon: const DefaultIcon(Icons.remove_circle_outline),
+                      icon: const DefaultIcon(AppIcons.remove),
                       color: AppColors.redColor,
                       onPressed: () async {
                         final shouldRemoveUser = await _showRemoveBggUserDialog(context);
@@ -305,13 +306,13 @@ class _BggSectionState extends State<_BggSection> {
                     if (widget.tokenService.hasToken) ...[
                       ElevatedIconButton(
                         title: AppText.settingsBggTokenRemove,
-                        icon: const DefaultIcon(Icons.delete),
+                        icon: const DefaultIcon(AppIcons.delete),
                         color: AppColors.redColor,
                         onPressed: () => widget.tokenService.save(''),
                       ),
                       ElevatedIconButton(
                         title: AppText.settingsBggImportPlays,
-                        icon: const DefaultIcon(Icons.download),
+                        icon: const DefaultIcon(AppIcons.download),
                         onPressed: () => me == null
                             ? _explainMissingPlayer(context)
                             : Navigator.pushNamed(
@@ -323,7 +324,7 @@ class _BggSectionState extends State<_BggSection> {
                     ] else ...[
                       ElevatedIconButton(
                         title: AppText.settingsBggGetToken,
-                        icon: const DefaultIcon(Icons.open_in_new),
+                        icon: const DefaultIcon(AppIcons.openOutside),
                         onPressed: () => LauncherHelper.launchUri(
                           context,
                           '${Constants.boardGameGeekBaseUrl}applications',
@@ -332,7 +333,7 @@ class _BggSectionState extends State<_BggSection> {
                       ),
                       ElevatedIconButton(
                         title: AppText.settingsBggTokenSave,
-                        icon: const DefaultIcon(Icons.save),
+                        icon: const DefaultIcon(AppIcons.save),
                         onPressed: () async {
                           await widget.tokenService.save(_tokenController.text);
                           _tokenController.clear();
@@ -434,14 +435,14 @@ class _BackupSectionState extends State<_BackupSection> with TickerProviderState
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     ElevatedIconButton(
-                      icon: const Icon(Icons.settings_backup_restore),
+                      icon: const AppIcon(AppIcons.restore),
                       title: AppText.settingsPageRestireButtonText,
                       onPressed: () async => widget.viewModel.restoreAppData(),
                     ),
                     const SizedBox(width: Dimensions.standardSpacing),
                     AnimatedButton(
                       text: AppText.settingsPageBackupButtonText,
-                      icon: const DefaultIcon(Icons.archive),
+                      icon: const DefaultIcon(AppIcons.archive),
                       sizeAnimationController: _sizeAnimationController,
                       fadeInAnimationController: _fadeInAnimationController,
                       onPressed: () async {
@@ -547,7 +548,7 @@ class _BackupFile extends StatelessWidget {
         motion: const ScrollMotion(),
         children: [
           SlidableAction(
-            icon: Icons.delete,
+            icon: AppIcons.delete,
             onPressed: (_) => onDeleteBackup(backupFile),
             backgroundColor: AppColors.redColor,
           ),
@@ -557,8 +558,8 @@ class _BackupFile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
         child: Row(
           children: [
-            const FaIcon(
-              FontAwesomeIcons.boxArchive,
+            const AppIcon(
+              AppIcons.archive,
               color: AppColors.whiteColor,
             ),
             const SizedBox(width: Dimensions.standardSpacing),
@@ -579,7 +580,7 @@ class _BackupFile extends StatelessWidget {
             const Expanded(child: SizedBox.shrink()),
             IconButton(
               onPressed: () => onShareBackup(backupFile),
-              icon: const Icon(Icons.share),
+              icon: const AppIcon(AppIcons.share),
               color: AppColors.accentColor,
             ),
           ],

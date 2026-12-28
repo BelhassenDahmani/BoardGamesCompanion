@@ -7,6 +7,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -15,6 +16,7 @@ import '../../models/hive/player.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/bottom_tab_icon.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
 import '../base_page_state.dart';
@@ -81,7 +83,7 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
           actions: <Widget>[
             if (!widget.viewModel.isCreatedByUser)
               IconButton(
-                icon: const Icon(Icons.music_note, color: AppColors.accentColor),
+                icon: const AppIcon(AppIcons.music, color: AppColors.accentColor),
                 onPressed: () async => _openGamesMusicPlaylist(context),
               ),
             Observer(
@@ -91,13 +93,13 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
                 }
 
                 return IconButton(
-                  icon: const Icon(Icons.download, color: AppColors.accentColor),
+                  icon: const AppIcon(AppIcons.download, color: AppColors.accentColor),
                   onPressed: () => _importBggPlays(context),
                 );
               },
             ),
             IconButton(
-              icon: const Icon(Icons.info, color: AppColors.accentColor),
+              icon: const AppIcon(AppIcons.info, color: AppColors.accentColor),
               onPressed: () => _navigateToBoardGameDetails(context),
             ),
           ],
@@ -128,24 +130,24 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
           items: const <TabItem<BottomTabIcon>>[
             TabItem<BottomTabIcon>(
               title: AppText.playthroughPageStatsBottomTabTitle,
-              icon: BottomTabIcon(iconData: Icons.query_stats),
-              activeIcon: BottomTabIcon(iconData: Icons.query_stats, isActive: true),
+              icon: BottomTabIcon(iconData: AppIcons.statistics),
+              activeIcon: BottomTabIcon(iconData: AppIcons.statistics, isActive: true),
             ),
             TabItem<BottomTabIcon>(
               title: AppText.playthroughPageHistoryBottomTabTitle,
-              icon: BottomTabIcon(iconData: Icons.history),
-              activeIcon: BottomTabIcon(iconData: Icons.history, isActive: true),
+              icon: BottomTabIcon(iconData: AppIcons.history),
+              activeIcon: BottomTabIcon(iconData: AppIcons.history, isActive: true),
             ),
             TabItem<BottomTabIcon>(
               title: AppText.playthroughPageLogGameBottomTabTitle,
-              icon: BottomTabIcon(iconData: Icons.casino),
-              activeIcon: BottomTabIcon(iconData: Icons.casino, isActive: true),
+              icon: BottomTabIcon(iconData: AppIcons.play),
+              activeIcon: BottomTabIcon(iconData: AppIcons.play, isActive: true),
             ),
             TabItem<BottomTabIcon>(
               title: AppText.playthroughPageGameSettingsLogGameBottomTabTitle,
-              icon: BottomTabIcon(iconData: Icons.settings_applications_sharp),
+              icon: BottomTabIcon(iconData: AppIcons.settings),
               activeIcon:
-                  BottomTabIcon(iconData: Icons.settings_applications_sharp, isActive: true),
+                  BottomTabIcon(iconData: AppIcons.settings, isActive: true),
             ),
           ],
           initialActiveIndex: widget.initialTabIndex,

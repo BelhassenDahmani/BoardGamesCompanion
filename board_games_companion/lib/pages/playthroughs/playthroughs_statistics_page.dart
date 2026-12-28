@@ -4,12 +4,12 @@ import 'package:board_games_companion/models/player_score.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:mobx/mobx.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -25,6 +25,7 @@ import '../../models/play_stats_filter.dart';
 import '../../models/player_statistics.dart';
 import '../../stores/game_playthroughs_details_store.dart';
 import '../../widgets/board_games/board_game_image.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/slivers/bgc_sliver_section_wrapper.dart';
@@ -111,8 +112,8 @@ class _NoStats extends StatelessWidget {
         child: EmptyPageInformationPanel(
           title: AppText.playthroughsStatisticsPageNoStatsTitle,
           subtitle: AppText.playthroughsStatisticsPageNoStatsSubtitle,
-          icon: Icon(
-            Icons.query_stats,
+          icon: AppIcon(
+            AppIcons.statistics,
             size: Dimensions.emptyPageTitleIconSize,
             color: AppColors.accentColor,
           ),
@@ -384,10 +385,10 @@ class _PlayerStatsDetails extends StatelessWidget {
           const Spacer(),
           if (personalBestScore != null) ...<Widget>[
             Center(
-              child: VerticalStatisticsItem.withMaterialIcon(
+              child: VerticalStatisticsItem.withIcon(
                 text: personalBestScore.toString(),
                 textStyle: _statsItemTextStyle,
-                icon: Icons.show_chart,
+                icon: AppIcons.trend,
                 iconColor: AppColors.highscoreStatColor,
                 iconSize: _statsItemIconSize,
                 subtitle: AppText.playthroughsStatisticsPagePlayersStatsPersonalBest,
@@ -397,10 +398,10 @@ class _PlayerStatsDetails extends StatelessWidget {
           ],
           if (averageScore != null) ...<Widget>[
             Center(
-              child: VerticalStatisticsItem.withMaterialIcon(
+              child: VerticalStatisticsItem.withIcon(
                 text: averageScore!.toStringAsFixed(averageScorePrecision!),
                 textStyle: _statsItemTextStyle,
-                icon: Icons.calculate,
+                icon: AppIcons.average,
                 iconColor: AppColors.averageScoreStatColor,
                 iconSize: _statsItemIconSize,
                 subtitle: AppText.playthroughsStatisticsPagePlayersStatsAvgScore,
@@ -410,10 +411,10 @@ class _PlayerStatsDetails extends StatelessWidget {
           ],
           if (totalWins != null) ...<Widget>[
             Center(
-              child: VerticalStatisticsItem.withFontAwesomeIcon(
+              child: VerticalStatisticsItem.withSmallIcon(
                 text: totalWins.toString(),
                 textStyle: _statsItemTextStyle,
-                icon: FontAwesomeIcons.trophy,
+                icon: AppIcons.trophy,
                 iconColor: AppColors.totalWinsStatColor,
                 iconSize: _statsItemIconSize,
                 subtitle: AppText.playthroughsStatisticsPageOverallStatsTotalWins,
@@ -423,10 +424,10 @@ class _PlayerStatsDetails extends StatelessWidget {
           ],
           if (totalLosses != null) ...<Widget>[
             Center(
-              child: VerticalStatisticsItem.withMaterialIcon(
+              child: VerticalStatisticsItem.withIcon(
                 text: totalLosses.toString(),
                 textStyle: _statsItemTextStyle,
-                icon: Icons.thumb_down_alt,
+                icon: AppIcons.worst,
                 iconColor: AppColors.totalLossesStatColor,
                 iconSize: _statsItemIconSize,
                 subtitle: AppText.playthroughsStatisticsPageOverallStatsTotalLosses,
@@ -436,10 +437,10 @@ class _PlayerStatsDetails extends StatelessWidget {
           ],
           if (totalGamesPlayed != null) ...<Widget>[
             Center(
-              child: VerticalStatisticsItem.withMaterialIcon(
+              child: VerticalStatisticsItem.withIcon(
                 text: totalGamesPlayed.toString(),
                 textStyle: _statsItemTextStyle,
-                icon: Icons.casino,
+                icon: AppIcons.play,
                 iconColor: AppColors.playedGamesStatColor,
                 iconSize: _statsItemIconSize,
                 subtitle: AppText.playthroughsStatisticsPagePlayersStatsPlayedGames,
@@ -767,16 +768,16 @@ class _OverallStatsScoreGameSection extends StatelessWidget {
           children: <Widget>[
             Column(
               children: <Widget>[
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: scoreBoardGameStatistics?.numberOfGamesPlayed.toString() ?? '-',
-                  icon: Icons.casino,
+                  icon: AppIcons.play,
                   iconColor: AppColors.playedGamesStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsAvgPlayedGames,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: scoreBoardGameStatistics?.bestScore?.toStringAsFixed(0) ?? '-',
-                  icon: Icons.show_chart,
+                  icon: AppIcons.trend,
                   iconColor: AppColors.highscoreStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsBestScore,
                 ),
@@ -785,18 +786,18 @@ class _OverallStatsScoreGameSection extends StatelessWidget {
             const Spacer(),
             Column(
               children: <Widget>[
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: scoreBoardGameStatistics?.averageNumberOfPlayers.toStringAsFixed(0) ?? '-',
-                  icon: Icons.person,
+                  icon: AppIcons.player,
                   iconColor: AppColors.averagePlayerCountStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsAvgPlayerCount,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: scoreBoardGameStatistics?.averageScore
                           ?.toStringAsFixed(scoreBoardGameStatistics!.averageScorePrecision) ??
                       '-',
-                  icon: Icons.calculate,
+                  icon: AppIcons.average,
                   iconColor: AppColors.averageScoreStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsAvgScore,
                 ),
@@ -805,20 +806,20 @@ class _OverallStatsScoreGameSection extends StatelessWidget {
             const Spacer(),
             Column(
               children: <Widget>[
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: scoreBoardGameStatistics?.averagePlaytimeInSeconds
                           .toPlaytimeDuration(fallbackValue: '-') ??
                       '-',
-                  icon: Icons.av_timer,
+                  icon: AppIcons.stopwatch,
                   iconColor: AppColors.averagePlaytimeStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsAvgPlaytime,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: scoreBoardGameStatistics?.totalPlaytimeInSeconds
                           .toPlaytimeDuration(fallbackValue: '-') ??
                       '-',
-                  icon: Icons.timelapse,
+                  icon: AppIcons.duration,
                   iconColor: AppColors.totalPlaytimeStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsTotalPlaytime,
                 ),
@@ -847,16 +848,16 @@ class _OverallStatsNoScoreGameSection extends StatelessWidget {
           children: <Widget>[
             Column(
               children: <Widget>[
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: noScoreBoardGameStatistics.numberOfGamesPlayed.toString(),
-                  icon: Icons.casino,
+                  icon: AppIcons.play,
                   iconColor: AppColors.playedGamesStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsAvgPlayedGames,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                VerticalStatisticsItem.withFontAwesomeIcon(
+                VerticalStatisticsItem.withSmallIcon(
                   text: noScoreBoardGameStatistics.totalWins.toString(),
-                  icon: FontAwesomeIcons.trophy,
+                  icon: AppIcons.trophy,
                   iconColor: AppColors.playedGamesStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsTotalWins,
                 ),
@@ -865,16 +866,16 @@ class _OverallStatsNoScoreGameSection extends StatelessWidget {
             const Spacer(),
             Column(
               children: <Widget>[
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: noScoreBoardGameStatistics.averageNumberOfPlayers.toStringAsFixed(0),
-                  icon: Icons.person,
+                  icon: AppIcons.player,
                   iconColor: AppColors.averagePlayerCountStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsAvgPlayerCount,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: noScoreBoardGameStatistics.totalLosses.toString(),
-                  icon: Icons.thumb_down_alt,
+                  icon: AppIcons.worst,
                   iconColor: AppColors.totalLossesStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsTotalLosses,
                 ),
@@ -883,16 +884,16 @@ class _OverallStatsNoScoreGameSection extends StatelessWidget {
             const Spacer(),
             Column(
               children: <Widget>[
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: noScoreBoardGameStatistics.averagePlaytimeInSeconds.toPlaytimeDuration(),
-                  icon: Icons.av_timer,
+                  icon: AppIcons.stopwatch,
                   iconColor: AppColors.averagePlaytimeStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsAvgPlaytime,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                VerticalStatisticsItem.withMaterialIcon(
+                VerticalStatisticsItem.withIcon(
                   text: noScoreBoardGameStatistics.totalPlaytimeInSeconds.toPlaytimeDuration(),
-                  icon: Icons.timelapse,
+                  icon: AppIcons.duration,
                   iconColor: AppColors.totalPlaytimeStatColor,
                   subtitle: AppText.playthroughsStatisticsPageOverallStatsTotalPlaytime,
                 ),

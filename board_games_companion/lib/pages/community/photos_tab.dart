@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -90,7 +91,7 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
                 child: Center(
                   child: ElevatedIconButton(
                     title: AppText.photosAdd,
-                    icon: const DefaultIcon(Icons.add_a_photo),
+                    icon: const DefaultIcon(AppIcons.camera),
                     onPressed: () => openAddPhotosPage(
                       context,
                       store: widget.store,

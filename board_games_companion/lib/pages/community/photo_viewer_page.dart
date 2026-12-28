@@ -3,12 +3,14 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_media.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_store.dart';
+import '../../widgets/common/app_icon.dart';
 import 'community_photo_view.dart';
 import 'community_widgets.dart';
 
@@ -63,7 +65,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> with CommunityActions
         actions: [
           if (canDelete)
             IconButton(
-              icon: const Icon(Icons.delete),
+              icon: const AppIcon(AppIcons.delete),
               tooltip: AppText.delete,
               onPressed: isBusy ? null : () => _delete(),
             ),

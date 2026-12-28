@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -16,6 +17,7 @@ import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../widgets/board_games/games_sliver.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -125,7 +127,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                 title: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
                 leading: widget.isHome
                     ? IconButton(
-                        icon: const Icon(Icons.menu),
+                        icon: const AppIcon(AppIcons.menu),
                         onPressed: () => Scaffold.of(context).openDrawer(),
                       )
                     : null,
@@ -185,8 +187,8 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
         builder: (_, homeId, __) {
           final isHome = homeId == _id;
           return IconButton(
-            icon: Icon(
-              isHome ? Icons.home : Icons.home_outlined,
+            icon: AppIcon(
+              isHome ? AppIcons.home : AppIcons.homeOutlined,
               color: isHome ? AppColors.accentColor : AppColors.secondaryTextColor,
             ),
             tooltip: AppText.homeCommunityOption,
@@ -223,7 +225,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
       : Center(
           child: ElevatedIconButton(
             title: AppText.communityRetry,
-            icon: const DefaultIcon(Icons.refresh),
+            icon: const DefaultIcon(AppIcons.refresh),
             onPressed: () => _refresh(),
           ),
         );
@@ -273,7 +275,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
         child: Center(
           child: ElevatedIconButton(
             title: AppText.communityNewTable,
-            icon: const DefaultIcon(Icons.add),
+            icon: const DefaultIcon(AppIcons.add),
             onPressed: () => _plan(context),
           ),
         ),
@@ -610,12 +612,12 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             ),
           PlayerStatisticsRow(
             title: AppText.communityInviteFriend,
-            leading: const Icon(Icons.group_add),
+            leading: const AppIcon(AppIcons.inviteFriend),
             onTap: () => _inviteFriend(details),
           ),
           PlayerStatisticsRow(
             title: AppText.communityInviteUsername,
-            leading: const Icon(Icons.person_add),
+            leading: const AppIcon(AppIcons.invite),
             hasSeparator: false,
             onTap: () => _inviteByUsername(),
           ),
@@ -633,7 +635,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           children: [
             PlayerStatisticsRow(
               title: details.code!,
-              leading: const Icon(Icons.copy),
+              leading: const AppIcon(AppIcons.copy),
               onTap: () async {
                 final messenger = ScaffoldMessenger.of(context);
                 await Clipboard.setData(ClipboardData(text: details.code!));
@@ -642,7 +644,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             ),
             PlayerStatisticsRow(
               title: AppText.communityRenewCode,
-              leading: const Icon(Icons.refresh),
+              leading: const AppIcon(AppIcons.refresh),
               hasSeparator: false,
               onTap: () => run(() => _store.renewCode(_id)),
             ),

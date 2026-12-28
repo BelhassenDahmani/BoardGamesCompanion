@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -10,6 +11,7 @@ import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/playthroughs/playthrough_players_selection_result.dart';
 import '../../utilities/players_sorting.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_checkbox.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/player/player_avatar.dart';
@@ -112,7 +114,7 @@ class _PlahtyroughPlayersSelectionPageState extends State<PlahtyroughPlayersSele
               backgroundColor: widget.viewModel.hasSelectedPlayers
                   ? AppColors.accentColor
                   : AppColors.disabledFloatinActionButtonColor,
-              child: const Icon(Icons.check),
+              child: const AppIcon(AppIcons.check),
             );
           },
         ),

@@ -1,13 +1,13 @@
 import 'package:basics/basics.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../../common/app_colors.dart';
 import '../../../common/dimensions.dart';
+import '../app_icon.dart';
 import '../text/item_property_title_widget.dart';
 
 class VerticalStatisticsItem extends StatelessWidget {
-  factory VerticalStatisticsItem.withMaterialIcon({
+  factory VerticalStatisticsItem.withIcon({
     required IconData icon,
     required String text,
     String? subtitle,
@@ -17,7 +17,7 @@ class VerticalStatisticsItem extends StatelessWidget {
     double spacing = Dimensions.quarterStandardSpacing,
   }) =>
       VerticalStatisticsItem._(
-        icon: Icon(icon, color: iconColor, size: iconSize),
+        icon: AppIcon(icon, color: iconColor, size: iconSize),
         text: text,
         iconColor: iconColor,
         iconSize: iconSize,
@@ -26,17 +26,17 @@ class VerticalStatisticsItem extends StatelessWidget {
         textStyle: textStyle,
       );
 
-  factory VerticalStatisticsItem.withFontAwesomeIcon({
+  factory VerticalStatisticsItem.withSmallIcon({
     required IconData icon,
     required String text,
     String? subtitle,
     Color? iconColor,
-    double iconSize = Dimensions.defaultFontAwesomeStatsIconSize,
+    double iconSize = Dimensions.smallStatsIconSize,
     TextStyle textStyle = const TextStyle(fontSize: Dimensions.largeFontSize),
     double spacing = Dimensions.halfStandardSpacing,
   }) =>
       VerticalStatisticsItem._(
-        icon: FaIcon(icon, color: iconColor, size: iconSize),
+        icon: AppIcon(icon, color: iconColor, size: iconSize),
         text: text,
         iconColor: iconColor,
         iconSize: iconSize,
@@ -74,7 +74,7 @@ class VerticalStatisticsItem extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             icon,
-            // FaIcon(
+            // AppIcon(
             //   icon,
             //   color: iconColor ?? IconTheme.of(context).color,
             //   size: iconSize,

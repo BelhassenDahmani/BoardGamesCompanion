@@ -1,3 +1,4 @@
+import 'package:board_games_companion/common/app_icons.dart';
 import 'package:board_games_companion/mixins/enter_score_sheet.dart';
 import 'package:board_games_companion/models/hive/player.dart';
 import 'package:board_games_companion/models/hive/score.dart';
@@ -14,9 +15,9 @@ void main() {
   const String openSheetButtonText = 'Open';
   const String playerName = 'Alice';
   final String subtractKey = ScoreOperator.subtract.symbol;
-  final Finder confirmKey = find.widgetWithIcon(InkWell, Icons.done);
-  final Finder undoKey = find.widgetWithIcon(InkWell, Icons.undo);
-  final Finder backspaceKey = find.widgetWithIcon(InkWell, Icons.backspace_outlined);
+  final Finder confirmKey = find.widgetWithIcon(InkWell, AppIcons.check);
+  final Finder undoKey = find.widgetWithIcon(InkWell, AppIcons.undo);
+  final Finder backspaceKey = find.widgetWithIcon(InkWell, AppIcons.backspace);
 
   const PlayerScore playerScore = PlayerScore(
     player: Player(id: '1', name: playerName),

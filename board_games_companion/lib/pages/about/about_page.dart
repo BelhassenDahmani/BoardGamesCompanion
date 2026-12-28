@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/constants.dart';
@@ -10,6 +11,7 @@ import '../../common/dimensions.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/about/detail_item.dart';
 import '../../widgets/about/section_text.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
@@ -149,8 +151,8 @@ class _LicensePageDetailsItem extends StatelessWidget {
                   right: Dimensions.standardSpacing,
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: Icon(
-                      Icons.navigate_next,
+                    child: AppIcon(
+                      AppIcons.next,
                       color: AppColors.accentColor,
                     ),
                   ),

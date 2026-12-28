@@ -3,12 +3,14 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../models/community/community_models.dart';
 import '../../models/hive/player.dart';
 import '../../stores/community_plays_store.dart';
 import '../../utilities/shared_plays_converter.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
@@ -78,7 +80,7 @@ class _CommunityStatisticsCardState extends State<CommunityStatisticsCard>
               ),
               for (final member in unknownMembers) _question(member),
               PlayerStatisticsRow(
-                leading: const Icon(Icons.leaderboard),
+                leading: const AppIcon(AppIcons.ranking),
                 title: AppText.playersRankingPageTitle,
                 subtitle: plays == null
                     ? null

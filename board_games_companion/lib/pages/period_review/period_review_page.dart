@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -84,7 +85,7 @@ class _PeriodReviewPageState extends State<PeriodReviewPage> {
                               onTap: () => setState(() => _player = null),
                               child: const StatsFilterChip(
                                 label: AppText.reviewEveryone,
-                                icon: Icons.group,
+                                icon: AppIcons.allPlayers,
                               ),
                             ),
                         ],
@@ -115,7 +116,7 @@ class _PeriodReviewPageState extends State<PeriodReviewPage> {
                           child: Center(
                             child: ElevatedIconButton(
                               title: AppText.reviewShare,
-                              icon: const DefaultIcon(Icons.share),
+                              icon: const DefaultIcon(AppIcons.share),
                               onPressed: _isSharing ? null : () => _share(context),
                             ),
                           ),

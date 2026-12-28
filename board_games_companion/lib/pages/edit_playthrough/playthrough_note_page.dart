@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
@@ -46,7 +48,7 @@ class _PlaythroughNotePageState extends State<PlaythroughNotePage> {
         title: const Text(AppText.playthroughNotePageTitle),
         actions: [
           IconButton(
-            icon: const Icon(Icons.close),
+            icon: const AppIcon(AppIcons.close),
             onPressed: () => Navigator.pop(context),
           ),
         ],
@@ -86,7 +88,7 @@ class _PlaythroughNotePageState extends State<PlaythroughNotePage> {
                         title: widget.viewModel.isNewNote
                             ? AppText.playthroughNotePageAddNoteButtonText
                             : AppText.playthroughNotePageUpdateNoteButtonText,
-                        icon: const DefaultIcon(Icons.save),
+                        icon: const DefaultIcon(AppIcons.save),
                         color: AppColors.accentColor,
                         onPressed: widget.viewModel.isNoteEmpty ? null : () async => _saveNote(),
                       );

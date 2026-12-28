@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
@@ -54,8 +55,8 @@ class ExpansionsSelector extends StatelessWidget {
                         label: expansion.name,
                         isActive: selectedIds.contains(expansion.id),
                         icon: selectedIds.contains(expansion.id)
-                            ? Icons.check_box
-                            : Icons.check_box_outline_blank,
+                            ? AppIcons.checked
+                            : AppIcons.unchecked,
                       ),
                     ),
                   if (otherExpansions.isNotEmpty)
@@ -63,7 +64,7 @@ class ExpansionsSelector extends StatelessWidget {
                       onTap: () async => _pickOther(context, otherExpansions),
                       child: const StatsFilterChip(
                         label: AppText.expansionsOther,
-                        icon: Icons.search,
+                        icon: AppIcons.search,
                       ),
                     ),
                 ],

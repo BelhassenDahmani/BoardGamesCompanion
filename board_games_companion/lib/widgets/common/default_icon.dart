@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/dimensions.dart';
+import 'app_icon.dart';
 
 class DefaultIcon extends StatelessWidget {
   const DefaultIcon(
@@ -16,7 +17,7 @@ class DefaultIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Icon(
+    return AppIcon(
       _icon,
       color: _color,
       size: Dimensions.defaultButtonIconSize,

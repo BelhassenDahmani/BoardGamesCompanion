@@ -5,6 +5,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -18,6 +19,7 @@ import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/players_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
@@ -134,18 +136,18 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
           _seats(table, joined, champion, canTake: !isOver && _canJoin(table)),
           if (champion != null) ChampionRow(champion: champion),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.event),
+            leading: const AppIcon(AppIcons.calendar),
             title: formatTableDate(table.startsAt),
             value: table.isCancelled ? AppText.tableCancelled : '',
             valueColor: AppColors.redColor,
           ),
           if (table.location.isNotEmpty)
-            PlayerStatisticsRow(leading: const Icon(Icons.place), title: table.location),
+            PlayerStatisticsRow(leading: const AppIcon(AppIcons.place), title: table.location),
           PlayerStatisticsRow(
-            leading: Icon(switch (table.visibility) {
-              TableVisibility.open => Icons.event_seat,
-              TableVisibility.closed => Icons.lock,
-              TableVisibility.hidden => Icons.visibility_off,
+            leading: AppIcon(switch (table.visibility) {
+              TableVisibility.open => AppIcons.table,
+              TableVisibility.closed => AppIcons.closed,
+              TableVisibility.hidden => AppIcons.hidden,
             }),
             title: _visibilityLabel(table.visibility),
             subtitle: switch (table.visibility) {
@@ -155,7 +157,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
             },
           ),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.groups),
+            leading: const AppIcon(AppIcons.community),
             title: table.communityName,
             subtitle: host.isEmpty
                 ? null
@@ -174,7 +176,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
         Center(
           child: ElevatedIconButton(
             title: AppText.tablePlay,
-            icon: const DefaultIcon(Icons.casino),
+            icon: const DefaultIcon(AppIcons.play),
             onPressed: () => Navigator.pushNamed(
               context,
               PlayNowArguments.route,
@@ -226,12 +228,12 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
           title: AppText.tableEdit,
           children: [
             PlayerStatisticsRow(
-              leading: const Icon(Icons.person_add),
+              leading: const AppIcon(AppIcons.invite),
               title: AppText.communityInviteMember,
               onTap: () => _invite(table),
             ),
             PlayerStatisticsRow(
-              leading: const Icon(Icons.edit),
+              leading: const AppIcon(AppIcons.edit),
               title: AppText.tableEditTitle,
               onTap: () => Navigator.pushNamed(
                 context,
@@ -240,7 +242,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               ),
             ),
             PlayerStatisticsRow(
-              leading: const Icon(Icons.event_busy),
+              leading: const AppIcon(AppIcons.cancelledDate),
               title: AppText.tableCancel,
               hasSeparator: false,
               onTap: () => _cancel(table),
@@ -311,7 +313,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
         if (_canJoin(table))
           ElevatedIconButton(
             title: table.freeSeats > 0 ? AppText.tableJoin : AppText.tableWait,
-            icon: const DefaultIcon(Icons.event_seat),
+            icon: const DefaultIcon(AppIcons.table),
             onPressed: isBusy ? null : () => run(() => _store.joinTable(table)),
           ),
         if (isIn || status == TablePlayerStatus.invited)

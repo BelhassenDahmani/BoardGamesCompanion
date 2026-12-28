@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -17,6 +18,7 @@ import '../../services/community_client.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_store.dart';
 import '../../utilities/seats_calculator.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
@@ -166,7 +168,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
                                 [_numberOfUploaded + 1, _files.length],
                               )
                             : AppText.photosUpload,
-                        icon: const DefaultIcon(Icons.cloud_upload),
+                        icon: const DefaultIcon(AppIcons.missingOnBgg),
                         onPressed: isBusy || _files.isEmpty || _communityId == null
                             ? null
                             : () => _upload(),
@@ -207,7 +209,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
                     Positioned(
                       right: 0,
                       child: IconButton.filledTonal(
-                        icon: const Icon(Icons.close),
+                        icon: const AppIcon(AppIcons.close),
                         tooltip: AppText.delete,
                         visualDensity: VisualDensity.compact,
                         onPressed:
@@ -219,12 +221,12 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
               ),
             ),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.photo_library),
+            leading: const AppIcon(AppIcons.photos),
             title: AppText.photosFromGallery,
             onTap: isBusy ? null : () => _pick(ImageSource.gallery),
           ),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.photo_camera),
+            leading: const AppIcon(AppIcons.camera),
             title: AppText.photosFromCamera,
             hasSeparator: false,
             onTap: isBusy ? null : () => _pick(ImageSource.camera),
@@ -238,10 +240,10 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
           if (_store.communities.isEmpty && !isBusy) const Text(AppText.photosNoCommunity),
           for (final community in _store.communities)
             PlayerStatisticsRow(
-              leading: Icon(
+              leading: AppIcon(
                 community.id == _communityId
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
+                    ? AppIcons.picked
+                    : AppIcons.notPicked,
               ),
               title: community.name,
               onTap: () {
@@ -259,7 +261,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
           if (_details?.games.isNotEmpty ?? false)
             PlayerStatisticsRow(
               title: AppText.tablePickGame,
-              leading: const Icon(Icons.search),
+              leading: const AppIcon(AppIcons.search),
               onTap: () => _pickGame(),
             ),
           PlayerStatisticsRow(
@@ -297,7 +299,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
                   onTap: () => setState(
                     () => _playerIds.addAll(members.map((member) => member.id)),
                   ),
-                  child: const StatsFilterChip(label: AppText.reviewEveryone, icon: Icons.group),
+                  child: const StatsFilterChip(label: AppText.reviewEveryone, icon: AppIcons.allPlayers),
                 ),
             ],
           ),

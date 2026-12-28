@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/hive/board_game_expansion.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../services/preferences_service.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/expansions_banner_widget.dart';
 import 'board_game_details_page.dart';
 
@@ -131,7 +133,7 @@ class _Expansion extends StatelessWidget {
                 style: AppTheme.theme.textTheme.bodyMedium,
               ),
             ),
-            const Icon(Icons.navigate_next, color: AppColors.accentColor),
+            const AppIcon(AppIcons.next, color: AppColors.accentColor),
           ],
         ),
       ),

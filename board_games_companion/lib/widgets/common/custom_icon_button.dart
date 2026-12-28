@@ -11,7 +11,7 @@ class CustomIconButton extends StatelessWidget {
     super.key,
   });
 
-  final Icon icon;
+  final Widget icon;
   final GestureTapCallback? onTap;
 
   @override

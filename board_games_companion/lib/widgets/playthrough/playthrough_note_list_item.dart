@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/playthrough_note.dart';
 
@@ -29,7 +30,7 @@ class PlaythroughNoteListItem extends StatelessWidget {
             motion: const ScrollMotion(),
             children: [
               SlidableAction(
-                icon: Icons.delete,
+                icon: AppIcons.delete,
                 onPressed: (_) => onDelete(note),
                 backgroundColor: AppColors.redColor,
               ),

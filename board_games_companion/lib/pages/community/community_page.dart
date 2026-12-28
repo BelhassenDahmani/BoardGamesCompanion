@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -12,6 +13,7 @@ import '../../services/community_notifications.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
@@ -96,7 +98,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                       : Center(
                           child: ElevatedIconButton(
                             title: AppText.communityRetry,
-                            icon: const DefaultIcon(Icons.refresh),
+                            icon: const DefaultIcon(AppIcons.refresh),
                             onPressed: () => _refresh(),
                           ),
                         );
@@ -140,7 +142,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
               Center(
                 child: ElevatedIconButton(
                   title: _isNewAccount ? AppText.communitySignUp : AppText.communitySignIn,
-                  icon: const DefaultIcon(Icons.login),
+                  icon: const DefaultIcon(AppIcons.signIn),
                   onPressed: isBusy ? null : () => _submit(),
                 ),
               ),
@@ -184,7 +186,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
               Center(
                 child: ElevatedIconButton(
                   title: AppText.communitySave,
-                  icon: const DefaultIcon(Icons.check),
+                  icon: const DefaultIcon(AppIcons.check),
                   onPressed: isBusy
                       ? null
                       : () => run(() => _store.createProfile(_usernameController.text)),
@@ -272,7 +274,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                 ),
               PlayerStatisticsRow(
                 title: AppText.communityCreate,
-                leading: const Icon(Icons.add),
+                leading: const AppIcon(AppIcons.add),
                 onTap: () => _ask(
                   AppText.communityCreate,
                   AppText.communityName,
@@ -282,7 +284,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
               ),
               PlayerStatisticsRow(
                 title: AppText.communityJoin,
-                leading: const Icon(Icons.key),
+                leading: const AppIcon(AppIcons.code),
                 hasSeparator: false,
                 onTap: () => _ask(
                   AppText.communityJoin,
@@ -309,7 +311,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                 ),
               PlayerStatisticsRow(
                 title: AppText.communityAddFriend,
-                leading: const Icon(Icons.person_add),
+                leading: const AppIcon(AppIcons.invite),
                 hasSeparator: false,
                 onTap: () => _ask(
                   AppText.communityAddFriend,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/app_icons.dart';
 import '../../../common/app_text.dart';
 import '../../../common/enums/collection_type.dart';
 import '../collection_toggle_button.dart';
@@ -28,12 +29,12 @@ class CollectionFlags extends StatelessWidget {
           isSelected: [isOnFriendsList, isOnWishlist],
           children: <Widget>[
             CollectionToggleButton(
-              icon: Icons.group,
+              icon: AppIcons.friendsGames,
               title: AppText.friendsCollectionToggleButtonText,
               isSelected: isOnFriendsList,
             ),
             CollectionToggleButton(
-              icon: Icons.card_giftcard,
+              icon: AppIcons.wishlist,
               title: AppText.wishlistCollectionToggleButtonText,
               isSelected: isOnWishlist,
             ),
@@ -48,7 +49,7 @@ class CollectionFlags extends StatelessWidget {
           isSelected: [isOwned],
           children: <Widget>[
             CollectionToggleButton(
-              icon: Icons.grid_on,
+              icon: AppIcons.games,
               title: AppText.ownedCollectionToggleButtonText,
               isSelected: isOwned,
             ),

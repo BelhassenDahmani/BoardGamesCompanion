@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../stores/community_store.dart';
 import '../../utilities/seats_calculator.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
@@ -139,7 +141,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                   if (details != null && details.games.isNotEmpty)
                     PlayerStatisticsRow(
                       title: AppText.tablePickGame,
-                      leading: const Icon(Icons.search),
+                      leading: const AppIcon(AppIcons.search),
                       hasSeparator: false,
                       onTap: () => _pickGame(details.games),
                     ),
@@ -209,10 +211,10 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                     InkWell(
                       onTap: () => setState(() => _visibility = visibility),
                       child: PlayerStatisticsRow(
-                        leading: Icon(
+                        leading: AppIcon(
                           _visibility == visibility
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
+                              ? AppIcons.picked
+                              : AppIcons.notPicked,
                         ),
                         title: title,
                         subtitle: description,
@@ -246,7 +248,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                             ),
                             child: const StatsFilterChip(
                               label: AppText.reviewEveryone,
-                              icon: Icons.group,
+                              icon: AppIcons.allPlayers,
                             ),
                           ),
                       ],
@@ -258,7 +260,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                 child: Center(
                   child: ElevatedIconButton(
                     title: AppText.communitySave,
-                    icon: const DefaultIcon(Icons.check),
+                    icon: const DefaultIcon(AppIcons.check),
                     onPressed: isBusy ? null : () => _save(),
                   ),
                 ),
@@ -388,13 +390,13 @@ class _Stepper extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.remove),
+            icon: const AppIcon(AppIcons.remove),
             tooltip: '$title -',
             onPressed: value > min ? () => onChanged(value - 1) : null,
           ),
           Text('$value', style: AppTheme.theme.textTheme.displaySmall),
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: const AppIcon(AppIcons.add),
             tooltip: '$title +',
             onPressed: value < max ? () => onChanged(value + 1) : null,
           ),

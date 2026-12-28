@@ -6,12 +6,14 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/animation_tags.dart';
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
 import '../../stores/community_plays_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/custom_icon_button.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -200,28 +202,28 @@ class PlayerPageState extends BasePageState<PlayerPage> {
                               switch (widget.viewModel.visualState) {
                                 Create() => ElevatedIconButton(
                                     title: AppText.playerPageCreatePlayerButtonText,
-                                    icon: const DefaultIcon(Icons.create),
+                                    icon: const DefaultIcon(AppIcons.edit),
                                     onPressed: () => _createOrUpdatePlayer(context),
                                   ),
                                 Edit() || Restored() => Row(
                                     children: [
                                       ElevatedIconButton(
                                         title: AppText.delete,
-                                        icon: const DefaultIcon(Icons.delete),
+                                        icon: const DefaultIcon(AppIcons.delete),
                                         color: AppColors.redColor,
                                         onPressed: () => _showDeletePlayerDialog(context),
                                       ),
                                       const SizedBox(width: Dimensions.standardSpacing),
                                       ElevatedIconButton(
                                         title: AppText.playerPageUpdatePlayerButtonText,
-                                        icon: const DefaultIcon(Icons.create),
+                                        icon: const DefaultIcon(AppIcons.edit),
                                         onPressed: () => _createOrUpdatePlayer(context),
                                       ),
                                     ],
                                   ),
                                 Deleted() => ElevatedIconButton(
                                     title: AppText.restore,
-                                    icon: const DefaultIcon(Icons.restore_from_trash),
+                                    icon: const DefaultIcon(AppIcons.restore),
                                     color: AppColors.greenColor,
                                     onPressed: () => _restorePlayer(context),
                                   ),
@@ -447,7 +449,7 @@ class _PlayerActions extends StatelessWidget {
                     child: StatsFilterChip(
                       label: isMe ? AppText.playerThisIsYou : AppText.playerThisIsMe,
                       isActive: isMe,
-                      icon: isMe ? Icons.check_box : Icons.check_box_outline_blank,
+                      icon: isMe ? AppIcons.checked : AppIcons.unchecked,
                     ),
                   ),
                   if (viewModel.isBggUser && !viewModel.hasUnsavedChanges)
@@ -459,7 +461,7 @@ class _PlayerActions extends StatelessWidget {
                       ),
                       child: const StatsFilterChip(
                         label: AppText.playerImportFromBgg,
-                        icon: Icons.download,
+                        icon: AppIcons.download,
                       ),
                     ),
                 ],
@@ -537,8 +539,8 @@ class _PlayerAvatar extends StatelessWidget {
                       child: Row(
                         children: [
                           CustomIconButton(
-                            Icon(
-                              Icons.filter,
+                            AppIcon(
+                              AppIcons.photos,
                               color: AppColors.defaultTextColor,
                             ),
                           ),
@@ -556,7 +558,7 @@ class _PlayerAvatar extends StatelessWidget {
                       child: Row(
                         children: [
                           CustomIconButton(
-                            Icon(Icons.camera, color: AppColors.defaultTextColor),
+                            AppIcon(AppIcons.camera, color: AppColors.defaultTextColor),
                           ),
                           SizedBox(width: Dimensions.standardSpacing),
                           Text(AppText.playerPageTakePhoto),

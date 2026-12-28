@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart' hide SearchCallback;
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -20,6 +20,7 @@ import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/panel_container.dart';
+import '../common/app_icon.dart';
 import '../common/search/search_result_game_details.dart';
 
 class CollectionsSearch extends SearchDelegate<BoardGameDetails?> {
@@ -53,7 +54,7 @@ class CollectionsSearch extends SearchDelegate<BoardGameDetails?> {
 
     return [
       IconButton(
-        icon: const Icon(Icons.clear),
+        icon: const AppIcon(AppIcons.close),
         onPressed: () => query = '',
       ),
     ];
@@ -62,7 +63,7 @@ class CollectionsSearch extends SearchDelegate<BoardGameDetails?> {
   @override
   Widget? buildLeading(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.arrow_back),
+      icon: const AppIcon(AppIcons.back),
       onPressed: () => close(context, null),
     );
   }
@@ -118,8 +119,8 @@ class CollectionsSearch extends SearchDelegate<BoardGameDetails?> {
       itemBuilder: (_, index) {
         final suggestion = suggestions[index];
         return ListTile(
-          leading: Icon(
-            suggestion.type == SuggestionType.boardGame ? Icons.search : Icons.history,
+          leading: AppIcon(
+            suggestion.type == SuggestionType.boardGame ? AppIcons.search : AppIcons.history,
             color: AppColors.whiteColor,
           ),
           title: Text(suggestion.suggestion),
@@ -363,7 +364,7 @@ class _SearchResultGameRefreshDataState extends State<_SearchResultGameRefreshDa
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.info_outlined, size: Dimensions.smallButtonIconSize),
+            const AppIcon(AppIcons.info, size: Dimensions.smallButtonIconSize),
             const SizedBox(width: Dimensions.standardSpacing),
             Expanded(
               child: Text(
@@ -374,7 +375,7 @@ class _SearchResultGameRefreshDataState extends State<_SearchResultGameRefreshDa
             RotationTransition(
               turns: Tween(begin: 0.0, end: 1.0).animate(_controller),
               child: IconButton(
-                icon: const Icon(Icons.refresh),
+                icon: const AppIcon(AppIcons.refresh),
                 onPressed: () async {
                   _controller.repeat();
                   widget.onRefresh();
@@ -402,12 +403,12 @@ class _SearchResultGameActions extends StatelessWidget {
     return Column(
       children: [
         IconButton(
-          icon: const Icon(Icons.info),
+          icon: const AppIcon(AppIcons.info),
           onPressed: () => onResultAction(boardGame, BoardGameResultActionType.details),
         ),
         const SizedBox(height: Dimensions.doubleStandardSpacing),
         IconButton(
-          icon: const FaIcon(FontAwesomeIcons.dice),
+          icon: const AppIcon(AppIcons.play),
           onPressed: () => onResultAction(boardGame, BoardGameResultActionType.playthroughs),
         ),
       ],
@@ -447,7 +448,7 @@ class _NoSearchResults extends StatelessWidget {
           Center(
             child: ElevatedIconButton(
               title: AppText.gamesPageSearchClearSaerch,
-              icon: const DefaultIcon(Icons.clear),
+              icon: const DefaultIcon(AppIcons.close),
               onPressed: onClear,
             ),
           ),

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../models/home_community.dart';
 import '../../services/community_client.dart';
 import '../../stores/community_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'community_page.dart';
@@ -47,12 +49,12 @@ class _CommunitySuggestionState extends State<CommunitySuggestion> {
           children: [
             for (final community in widget.store.communities)
               PlayerStatisticsRow(
-                leading: const Icon(Icons.home),
+                leading: const AppIcon(AppIcons.home),
                 title: sprintf(AppText.homeCommunityShowFormat, [community.name]),
                 onTap: () => homeCommunityId.value = community.id,
               ),
             PlayerStatisticsRow(
-              leading: const Icon(Icons.groups),
+              leading: const AppIcon(AppIcons.community),
               title: AppText.homeCommunityJoin,
               hasSeparator: false,
               onTap: () => Navigator.pushNamed(context, CommunityPage.pageRoute),

@@ -14,6 +14,7 @@ import 'package:tuple/tuple.dart';
 import '../../common/analytics.dart';
 import '../../common/animation_tags.dart';
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -31,6 +32,7 @@ import '../../stores/community_store.dart';
 import '../../utilities/screenshot_generator.dart';
 import '../../widgets/board_games/board_game_tile.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/bgg_community_member_text_widget.dart';
 import '../../widgets/common/bgg_community_member_user_name_text_field_widget.dart';
@@ -317,7 +319,7 @@ class _Collection extends StatelessWidget {
                       child: StatsFilterChip(
                         label: sprintf(AppText.collectionsNeverPlayedFormat, [neverPlayedTotal]),
                         isActive: isOnlyNeverPlayed,
-                        icon: isOnlyNeverPlayed ? Icons.check_box : Icons.check_box_outline_blank,
+                        icon: isOnlyNeverPlayed ? AppIcons.checked : AppIcons.unchecked,
                       ),
                     ),
                   ],
@@ -401,7 +403,7 @@ class _ShareCollectionIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.share),
+      icon: const AppIcon(AppIcons.share),
       onPressed: () async => screenshotGenerator.generateCollectionScreenshot(boardGames),
     );
   }
@@ -443,8 +445,8 @@ class _AppBarState extends State<_AppBar> {
             builder: (_) {
               return IconButton(
                 icon: widget.viewModel.anyFiltersApplied
-                    ? const Icon(Icons.filter_alt_rounded, color: AppColors.accentColor)
-                    : const Icon(Icons.filter_alt_outlined, color: AppColors.accentColor),
+                    ? const AppIcon(AppIcons.filterActive, color: AppColors.accentColor)
+                    : const AppIcon(AppIcons.filter, color: AppColors.accentColor),
                 onPressed: widget.viewModel.anyBoardGames
                     ? () async {
                         await _openFiltersPanel(context);
@@ -465,17 +467,17 @@ class _AppBarState extends State<_AppBar> {
               tabs: <Widget>[
                 AppBarBottomTab(
                   AppText.ownedCollectionToggleButtonText,
-                  Icons.grid_on,
+                  AppIcons.games,
                   isSelected: widget.viewModel.selectedTab == GamesTab.owned,
                 ),
                 AppBarBottomTab(
                   AppText.friendsCollectionToggleButtonText,
-                  Icons.group,
+                  AppIcons.friendsGames,
                   isSelected: widget.viewModel.selectedTab == GamesTab.friends,
                 ),
                 AppBarBottomTab(
                   AppText.wishlistCollectionToggleButtonText,
-                  Icons.card_giftcard,
+                  AppIcons.wishlist,
                   isSelected: widget.viewModel.selectedTab == GamesTab.wishlist,
                 ),
               ],
@@ -608,8 +610,8 @@ class _Empty extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: Dimensions.doubleStandardSpacing),
-                Icon(
-                  Icons.casino,
+                AppIcon(
+                  AppIcons.play,
                   size: Dimensions.emptyPageTitleIconSize,
                   color: AppColors.accentColor,
                 ),
@@ -719,8 +721,8 @@ class _EmptyCollection extends StatelessWidget {
               children: [
                 const EmptyPageInformationPanel(
                   title: AppText.collectionsPageNoGamesInCollectionTitle,
-                  icon: Icon(
-                    Icons.apps_outage,
+                  icon: AppIcon(
+                    AppIcons.emptyChest,
                     size: Dimensions.emptyPageTitleIconSize,
                     color: AppColors.accentColor,
                   ),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import 'app_icon.dart';
 
 class InfoPanel extends StatelessWidget {
   const InfoPanel({
     required this.text,
-    this.icon = const Icon(Icons.info_outlined, size: Dimensions.smallButtonIconSize),
+    this.icon = const AppIcon(AppIcons.info, size: Dimensions.smallButtonIconSize),
     super.key,
   });
 

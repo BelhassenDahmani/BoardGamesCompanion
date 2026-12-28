@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../models/community/community_media.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../utilities/video_link.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 
 /// Languages that the user can pick for a guide.
@@ -60,7 +62,7 @@ class GuideRow extends StatelessWidget {
           ),
           if (onDelete != null)
             IconButton(
-              icon: const Icon(Icons.delete, color: AppColors.secondaryTextColor),
+              icon: const AppIcon(AppIcons.delete, color: AppColors.secondaryTextColor),
               tooltip: AppText.delete,
               onPressed: onDelete,
             ),
@@ -69,7 +71,7 @@ class GuideRow extends StatelessWidget {
 
   Widget _thumbnail() {
     final thumbnailUrl = VideoLink.tryParse(guide.url)?.thumbnailUrl;
-    const icon = Icon(Icons.play_circle, color: AppColors.accentColor, size: 40);
+    const icon = AppIcon(AppIcons.video, color: AppColors.accentColor, size: 40);
     return SizedBox(
       width: _thumbnailWidth,
       height: _thumbnailWidth * 9 / 16,

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/player_profile_statistics.dart';
+import '../common/app_icon.dart';
 import '../player/player_image.dart';
 
 /// A row with a title and a value. Shows a chevron when it can be tapped.
@@ -69,7 +71,7 @@ class PlayerStatisticsRow extends StatelessWidget {
                     style: AppTheme.theme.textTheme.displaySmall?.copyWith(color: valueColor),
                   ),
                 ),
-                if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.accentColor),
+                if (onTap != null) const AppIcon(AppIcons.next, color: AppColors.accentColor),
               ],
             ),
           ),

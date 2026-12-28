@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
 import '../../models/sort_by.dart';
 import '../../widgets/board_games/board_game_rating_hexagon.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bottom_sheet_handle.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_button.dart';
@@ -59,7 +61,7 @@ class CollectionsFilterPanelState extends State<CollectionsFilterPanel> {
                         Padding(
                           padding: const EdgeInsets.only(right: Dimensions.standardSpacing),
                           child: ElevatedIconButton(
-                            icon: const Icon(Icons.clear),
+                            icon: const AppIcon(AppIcons.close),
                             title: AppText.filterGamesPanelClearFiltersButtonText,
                             color: AppColors.accentColor,
                             onPressed: widget.viewModel.anyFiltersApplied
@@ -91,7 +93,7 @@ class _SortBySection extends StatelessWidget {
         children: <Widget>[
           SectionHeader.titleWithIcon(
             title: 'Sort by',
-            icon: const Icon(Icons.sort),
+            icon: const AppIcon(AppIcons.sort),
           ),
           const SizedBox(height: Dimensions.standardSpacing),
           Wrap(
@@ -122,7 +124,7 @@ class _FiltersSection extends StatelessWidget {
       children: <Widget>[
         SectionHeader.titleWithIcon(
           title: 'Rating',
-          icon: const Icon(Icons.filter_alt_outlined),
+          icon: const AppIcon(AppIcons.filter),
         ),
         const SizedBox(height: Dimensions.doubleStandardSpacing),
         Padding(
@@ -169,7 +171,7 @@ class _FiltersSection extends StatelessWidget {
         const SizedBox(height: Dimensions.doubleStandardSpacing),
         SectionHeader.titleWithIcon(
           title: 'Number of players',
-          icon: const Icon(Icons.filter_alt_outlined),
+          icon: const AppIcon(AppIcons.filter),
         ),
         Observer(
           builder: (_) {

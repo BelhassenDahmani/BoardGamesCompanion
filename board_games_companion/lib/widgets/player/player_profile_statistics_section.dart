@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -84,7 +84,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
               const SizedBox(height: Dimensions.doubleStandardSpacing),
               Center(
                 child: ElevatedIconButton(
-                  icon: const DefaultIcon(Icons.compare_arrows),
+                  icon: const DefaultIcon(AppIcons.compare),
                   title: AppText.playersComparisonPageTitle,
                   onPressed: () => _compare(context, opponent),
                 ),
@@ -259,8 +259,8 @@ class _OverallStatistics extends StatelessWidget {
         children: [
           InkWell(
             onTap: onPlaysTap,
-            child: VerticalStatisticsItem.withMaterialIcon(
-              icon: Icons.casino,
+            child: VerticalStatisticsItem.withIcon(
+              icon: AppIcons.play,
               iconColor: AppColors.playedGamesStatColor,
               iconSize: _iconSize,
               text: '${statistics.totalPlays}',
@@ -269,8 +269,8 @@ class _OverallStatistics extends StatelessWidget {
           ),
           InkWell(
             onTap: onGamesTap,
-            child: VerticalStatisticsItem.withMaterialIcon(
-              icon: Icons.grid_on,
+            child: VerticalStatisticsItem.withIcon(
+              icon: AppIcons.games,
               iconColor: AppColors.averagePlayerCountStatColor,
               iconSize: _iconSize,
               text: '${statistics.differentGamesPlayed}',
@@ -279,8 +279,8 @@ class _OverallStatistics extends StatelessWidget {
           ),
           InkWell(
             onTap: onGamesTap,
-            child: VerticalStatisticsItem.withMaterialIcon(
-              icon: Icons.timelapse,
+            child: VerticalStatisticsItem.withIcon(
+              icon: AppIcons.duration,
               iconColor: AppColors.totalPlaytimeStatColor,
               iconSize: _iconSize,
               text: statistics.totalPlaytimeInSeconds.toPlaytimeDuration(showSeconds: false),
@@ -289,8 +289,8 @@ class _OverallStatistics extends StatelessWidget {
           ),
           InkWell(
             onTap: onPlaysTap,
-            child: VerticalStatisticsItem.withFontAwesomeIcon(
-              icon: FontAwesomeIcons.calendar,
+            child: VerticalStatisticsItem.withSmallIcon(
+              icon: AppIcons.calendar,
               iconColor: AppColors.averagePlaytimeStatColor,
               iconSize: _iconSize,
               text: statistics.lastTimePlayed.toDaysAgo(),

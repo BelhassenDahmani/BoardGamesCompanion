@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../mixins/import_collection.dart';
 import 'default_icon.dart';
@@ -62,7 +63,7 @@ class ImportCollectionsButtonState extends State<ImportCollectionsButton>
   Widget build(BuildContext context) {
     return AnimatedButton(
       text: AppText.importCollectionsButtonText,
-      icon: const DefaultIcon(Icons.download),
+      icon: const DefaultIcon(AppIcons.download),
       sizeAnimationController: _sizeAnimationController,
       fadeInAnimationController: _fadeInAnimationController,
       onPressed: () => _import(context),

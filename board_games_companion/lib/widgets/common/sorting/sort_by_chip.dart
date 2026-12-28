@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../common/app_colors.dart';
+import '../../../common/app_icons.dart';
 import '../../../common/app_styles.dart';
 import '../../../common/enums/order_by.dart';
 import '../../../models/sort_by.dart';
+import '../app_icon.dart';
 
 class SortByChip extends StatelessWidget {
   const SortByChip({
@@ -25,10 +27,10 @@ class SortByChip extends StatelessWidget {
             sortBy.selected ? AppColors.onAccentColor : AppColors.accentColor;
         switch (sortBy.orderBy) {
           case OrderBy.Ascending:
-            orderByIcon = Icon(Icons.arrow_drop_up, color: orderByIconColor);
+            orderByIcon = AppIcon(AppIcons.dropUp, color: orderByIconColor);
             break;
           case OrderBy.Descending:
-            orderByIcon = Icon(Icons.arrow_drop_down, color: orderByIconColor);
+            orderByIcon = AppIcon(AppIcons.dropDown, color: orderByIconColor);
             break;
         }
 

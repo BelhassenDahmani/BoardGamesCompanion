@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../models/community/game_champion.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 
@@ -15,7 +16,7 @@ class CrownIcon extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => FaIcon(FontAwesomeIcons.crown, size: size, color: color);
+  Widget build(BuildContext context) => AppIcon(AppIcons.crown, size: size, color: color);
 }
 
 String formatChampion(GameChampion champion) => sprintf(

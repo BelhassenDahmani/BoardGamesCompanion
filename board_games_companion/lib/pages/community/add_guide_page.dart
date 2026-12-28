@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -9,6 +10,7 @@ import '../../stores/community_media_store.dart';
 import '../../stores/community_store.dart';
 import '../../utilities/seats_calculator.dart';
 import '../../utilities/video_link.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
@@ -125,7 +127,7 @@ class _AddGuidePageState extends State<AddGuidePage> with CommunityActions {
                           keyboardType: TextInputType.url,
                         ),
                         PlayerStatisticsRow(
-                          leading: const Icon(Icons.paste),
+                          leading: const AppIcon(AppIcons.paste),
                           title: AppText.guidesPaste,
                           hasSeparator: false,
                           onTap: () => _paste(),
@@ -153,7 +155,7 @@ class _AddGuidePageState extends State<AddGuidePage> with CommunityActions {
                         if (games?.isNotEmpty ?? false)
                           PlayerStatisticsRow(
                             title: AppText.tablePickGame,
-                            leading: const Icon(Icons.search),
+                            leading: const AppIcon(AppIcons.search),
                             hasSeparator: false,
                             onTap: () async {
                               final game = await pickCommunityGame(context, games!);
@@ -181,7 +183,7 @@ class _AddGuidePageState extends State<AddGuidePage> with CommunityActions {
                       child: Center(
                         child: ElevatedIconButton(
                           title: AppText.communitySave,
-                          icon: const DefaultIcon(Icons.check),
+                          icon: const DefaultIcon(AppIcons.check),
                           onPressed: isBusy ? null : () => _save(),
                         ),
                       ),
@@ -195,8 +197,8 @@ class _AddGuidePageState extends State<AddGuidePage> with CommunityActions {
       );
 
   Widget _audience(String? communityId, String title) => PlayerStatisticsRow(
-        leading: Icon(
-          communityId == _communityId ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+        leading: AppIcon(
+          communityId == _communityId ? AppIcons.picked : AppIcons.notPicked,
         ),
         title: title,
         onTap: () => setState(() => _communityId = communityId),

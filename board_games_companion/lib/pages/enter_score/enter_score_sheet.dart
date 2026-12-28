@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bottom_sheet_handle.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/elevated_container.dart';
@@ -219,8 +221,8 @@ class _Keypad extends StatelessWidget {
 
   Widget get _backspaceKey => _Key(
         onTap: canBackspace ? onBackspace : null,
-        child: Icon(
-          Icons.backspace_outlined,
+        child: AppIcon(
+          AppIcons.backspace,
           color: canBackspace ? AppColors.defaultTextColor : AppColors.disabledIconIconColor,
           size: Dimensions.defaultButtonIconSize,
           semanticLabel: AppText.enterScoreSheetBackspaceButtonText,
@@ -240,8 +242,8 @@ class _Keypad extends StatelessWidget {
   Widget get _undoKey => _Key(
         backgroundColor: AppColors.blueColor,
         onTap: canUndo ? onUndo : null,
-        child: Icon(
-          Icons.undo,
+        child: AppIcon(
+          AppIcons.undo,
           color: canUndo ? AppColors.onAccentColor : AppColors.disabledIconIconColor,
           size: Dimensions.defaultButtonIconSize,
           semanticLabel: AppText.enterScoreSheetUndoButtonText,
@@ -251,8 +253,8 @@ class _Keypad extends StatelessWidget {
   Widget get _confirmKey => _Key(
         backgroundColor: AppColors.greenColor,
         onTap: canConfirm ? onConfirm : null,
-        child: Icon(
-          Icons.done,
+        child: AppIcon(
+          AppIcons.check,
           color: canConfirm ? AppColors.onAccentColor : AppColors.disabledIconIconColor,
           size: Dimensions.defaultButtonIconSize,
           semanticLabel: AppText.enterScoreSheetConfirmButtonText,

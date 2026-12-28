@@ -7,12 +7,14 @@ import 'package:mobx/mobx.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/no_score_game_result.dart';
 import '../../models/player_score.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
 import '../../widgets/common/info_panel.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
@@ -99,7 +101,7 @@ class _PlaythroughMigrationPageState extends State<PlaythroughMigrationPage> {
                         child: EmptyPageInformationPanel(
                           title: AppText.playthroughMigrationPageInvalidMigrationTitle,
                           subtitle: AppText.playthroughMigrationPageInvalidMigrationSubtitle,
-                          icon: Icon(Icons.error),
+                          icon: AppIcon(AppIcons.error),
                         ),
                       ),
                     ),
@@ -114,7 +116,7 @@ class _PlaythroughMigrationPageState extends State<PlaythroughMigrationPage> {
                 orElse: () => FloatingActionButton(
                   onPressed: () => widget.viewModel.migrate(),
                   backgroundColor: AppColors.blueColor,
-                  child: const Icon(Icons.compare_arrows),
+                  child: const AppIcon(AppIcons.move),
                 ),
                 inProgress: () => const FloatingActionButton(
                   onPressed: null,
@@ -221,7 +223,7 @@ class _PlayerScoresSection extends StatelessWidget {
                           motion: const ScrollMotion(),
                           children: [
                             SlidableAction(
-                              icon: Icons.delete,
+                              icon: AppIcons.delete,
                               onPressed: (_) => onPlayerScoreRemoved(playerScores[itemIndex]),
                               backgroundColor: AppColors.redColor,
                             ),

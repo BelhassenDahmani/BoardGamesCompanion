@@ -3,11 +3,13 @@ import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/play_stats_filter.dart';
+import '../common/app_icon.dart';
 import 'search_selection_page.dart';
 
 /// Lets the user narrow down the plays by game, period, type and number of players.
@@ -95,7 +97,7 @@ class PlayStatsFilterBar extends StatelessWidget {
                 onTap: () => onChanged(const PlayStatsFilter()),
                 child: const StatsFilterChip(
                   label: AppText.playStatsFilterClear,
-                  icon: Icons.clear,
+                  icon: AppIcons.close,
                 ),
               ),
           ],
@@ -262,7 +264,7 @@ class StatsFilterChip extends StatelessWidget {
   const StatsFilterChip({
     required this.label,
     this.isActive = false,
-    this.icon = Icons.arrow_drop_down,
+    this.icon = AppIcons.dropDown,
     super.key,
   });
 
@@ -295,7 +297,7 @@ class StatsFilterChip extends StatelessWidget {
               style: AppTheme.theme.textTheme.bodyMedium?.copyWith(color: foregroundColor),
             ),
           ),
-          Icon(
+          AppIcon(
             icon,
             size: Dimensions.defaultButtonIconSize,
             color: AppColors.accentColor,

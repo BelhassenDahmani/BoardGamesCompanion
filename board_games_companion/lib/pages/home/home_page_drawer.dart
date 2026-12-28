@@ -3,9 +3,11 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../widgets/common/app_icon.dart';
 import '../about/about_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
 import '../community/community_page.dart';
@@ -52,42 +54,42 @@ class HomePageDrawer extends StatelessWidget {
                 children: [
                   const SizedBox(height: Dimensions.standardSpacing),
                   _MenuItem(
-                    icon: Icons.groups,
+                    icon: AppIcons.community,
                     title: AppText.communityPageTitle,
                     onTap: () async => Navigator.pushNamed(context, CommunityPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: Icons.lightbulb,
+                    icon: AppIcons.whatToPlay,
                     title: AppText.suggestionsPageTitle,
                     onTap: () async => Navigator.pushNamed(context, GameSuggestionsPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: Icons.auto_awesome,
+                    icon: AppIcons.recap,
                     title: AppText.reviewPageTitle,
                     onTap: () async => Navigator.pushNamed(context, PeriodReviewPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: Icons.touch_app,
+                    icon: AppIcons.whoStarts,
                     title: AppText.fingerPickerTitle,
                     onTap: () async => Navigator.pushNamed(context, FingerPickerPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: Icons.extension,
+                    icon: AppIcons.expansions,
                     title: AppText.expansionsPageTitle,
                     onTap: () async => Navigator.pushNamed(context, ExpansionsPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: Icons.document_scanner,
+                    icon: AppIcons.scan,
                     title: AppText.shelfPageTitle,
                     onTap: () async => Navigator.pushNamed(context, ShelfScanPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: Icons.upload,
+                    icon: AppIcons.missingOnBgg,
                     title: AppText.bggExportPageTitle,
                     onTap: () async => Navigator.pushNamed(context, BggExportPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: Icons.info,
+                    icon: AppIcons.info,
                     title: AppText.aboutPageTitle,
                     onTap: () async => Navigator.pushNamed(context, AboutPage.pageRoute),
                   ),
@@ -95,7 +97,7 @@ class HomePageDrawer extends StatelessWidget {
                   const Divider(),
                   const SizedBox(height: Dimensions.standardSpacing),
                   _MenuItem(
-                    icon: Icons.settings,
+                    icon: AppIcons.settings,
                     title: AppText.settingsPageTitle,
                     onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
                   ),
@@ -125,7 +127,7 @@ class _MenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: AppColors.accentColor),
+      leading: AppIcon(icon, color: AppColors.accentColor),
       title: Text(
         title,
         style: AppTheme.theme.textTheme.bodyLarge!,

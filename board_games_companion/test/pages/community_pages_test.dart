@@ -1,3 +1,4 @@
+import 'package:board_games_companion/common/app_icons.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/games_layout.dart';
@@ -400,7 +401,7 @@ void main() {
       () => server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id),
     );
     await pump(tester, profile());
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(AppIcons.edit));
     await settle(tester);
     expect(find.textContaining('@alex'), findsWidgets);
     await tester.enterText(find.byType(TextField), 'Alex the Great');

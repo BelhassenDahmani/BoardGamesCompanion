@@ -106,6 +106,8 @@ Future<void> main() async {
       yield LicenseEntryWithLineBreaks(['google_fonts'], license);
       final originalLicense = await rootBundle.loadString('assets/LICENSE.txt');
       yield LicenseEntryWithLineBreaks(['Board Games Companion'], originalLicense);
+      final iconsLicense = await rootBundle.loadString('assets/ICONS.txt');
+      yield LicenseEntryWithLineBreaks(['Icons'], iconsLicense);
     });
 
     if (kDebugMode) {

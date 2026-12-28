@@ -4,10 +4,10 @@ import 'package:board_games_companion/injectable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
@@ -21,6 +21,7 @@ import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../utilities/screenshot_generator.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/search/bgg_search.dart';
@@ -156,19 +157,19 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                   ? Observer(
                       builder: (_) {
                         return SpeedDial(
-                          icon: Icons.search,
+                          icon: AppIcons.search,
                           foregroundColor: AppColors.onAccentColor,
                           backgroundColor: AppColors.accentColor,
                           activeBackgroundColor: AppColors.redColor,
                           overlayColor: AppColors.dialogBackgroundColor,
-                          activeIcon: Icons.close,
+                          activeIcon: AppIcons.close,
                           openCloseDial: widget.viewModel.isSearchDialContextMenuOpen,
                           onPress: () => widget.viewModel.isSearchDialContextMenuOpen.value =
                               !widget.viewModel.isSearchDialContextMenuOpen.value,
                           children: [
                             if (widget.viewModel.anyBoardGamesInCollections)
                               SpeedDialChild(
-                                child: const Icon(Icons.grid_on),
+                                child: const AppIcon(AppIcons.games),
                                 backgroundColor: AppColors.accentColor,
                                 foregroundColor: AppColors.onAccentColor,
                                 labelStyle: const TextStyle(
@@ -181,7 +182,7 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                                 onTap: () => _searchCollections(),
                               ),
                             SpeedDialChild(
-                              child: const FaIcon(FontAwesomeIcons.globe),
+                              child: const AppIcon(AppIcons.online),
                               backgroundColor: AppColors.greenColor,
                               foregroundColor: AppColors.onAccentColor,
                               labelStyle: const TextStyle(
@@ -194,7 +195,7 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                               onTap: () => _searchBgg(),
                             ),
                             SpeedDialChild(
-                              child: const Icon(Icons.document_scanner),
+                              child: const AppIcon(AppIcons.scan),
                               backgroundColor: AppColors.accentColor,
                               foregroundColor: AppColors.onAccentColor,
                               labelStyle: const TextStyle(

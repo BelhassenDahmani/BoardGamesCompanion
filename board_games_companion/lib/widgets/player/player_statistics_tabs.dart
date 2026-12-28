@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
@@ -122,9 +123,9 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
       };
 
   IconData _icon(_Scope scope) => switch (scope) {
-        _Scope.withMe => Icons.people,
-        _Scope.onThisPhone => Icons.smartphone,
-        _Scope.elsewhere => Icons.public,
-        _Scope.community => Icons.groups,
+        _Scope.withMe => AppIcons.players,
+        _Scope.onThisPhone => AppIcons.phone,
+        _Scope.elsewhere => AppIcons.online,
+        _Scope.community => AppIcons.community,
       };
 }

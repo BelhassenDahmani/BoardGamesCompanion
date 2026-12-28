@@ -8,6 +8,7 @@ import 'package:sprintf/sprintf.dart';
 import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -20,6 +21,7 @@ import '../../services/shelf_comparer.dart';
 import '../../services/shelf_reader.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/board_games/games_sliver.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -135,7 +137,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
           const Text(AppText.shelfKeyBody),
           const SizedBox(height: Dimensions.standardSpacing),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.open_in_new),
+            leading: const AppIcon(AppIcons.openOutside),
             title: AppText.shelfKeyGet,
             subtitle: AppText.shelfKeyGetHint,
             onTap: () => LauncherHelper.launchUri(
@@ -153,7 +155,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
           Center(
             child: ElevatedIconButton(
               title: _status ?? AppText.communitySave,
-              icon: const DefaultIcon(Icons.save),
+              icon: const DefaultIcon(AppIcons.save),
               onPressed: _isBusy ? null : () => _saveKey(),
             ),
           ),
@@ -203,12 +205,12 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
               ),
             ),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.photo_camera),
+            leading: const AppIcon(AppIcons.camera),
             title: AppText.photosFromCamera,
             onTap: _isBusy ? null : () => _pick(ImageSource.camera),
           ),
           PlayerStatisticsRow(
-            leading: const Icon(Icons.photo_library),
+            leading: const AppIcon(AppIcons.photos),
             title: AppText.photosFromGallery,
             hasSeparator: false,
             onTap: _isBusy ? null : () => _pick(ImageSource.gallery),
@@ -217,7 +219,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
             Center(
               child: ElevatedIconButton(
                 title: _status ?? AppText.shelfRead,
-                icon: const DefaultIcon(Icons.auto_awesome),
+                icon: const DefaultIcon(AppIcons.scan),
                 onPressed: _isBusy ? null : () => _read(),
               ),
             ),
@@ -239,7 +241,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
           Positioned(
             right: 0,
             child: IconButton.filledTonal(
-              icon: const Icon(Icons.close),
+              icon: const AppIcon(AppIcons.close),
               tooltip: AppText.delete,
               visualDensity: VisualDensity.compact,
               onPressed: _isBusy ? null : () => setState(() => _photos.removeAt(index)),
@@ -403,7 +405,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
             Text(AppText.shelfUnknownHint, style: AppTheme.theme.textTheme.titleMedium),
             for (final name in unknown)
               PlayerStatisticsRow(
-                leading: const Icon(Icons.help_outline),
+                leading: const AppIcon(AppIcons.help),
                 title: name,
                 onTap: _isBusy ? null : () => _correct(name, () => _unknown.remove(name)),
               ),
@@ -416,7 +418,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
           children: [
             for (final name in ownedNames)
               PlayerStatisticsRow(
-                leading: const Icon(Icons.check, color: AppColors.greenColor),
+                leading: const AppIcon(AppIcons.check, color: AppColors.greenColor),
                 title: name,
               ),
           ],
@@ -490,7 +492,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
           nameOf: (game) => game.name,
           detailsOf: (game) => _describe(game),
           leadingOf: (game) => game.id.isEmpty
-              ? const Icon(Icons.edit)
+              ? const AppIcon(AppIcons.edit)
               : GamePhoto(id: game.id, imageUrl: game.thumbnailUrl ?? game.imageUrl),
         ),
       ),
@@ -549,7 +551,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
             (games.length == 1
                 ? AppText.shelfAddOne
                 : sprintf(AppText.shelfAddFormat, [games.length])),
-        icon: const DefaultIcon(Icons.library_add),
+        icon: const DefaultIcon(AppIcons.addToGames),
         onPressed: _isBusy || games.isEmpty ? null : () => _add(games),
       ),
     );

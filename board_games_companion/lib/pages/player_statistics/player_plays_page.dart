@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -14,6 +15,7 @@ import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -77,7 +79,7 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
             // Friends of friends aren't ranked
             if (!widget.viewModel.isElsewhere)
               IconButton(
-              icon: const Icon(Icons.leaderboard, color: AppColors.accentColor),
+              icon: const AppIcon(AppIcons.ranking, color: AppColors.accentColor),
               tooltip: AppText.playersRankingPageTitle,
               onPressed: () => Navigator.pushNamed(
                 context,

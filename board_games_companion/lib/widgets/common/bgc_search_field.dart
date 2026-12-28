@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import 'app_icon.dart';
 
 /// A search box that is always visible at the top of a list.
 class BgcSearchField extends StatelessWidget {
@@ -32,11 +34,11 @@ class BgcSearchField extends StatelessWidget {
             filled: true,
             fillColor: AppColors.primaryColor,
             hintText: hintText,
-            prefixIcon: const Icon(Icons.search, color: AppColors.accentColor),
+            prefixIcon: const AppIcon(AppIcons.search, color: AppColors.accentColor),
             suffixIcon: controller.text.isEmpty
                 ? null
                 : IconButton(
-                    icon: const Icon(Icons.clear, color: AppColors.accentColor),
+                    icon: const AppIcon(AppIcons.close, color: AppColors.accentColor),
                     onPressed: () {
                       controller.clear();
                       onChanged('');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -165,7 +166,7 @@ class CommunityToggle extends StatelessWidget {
         child: StatsFilterChip(
           label: label,
           isActive: isActive,
-          icon: isActive ? Icons.check_box : Icons.check_box_outline_blank,
+          icon: isActive ? AppIcons.checked : AppIcons.unchecked,
         ),
       );
 }

@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -217,8 +218,8 @@ class _PlayersSharedGamesPageState extends State<PlayersSharedGamesPage> {
           label: '$label ($count)',
           isActive: _isTogether == isTogether,
           icon: _isTogether == isTogether
-              ? Icons.radio_button_checked
-              : Icons.radio_button_unchecked,
+              ? AppIcons.picked
+              : AppIcons.notPicked,
         ),
       );
 

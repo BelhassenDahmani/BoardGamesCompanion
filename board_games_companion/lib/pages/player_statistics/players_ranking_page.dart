@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -9,6 +10,7 @@ import '../../extensions/int_extensions.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -100,7 +102,7 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.sort),
+            const AppIcon(AppIcons.sort),
             const SizedBox(width: Dimensions.standardSpacing),
             StatsFilterMenu<RankingMetric>(
               value: _metric,

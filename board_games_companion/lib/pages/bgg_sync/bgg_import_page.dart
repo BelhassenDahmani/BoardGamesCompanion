@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -158,7 +159,7 @@ class _BggImportPageState extends State<BggImportPage> {
           ),
           Center(
             child: ElevatedIconButton(
-              icon: const DefaultIcon(Icons.download),
+              icon: const DefaultIcon(AppIcons.download),
               title: AppText.bggImportButton,
               onPressed: () => _import(plan),
             ),

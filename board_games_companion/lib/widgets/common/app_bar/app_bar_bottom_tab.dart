@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/app_colors.dart';
 import '../../../common/app_theme.dart';
 import '../../../common/dimensions.dart';
+import '../app_icon.dart';
 
 class AppBarBottomTab extends StatelessWidget {
   const AppBarBottomTab(
@@ -21,7 +22,7 @@ class AppBarBottomTab extends StatelessWidget {
     return Stack(
       children: [
         Tab(
-          icon: Icon(
+          icon: AppIcon(
             icon,
             color: isSelected ? AppColors.selectedTabIconColor : AppColors.deselectedTabIconColor,
           ),

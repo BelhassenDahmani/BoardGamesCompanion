@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../models/community/community_media.dart';
 import '../../stores/community_media_store.dart';
+import '../../widgets/common/app_icon.dart';
 
 /// Downloads a photo and shows it.
 class CommunityPhotoView extends StatefulWidget {
@@ -48,16 +50,16 @@ class _CommunityPhotoViewState extends State<CommunityPhotoView> {
               file,
               fit: widget.fit,
               cacheWidth: widget.cacheWidth,
-              errorBuilder: (_, __, ___) => const _Placeholder(icon: Icons.broken_image),
+              errorBuilder: (_, __, ___) => const _Placeholder(icon: AppIcons.brokenPhoto),
             );
           }
 
           return snapshot.hasError
               ? InkWell(
                   onTap: () => setState(() => _file = widget.mediaStore.fileOf(widget.photo)),
-                  child: const _Placeholder(icon: Icons.refresh),
+                  child: const _Placeholder(icon: AppIcons.refresh),
                 )
-              : const _Placeholder(icon: Icons.photo);
+              : const _Placeholder(icon: AppIcons.photo);
         },
       );
 }
@@ -70,6 +72,6 @@ class _Placeholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
         color: AppColors.primaryColorLight,
-        child: Center(child: Icon(icon, color: AppColors.secondaryTextColor)),
+        child: Center(child: AppIcon(icon, color: AppColors.secondaryTextColor)),
       );
 }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -86,7 +87,7 @@ class _FingerPickerPageState extends State<FingerPickerPage> with SingleTickerPr
                       child: StatsFilterChip(
                         label: AppText.fingerPickerOrder,
                         isActive: _mode == FingerPickerMode.order,
-                        icon: Icons.format_list_numbered,
+                        icon: AppIcons.order,
                       ),
                     ),
                   ],

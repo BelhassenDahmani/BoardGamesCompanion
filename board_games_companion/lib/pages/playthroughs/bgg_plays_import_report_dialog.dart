@@ -3,12 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/bgg/bgg_plays_import_raport.dart';
-import '../../models/import_result.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/text/item_property_title_widget.dart';
 import '../../widgets/elevated_container.dart';
@@ -180,7 +181,7 @@ class _ActionButtons extends StatelessWidget {
         const Expanded(child: SizedBox.shrink()),
         ElevatedIconButton(
           title: AppText.importPlaysOkButtonText,
-          icon: const Icon(Icons.done),
+          icon: const AppIcon(AppIcons.check),
           color: AppColors.accentColor,
           onPressed: onOk,
         ),

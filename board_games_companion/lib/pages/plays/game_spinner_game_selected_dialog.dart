@@ -3,11 +3,11 @@ import 'dart:math';
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/animation_tags.dart';
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/constants.dart';
@@ -16,6 +16,7 @@ import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../widgets/board_games/board_game_tile.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/board_game/board_game_property.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/rating_hexagon.dart';
@@ -89,7 +90,7 @@ class _GameSpinnerGameSelectedDialogState extends State<GameSpinnerGameSelectedD
                       child: Align(
                         alignment: Alignment.topRight,
                         child: IconButton(
-                          icon: const Icon(Icons.info),
+                          icon: const AppIcon(AppIcons.info),
                           onPressed: () => _navigateToBoardGameDetails(context),
                         ),
                       ),
@@ -203,14 +204,14 @@ class _Body extends StatelessWidget {
     return Column(
       children: [
         BoardGameProperty(
-          icon: const Icon(Icons.people, size: _gameStatIconSize),
+          icon: const AppIcon(AppIcons.players, size: _gameStatIconSize),
           iconWidth: _gamePropertyIconSize,
           propertyName: selectedBoardGame.playersFormatted,
           fontSize: Dimensions.mediumFontSize,
         ),
         const SizedBox(height: Dimensions.standardSpacing),
         BoardGameProperty(
-          icon: const Icon(Icons.hourglass_bottom, size: _gameStatIconSize),
+          icon: const AppIcon(AppIcons.duration, size: _gameStatIconSize),
           iconWidth: _gamePropertyIconSize,
           propertyName: selectedBoardGame.playtimeFormatted,
           fontSize: Dimensions.mediumFontSize,
@@ -218,7 +219,7 @@ class _Body extends StatelessWidget {
         if (selectedBoardGame.avgWeight != null) ...[
           const SizedBox(height: Dimensions.standardSpacing),
           BoardGameProperty(
-            icon: const FaIcon(FontAwesomeIcons.scaleUnbalanced, size: _gameStatIconSize),
+            icon: const AppIcon(AppIcons.complexity, size: _gameStatIconSize),
             iconWidth: _gamePropertyIconSize,
             propertyName: sprintf(
               AppText.gamesPageSearchResultComplexityGameStatFormat,
@@ -257,14 +258,14 @@ class _Footer extends StatelessWidget {
       children: [
         ElevatedIconButton(
           title: AppText.playsPageGameSpinnerSelectedGameSpinAgainButtonText,
-          icon: const FaIcon(FontAwesomeIcons.arrowsSpin),
+          icon: const AppIcon(AppIcons.spin),
           color: AppColors.blueColor,
           onPressed: () => onSpinAgainPressed(),
         ),
         const Expanded(child: SizedBox.shrink()),
         ElevatedIconButton(
           title: AppText.playsPageGameSpinnerSelectedGamePlayButtonText,
-          icon: const FaIcon(FontAwesomeIcons.dice),
+          icon: const AppIcon(AppIcons.play),
           color: AppColors.accentColor,
           onPressed: () => onPlayPressed(),
         ),

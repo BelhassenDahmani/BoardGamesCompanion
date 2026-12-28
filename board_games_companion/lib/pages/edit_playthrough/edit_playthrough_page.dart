@@ -13,6 +13,7 @@ import 'package:numberpicker/numberpicker.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -30,6 +31,7 @@ import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/tile_positioned_rank_ribbon.dart';
@@ -102,12 +104,12 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
             actions: [
               if (widget.mediaStore != null && (widget.communityStore?.isSignedIn ?? false))
                 IconButton(
-                  icon: const Icon(Icons.add_a_photo),
+                  icon: const AppIcon(AppIcons.camera),
                   tooltip: AppText.photosAdd,
                   onPressed: () => _addPhotos(context),
                 ),
               IconButton(
-                icon: const Icon(Icons.close),
+                icon: const AppIcon(AppIcons.close),
                 onPressed: () => _close(context),
               ),
             ],
@@ -180,18 +182,18 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
             ),
           ),
           floatingActionButton: SpeedDial(
-            icon: Icons.menu,
+            icon: AppIcons.menu,
             foregroundColor: AppColors.onAccentColor,
             backgroundColor: AppColors.accentColor,
             activeBackgroundColor: AppColors.redColor,
             overlayColor: AppColors.dialogBackgroundColor,
-            activeIcon: Icons.close,
+            activeIcon: AppIcons.close,
             openCloseDial: widget.viewModel.isSpeedDialContextMenuOpen,
             onPress: () => widget.viewModel.isSpeedDialContextMenuOpen.value =
                 !widget.viewModel.isSpeedDialContextMenuOpen.value,
             children: [
               SpeedDialChild(
-                child: const Icon(Icons.save),
+                child: const AppIcon(AppIcons.save),
                 backgroundColor: AppColors.accentColor,
                 foregroundColor: AppColors.onAccentColor,
                 labelStyle: const TextStyle(
@@ -205,7 +207,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               ),
               if (!widget.viewModel.playthoughEnded)
                 SpeedDialChild(
-                  child: const Icon(Icons.stop),
+                  child: const AppIcon(AppIcons.stop),
                   backgroundColor: AppColors.blueColor,
                   foregroundColor: AppColors.onAccentColor,
                   labelStyle: const TextStyle(
@@ -218,7 +220,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                   onTap: () async => _stopPlaythrough(),
                 ),
               SpeedDialChild(
-                child: const Icon(Icons.note_add),
+                child: const AppIcon(AppIcons.note),
                 backgroundColor: AppColors.greenColor,
                 foregroundColor: AppColors.onAccentColor,
                 labelStyle: const TextStyle(
@@ -231,7 +233,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                 onTap: () async => _addNote(),
               ),
               SpeedDialChild(
-                child: const Icon(Icons.delete),
+                child: const AppIcon(AppIcons.delete),
                 backgroundColor: AppColors.redColor,
                 foregroundColor: AppColors.onAccentColor,
                 labelStyle: const TextStyle(
@@ -721,8 +723,8 @@ class _FirstPlayerSection extends StatelessWidget {
                           label: player.name ?? '',
                           isActive: player.id == firstPlayerId,
                           icon: player.id == firstPlayerId
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
+                              ? AppIcons.picked
+                              : AppIcons.notPicked,
                         ),
                       ),
                   ],
@@ -856,7 +858,7 @@ class _PlayerScoreTileState extends State<_PlayerScoreTile> {
                   ),
                   ReorderableDragStartListener(
                     index: widget.reordableIndex!,
-                    child: const Icon(Icons.drag_handle, size: Dimensions.largeIconSize),
+                    child: const AppIcon(AppIcons.dragHandle, size: Dimensions.largeIconSize),
                   ),
                 ],
               ],

@@ -11,7 +11,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:mobx/mobx.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -19,6 +18,7 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/animation_tags.dart';
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -40,6 +40,7 @@ import '../../widgets/animations/image_fade_in_animation.dart';
 import '../../widgets/board_games/board_game_name.dart';
 import '../../widgets/board_games/board_game_tile.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_checkbox.dart';
 import '../../widgets/common/collection_toggle_button.dart';
 import '../../widgets/common/default_icon.dart';
@@ -173,7 +174,7 @@ class _PlaysPageState extends State<PlaysPage> with SingleTickerProviderStateMix
                           return MultiSliver(
                             children: [
                               const _PageLink(
-                                icon: Icons.lightbulb,
+                                icon: AppIcons.whatToPlay,
                                 title: AppText.suggestionsPageTitle,
                                 pageRoute: GameSuggestionsPage.pageRoute,
                               ),
@@ -316,7 +317,7 @@ class _PlaysStats extends StatelessWidget {
   Widget build(BuildContext context) => MultiSliver(
         children: [
           const _PageLink(
-            icon: Icons.auto_awesome,
+            icon: AppIcons.recap,
             title: AppText.reviewPageTitle,
             pageRoute: PeriodReviewPage.pageRoute,
           ),
@@ -457,8 +458,8 @@ class _NoPlaysStatsSliver extends StatelessWidget {
             SizedBox(height: Dimensions.emptyPageTitleTopSpacing),
             EmptyPageInformationPanel(
               title: AppText.playsPageOverallStatsNoPlayesTitle,
-              icon: Icon(
-                FontAwesomeIcons.dice,
+              icon: AppIcon(
+                AppIcons.play,
                 size: Dimensions.emptyPageTitleIconSize,
                 color: AppColors.accentColor,
               ),
@@ -489,8 +490,8 @@ class _NoPlaysInPeriodEmptyPageSliver extends StatelessWidget {
             SizedBox(height: Dimensions.emptyPageTitleTopSpacing),
             EmptyPageInformationPanel(
               title: AppText.playsPageOverallStatsTimePeriodTitle,
-              icon: Icon(
-                Icons.query_stats,
+              icon: AppIcon(
+                AppIcons.statistics,
                 size: Dimensions.emptyPageTitleIconSize,
                 color: AppColors.accentColor,
               ),
@@ -560,7 +561,7 @@ class _TimePeriodSection extends StatelessWidget {
             children: [
               IconButton(
                 onPressed: () => _pickCustomTimePeriodRange(context),
-                icon: const Icon(Icons.calendar_month, size: 32),
+                icon: const AppIcon(AppIcons.calendar, size: 32),
               ),
               Text(
                 sprintf(
@@ -709,19 +710,19 @@ class _MostPlayedGamesSection extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    VerticalStatisticsItem.withMaterialIcon(
+                    VerticalStatisticsItem.withIcon(
                       text: sprintf(
                         AppText.playsPageOverallStatsTotalPlayedGamesFormat,
                         [mostPlayedGames[index].totalNumberOfPlays],
                       ),
                       textStyle: _textStyle,
-                      icon: Icons.casino,
+                      icon: AppIcons.play,
                       iconColor: AppColors.playedGamesStatColor,
                       iconSize: _iconSize,
                     ),
                     const SizedBox(height: Dimensions.halfStandardSpacing),
-                    VerticalStatisticsItem.withMaterialIcon(
-                      icon: Icons.timelapse,
+                    VerticalStatisticsItem.withIcon(
+                      icon: AppIcons.duration,
                       iconColor: AppColors.highscoreStatColor,
                       iconSize: _iconSize,
                       text: mostPlayedGames[index].totalTimePlayedInSeconds.toPlaytimeDuration(),
@@ -764,16 +765,16 @@ class _OverallStatsSection extends StatelessWidget {
         children: <Widget>[
           Column(
             children: <Widget>[
-              VerticalStatisticsItem.withMaterialIcon(
+              VerticalStatisticsItem.withIcon(
                 text: totalGamesLogged.toString(),
-                icon: Icons.casino,
+                icon: AppIcons.play,
                 iconColor: AppColors.playedGamesStatColor,
                 subtitle: AppText.playsPageOverallStatsTotalGamesLogged,
               ),
               const SizedBox(height: Dimensions.doubleStandardSpacing),
-              VerticalStatisticsItem.withFontAwesomeIcon(
+              VerticalStatisticsItem.withSmallIcon(
                 text: totalGamesPlayed.toString(),
-                icon: FontAwesomeIcons.chessBoard,
+                icon: AppIcons.differentGames,
                 iconColor: AppColors.averagePlayerCountStatColor,
                 subtitle: AppText.playsPageOverallStatsTotalPlayedGames,
               ),
@@ -782,9 +783,9 @@ class _OverallStatsSection extends StatelessWidget {
           const Spacer(),
           Column(
             children: <Widget>[
-              VerticalStatisticsItem.withMaterialIcon(
+              VerticalStatisticsItem.withIcon(
                 text: totalPlaytimeInSeconds.toPlaytimeDuration(),
-                icon: Icons.timelapse,
+                icon: AppIcons.duration,
                 iconColor: AppColors.highscoreStatColor,
                 subtitle: AppText.playsPageOverallStatsTotalPlaytime,
               ),
@@ -793,16 +794,16 @@ class _OverallStatsSection extends StatelessWidget {
           const Spacer(),
           Column(
             children: <Widget>[
-              VerticalStatisticsItem.withMaterialIcon(
+              VerticalStatisticsItem.withIcon(
                 text: totalDuelGamesLogged.toString(),
-                icon: Icons.people,
+                icon: AppIcons.duel,
                 iconColor: AppColors.averagePlaytimeStatColor,
                 subtitle: AppText.playsPageOverallStatsTotalDuels,
               ),
               const SizedBox(height: Dimensions.doubleStandardSpacing),
-              VerticalStatisticsItem.withFontAwesomeIcon(
+              VerticalStatisticsItem.withSmallIcon(
                 text: totalMultiPlayerGamesLogged.toString(),
-                icon: FontAwesomeIcons.users,
+                icon: AppIcons.allPlayers,
                 iconColor: AppColors.totalPlaytimeStatColor,
                 subtitle: AppText.playsPageOverallStatsTotalMultiplePlayerGames,
               ),
@@ -1077,12 +1078,12 @@ class _GameSpinnerFilters extends StatelessWidget {
                   onPressed: (int index) => onCollectionToggled(collectionsMap[index]!),
                   children: [
                     CollectionToggleButton(
-                      icon: Icons.grid_on,
+                      icon: AppIcons.games,
                       title: AppText.ownedCollectionToggleButtonText,
                       isSelected: gameSpinnerFilters.hasOwnedCollection,
                     ),
                     CollectionToggleButton(
-                      icon: Icons.group,
+                      AppIcons.friendsGames,
                       title: AppText.friendsCollectionToggleButtonText,
                       isSelected: gameSpinnerFilters.hasFriendsCollection,
                     ),
@@ -1370,7 +1371,7 @@ class _GameSpinnerSliverState extends State<_GameSpinnerSliver> {
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        FaIcon(FontAwesomeIcons.arrowsSpin),
+                        AppIcon(AppIcons.spin),
                         Text(AppText.playsPageGameSpinnerSpinButtonText),
                       ],
                     ),
@@ -1628,7 +1629,7 @@ class _PlaythroughDetails extends StatelessWidget {
   });
 
   static const double _playthroughStatsIconSize = 16;
-  static const double _playthroughStatsFontAwesomeIconSize = _playthroughStatsIconSize - 4;
+  static const double _playthroughStatsSmallIconSize = _playthroughStatsIconSize - 4;
 
   final BoardGamePlaythrough boardGamePlaythrough;
   final bool hasNotes;
@@ -1651,25 +1652,25 @@ class _PlaythroughDetails extends StatelessWidget {
         ),
         const SizedBox(height: Dimensions.standardSpacing),
         _PlaythroughGeneralStats(
-          icon: const Icon(
-            FontAwesomeIcons.trophy,
-            size: _playthroughStatsFontAwesomeIconSize,
+          icon: const AppIcon(
+            AppIcons.trophy,
+            size: _playthroughStatsSmallIconSize,
           ),
           statistic: boardGamePlaythrough.gameResultTextFormatted,
           overflow: TextOverflow.ellipsis,
         ),
         _PlaythroughGeneralStats(
-          icon: const Icon(Icons.people, size: _playthroughStatsIconSize),
+          icon: const AppIcon(AppIcons.players, size: _playthroughStatsIconSize),
           statistic: '${boardGamePlaythrough.playthrough.playerScores.length} players',
         ),
         _PlaythroughGeneralStats(
-          icon: const Icon(Icons.hourglass_bottom, size: _playthroughStatsIconSize),
+          icon: const AppIcon(AppIcons.duration, size: _playthroughStatsIconSize),
           statistic: boardGamePlaythrough.playthrough.duration.inSeconds
               .toPlaytimeDuration(showSeconds: false),
         ),
         if (hasNotes)
           _PlaythroughGeneralStats(
-            icon: const Icon(Icons.note, size: _playthroughStatsIconSize),
+            icon: const AppIcon(AppIcons.note, size: _playthroughStatsIconSize),
             statistic: sprintf(
                 notesTotal > 1
                     ? AppText.playPageHistoryTabPlaythroughNotesFormat
@@ -1727,12 +1728,12 @@ class _PlaythroughActions extends StatelessWidget {
     return Column(
       children: [
         IconButton(
-          icon: const Icon(Icons.info),
+          icon: const AppIcon(AppIcons.info),
           onPressed: () => onTapBoardGameDetails(),
         ),
         const Expanded(child: SizedBox.shrink()),
         IconButton(
-          icon: const FaIcon(FontAwesomeIcons.dice),
+          icon: const AppIcon(AppIcons.play),
           onPressed: () => onTapPlaythroughs(),
         ),
       ],
@@ -1758,8 +1759,8 @@ class _NoPlaythroughsSliver extends StatelessWidget {
                 ),
               ),
               SizedBox(height: Dimensions.doubleStandardSpacing),
-              FaIcon(
-                FontAwesomeIcons.dice,
+              AppIcon(
+                AppIcons.play,
                 size: Dimensions.emptyPageTitleIconSize,
                 color: AppColors.accentColor,
               ),
@@ -1797,8 +1798,8 @@ class _NoBoardGamesSliver extends StatelessWidget {
                 ),
               ),
               SizedBox(height: Dimensions.doubleStandardSpacing),
-              FaIcon(
-                Icons.grid_on,
+              AppIcon(
+                AppIcons.games,
                 size: Dimensions.emptyPageTitleIconSize,
                 color: AppColors.accentColor,
               ),
@@ -1841,8 +1842,8 @@ class _NoBoardGamesToShuffleSliver extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: Dimensions.doubleStandardSpacing),
-                  FaIcon(
-                    FontAwesomeIcons.arrowsSpin,
+                  AppIcon(
+                    AppIcons.spin,
                     size: Dimensions.emptyPageTitleIconSize,
                     color: AppColors.accentColor,
                   ),
@@ -1894,17 +1895,17 @@ class _AppBar extends StatelessWidget {
           tabs: <Widget>[
             AppBarBottomTab(
               AppText.playsPageHistoryTabTitle,
-              Icons.history,
+              AppIcons.history,
               isSelected: tabVisualState == const PlaysPageVisualState.history(),
             ),
             AppBarBottomTab(
               AppText.playsPageStatisticsTabTitle,
-              Icons.query_stats,
+              AppIcons.statistics,
               isSelected: tabVisualState == const PlaysPageVisualState.statistics(),
             ),
             AppBarBottomTab(
               AppText.playsPageSelectGameTabTitle,
-              Icons.shuffle,
+              AppIcons.shuffle,
               isSelected: tabVisualState == const PlaysPageVisualState.selectGame(),
             ),
           ],

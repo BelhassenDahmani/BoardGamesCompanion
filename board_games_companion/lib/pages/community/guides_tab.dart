@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -92,7 +93,7 @@ class _GuidesTabState extends State<GuidesTab> with CommunityActions {
                 child: Center(
                   child: ElevatedIconButton(
                     title: AppText.guidesAdd,
-                    icon: const DefaultIcon(Icons.video_library),
+                    icon: const DefaultIcon(AppIcons.plays),
                     onPressed: () => openAddGuidePage(
                       context,
                       store: widget.store,

@@ -10,6 +10,7 @@ import 'package:numberpicker/numberpicker.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -30,6 +31,7 @@ import '../../models/player_score.dart';
 import '../../models/playthroughs/playthrough_players_selection_result.dart';
 import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
@@ -331,7 +333,7 @@ class _SubmitSection extends StatelessWidget {
             const Spacer(),
             ElevatedIconButton(
               title: AppText.playthroughsLogGameSubmitButtonText,
-              icon: const DefaultIcon(Icons.done),
+              icon: const DefaultIcon(AppIcons.check),
               onPressed: () => onLogPlaythrough(),
             ),
           ],
@@ -466,7 +468,7 @@ class _NotesSection extends StatelessWidget {
           delegate: BgcSliverTitleHeaderDelegate.action(
             primaryTitle: AppText.playthroughsLogNotesSectionTitle,
             action: IconButton(
-              icon: const Icon(Icons.add),
+              icon: const AppIcon(AppIcons.add),
               onPressed: () => onCreateNote(),
             ),
           ),
@@ -622,7 +624,7 @@ class _PlayersSection extends StatelessWidget {
             delegate: BgcSliverTitleHeaderDelegate.action(
               primaryTitle: AppText.playthroughsLogPlayersSectionTitle,
               action: IconButton(
-                icon: const Icon(Icons.add),
+                icon: const AppIcon(AppIcons.add),
                 onPressed: () => onCreatePlayer(),
               ),
             ),
@@ -750,7 +752,7 @@ class _SelectPlayersButton extends StatelessWidget {
                 style: AppTheme.defaultTextFieldStyle,
               ),
               const Spacer(),
-              const Icon(Icons.chevron_right),
+              const AppIcon(AppIcons.next),
             ],
           ),
         ),
@@ -935,8 +937,8 @@ class _NoPlayers extends StatelessWidget {
       child: EmptyPageInformationPanel(
         title: AppText.playthroughsLogGamePageCreatePlayerTitle,
         subtitle: AppText.playthroughsLogGamePageCreatePlayerSubtitle,
-        icon: Icon(
-          Icons.people,
+        icon: AppIcon(
+          AppIcons.players,
           size: Dimensions.emptyPageTitleIconSize,
           color: AppColors.accentColor,
         ),

@@ -7,6 +7,7 @@ import 'package:mobx/mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/constants.dart';
@@ -15,6 +16,7 @@ import '../../common/enums/collection_type.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/results/board_game_creation_result.dart';
 import '../../widgets/board_games/bgc_flexible_space_bar.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/board_game/collection_flags.dart';
 import '../../widgets/common/custom_icon_button.dart';
 import '../../widgets/common/page_container.dart';
@@ -119,7 +121,7 @@ class _CreateBoardGamePageState extends State<CreateBoardGamePage> {
                     ? AppColors.accentColor
                     : AppColors.disabledFloatinActionButtonColor,
                 child: widget.viewModel.visualState.maybeWhen(
-                  orElse: () => const Icon(Icons.save),
+                  orElse: () => const AppIcon(AppIcons.save),
                   saving: () => const CircularProgressIndicator(color: AppColors.primaryColor),
                 ),
               );
@@ -339,12 +341,12 @@ class _ImageSection extends StatelessWidget {
       child: Row(
         children: [
           CustomIconButton(
-            const Icon(Icons.filter, color: AppColors.defaultTextColor, size: _iconSize),
+            const AppIcon(AppIcons.photos, color: AppColors.defaultTextColor, size: _iconSize),
             onTap: () => onPickImage(ImageSource.gallery),
           ),
           const SizedBox(width: Dimensions.standardSpacing),
           CustomIconButton(
-            const Icon(Icons.camera, color: AppColors.defaultTextColor, size: _iconSize),
+            const AppIcon(AppIcons.camera, color: AppColors.defaultTextColor, size: _iconSize),
             onTap: () => onPickImage(ImageSource.camera),
           ),
         ],
@@ -614,7 +616,7 @@ class _Header extends StatelessWidget {
       actions: [
         IconButton(
           onPressed: () => onPop(),
-          icon: const Icon(Icons.close),
+          icon: const AppIcon(AppIcons.close),
         ),
       ],
       flexibleSpace: BgcFlexibleSpaceBar(

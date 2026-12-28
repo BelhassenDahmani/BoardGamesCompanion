@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/dimensions.dart';
+import 'app_icon.dart';
 
 class CollectionToggleButton extends StatelessWidget {
   const CollectionToggleButton({
@@ -27,7 +28,7 @@ class CollectionToggleButton extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon),
+          AppIcon(icon),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxTitleWidth),
             child: Text(
