@@ -125,7 +125,7 @@ class FakeCommunityServer {
       'community_plays' => {
           'is_shared': true,
           'plays': [
-            for (var i = 0; i < 6; i++) _play(i),
+            for (var i = 0; i < 8; i++) _play(i),
           ],
         },
       'photos_size' => 123456789,
@@ -178,7 +178,7 @@ class FakeCommunityServer {
             .toIso8601String(),
         'seconds': 5400,
         'players': [
-          {'user_id': alexId, 'username': 'alex', 'points': 40 + index},
+          {'user_id': alexId, 'username': 'alex', 'points': index > 1 ? 50 : 40},
           {'user_id': blakeId, 'username': 'blake', 'points': 42, 'first': true},
           {'points': 12},
         ],

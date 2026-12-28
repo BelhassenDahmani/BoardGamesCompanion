@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:board_games_companion/models/community/community_models.dart';
+import 'package:board_games_companion/models/community/game_champion.dart';
 import 'package:board_games_companion/models/community/shared_play.dart';
 import 'package:board_games_companion/models/play_stats_filter.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
 import 'package:board_games_companion/utilities/community_news.dart';
+import 'package:board_games_companion/utilities/game_champions_calculator.dart';
 import 'package:board_games_companion/utilities/photo_cleaner.dart';
 import 'package:board_games_companion/utilities/seats_calculator.dart';
 import 'package:board_games_companion/utilities/shared_plays_converter.dart';
@@ -57,6 +59,46 @@ void main() {
       final expansion = game('4', 'Big Box', 8, isExpansion: true, baseGameIds: {'2'});
       expect(calculateSeatLimit(secondDawn, [expansion])!.expansion, expansion);
       expect(calculateSeatLimit(eclipse, [expansion])!.expansion, isNull);
+    });
+  });
+
+  group('champions', () {
+    SharedPlay play(int index, String winnerId, {bool isCoop = false}) => SharedPlay.fromJson({
+          'recorder_id': 'a',
+          'play_id': '$index',
+          'game_id': '1',
+          'game_name': 'Brass ',
+          'image_url': null,
+          'is_coop': isCoop,
+          'is_lowest': false,
+          'played_at': DateTime.utc(2026, 1, index + 1).toIso8601String(),
+          'seconds': 60,
+          'players': [
+            for (final id in ['a', 'b'])
+              {
+                'user_id': id,
+                'username': id,
+                if (isCoop) 'win': true else 'points': id == winnerId ? 2 : 1,
+              },
+          ],
+        });
+    GameChampion? championOf(String winners, {bool isCoop = false}) => calculateGameChampions([
+          for (final (index, winner) in winners.split('').indexed)
+            play(index, winner, isCoop: isCoop),
+        ])[championKeyOf('brass')];
+
+    test('GIVEN plays WHEN somebody wins more than 60% THEN they wear the crown', () {
+      final champion = championOf('aab')!;
+      expect(champion.user.id, 'a');
+      expect(champion.record.wins, 2);
+      expect(champion.record.plays, 3);
+    });
+
+    test('GIVEN too few wins or plays WHEN looking for a champion THEN there is none', () {
+      expect(championOf('aa'), isNull);
+      expect(championOf('aaabb'), isNull);
+      expect(championOf('abab'), isNull);
+      expect(championOf('aaa', isCoop: true), isNull);
     });
   });
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'community_models.dart';
+import 'game_champion.dart';
 
 /// Someone in a [SharedPlay]. Only the members of the community have a [user].
 @immutable
@@ -89,9 +90,16 @@ class SharedPlay {
 
 @immutable
 class CommunityPlays {
-  const CommunityPlays({required this.isShared, required this.plays});
+  const CommunityPlays({
+    required this.isShared,
+    required this.plays,
+    this.champions = const {},
+  });
 
   /// Whether the user lets the others see their plays.
   final bool isShared;
   final List<SharedPlay> plays;
+
+  /// By the championKeyOf the name of the game.
+  final Map<String, GameChampion> champions;
 }

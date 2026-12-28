@@ -165,6 +165,7 @@ void main() {
                       ],
                       hostId: 'blake',
                       myId: 'casey',
+                      championId: seats == 8 ? 'casey' : 'awakarma',
                       gameId: '',
                       imageUrl: 'assets/icons/eagle.png',
                       hasNames: true,

@@ -59,7 +59,10 @@ class _CommunityStatisticsCardState extends State<CommunityStatisticsCard>
             title: AppText.memberStats,
             children: [
               if (isBusy) const LinearProgressIndicator(),
-              Text(AppText.memberStatsIntro, style: AppTheme.theme.textTheme.titleMedium),
+              Text(
+                '${AppText.memberStatsIntro}\n\n${AppText.championHint}',
+                style: AppTheme.theme.textTheme.titleMedium,
+              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 activeThumbColor: AppColors.accentColor,

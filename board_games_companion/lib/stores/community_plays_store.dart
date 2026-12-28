@@ -6,11 +6,13 @@ import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
 import '../models/community/community_models.dart';
+import '../models/community/game_champion.dart';
 import '../models/community/shared_play.dart';
 import '../models/hive/player.dart';
 import '../models/hive/playthrough.dart';
 import '../services/community_client.dart';
 import '../services/file_service.dart';
+import '../utilities/game_champions_calculator.dart';
 import '../utilities/shared_plays_converter.dart';
 import 'board_games_store.dart';
 import 'community_store.dart';
@@ -55,6 +57,16 @@ class CommunityPlaysStore {
 
   CommunityPlays? of(String communityId) => _playsByCommunityId[communityId];
 
+  /// Who is the one to beat at a game, null when nobody wins often enough.
+  GameChampion? championOf(String communityId, String gameName) =>
+      of(communityId)?.champions[championKeyOf(gameName)];
+
+  /// The games that somebody is the one to beat at.
+  List<GameChampion> crownsOf(String communityId, String userId) =>
+      (of(communityId)?.champions.values ?? const <GameChampion>[])
+          .where((champion) => champion.user.id == userId)
+          .sortedBy((champion) => championKeyOf(champion.gameName));
+
   /// The plays that the user can see in all of their communities.
   Iterable<SharedPlay> get allPlays => _communityStore.communities
       .expand((community) => _playsByCommunityId[community.id]?.plays ?? const <SharedPlay>[]);
@@ -65,11 +77,13 @@ class CommunityPlaysStore {
   Future<void> load(String communityId) async {
     await share();
     final json = await _client.call('community_plays', {'p_community': communityId}) as Json;
+    final plays = (json['plays'] as List<dynamic>)
+        .map((play) => SharedPlay.fromJson(play as Json))
+        .toList();
     runInAction(() => _playsByCommunityId[communityId] = CommunityPlays(
           isShared: json['is_shared'] as bool? ?? false,
-          plays: (json['plays'] as List<dynamic>)
-              .map((play) => SharedPlay.fromJson(play as Json))
-              .toList(),
+          plays: plays,
+          champions: calculateGameChampions(plays),
         ));
   }
 

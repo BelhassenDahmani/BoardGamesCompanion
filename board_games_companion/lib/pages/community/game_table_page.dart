@@ -9,6 +9,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
+import '../../models/community/game_champion.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/play_now_arguments.dart';
@@ -24,6 +25,7 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'add_photos_page.dart';
+import 'champion_widgets.dart';
 import 'community_widgets.dart';
 import 'game_table_form_page.dart';
 import 'game_table_row.dart';
@@ -69,7 +71,11 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
   Future<void> _refresh() async {
     final table = _store.table(widget.tableId);
     if (table != null && mounted) {
-      await run(() => _store.loadCommunity(table.communityId));
+      await run(() async {
+        await _store.loadCommunity(table.communityId);
+        // The crown of the game
+        await widget.playsStore.load(table.communityId);
+      });
     }
   }
 
@@ -119,12 +125,14 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
     final joined = table.withStatus(TablePlayerStatus.joined);
     final host = joined.where((user) => user.id == table.hostId);
     final localGame = _localGame(table);
+    final champion = widget.playsStore.championOf(table.communityId, table.gameName);
 
     return [
       StatisticsCard(
         title: table.gameName,
         children: [
-          _seats(table, joined, canTake: !isOver && _canJoin(table)),
+          _seats(table, joined, champion, canTake: !isOver && _canJoin(table)),
+          if (champion != null) ChampionRow(champion: champion),
           PlayerStatisticsRow(
             leading: const Icon(Icons.event),
             title: formatTableDate(table.startsAt),
@@ -250,7 +258,13 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
         (table.visibility == TableVisibility.open || status != null);
   }
 
-  Widget _seats(GameTable table, List<CommunityUser> joined, {required bool canTake}) => Column(
+  Widget _seats(
+    GameTable table,
+    List<CommunityUser> joined,
+    GameChampion? champion, {
+    required bool canTake,
+  }) =>
+      Column(
         children: [
           LayoutBuilder(
             builder: (_, constraints) => Opacity(
@@ -264,6 +278,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
                 gameId: table.gameId ?? table.id,
                 imageUrl: _store.imageUrlOf(table),
                 hasNames: true,
+                championId: champion?.user.id,
                 onFreeSeatTap:
                     canTake && !isBusy ? () => run(() => _store.joinTable(table)) : null,
               ),

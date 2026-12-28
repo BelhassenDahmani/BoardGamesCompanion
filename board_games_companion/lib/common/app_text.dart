@@ -808,6 +808,14 @@ class AppText {
       'No shared plays yet. Someone who logs plays with this member has to link them to a player, in the members of the community.';
   static const memberStatsShare = 'Show my plays here';
   static const memberStatsPlaysFormat = '%i shared plays';
+  static const championFormat = '%s is the one to beat';
+  static const championCrowns = 'Crowns';
+  static const championOneCrown = '1 crown';
+  static const championCrownsFormat = '%i crowns';
+  static const championAnyone = 'Any champion';
+  static const championNobody = 'Crown to take';
+  static const championHint =
+      'The crown of a game goes to whoever wins more than 60% of at least 3 plays with other members.';
   static const memberWhoAmI = 'Link yourself to a player';
   static const memberWhoIsFormat = 'Link %s to a player';
   static const memberIsItFormat = 'Is it %s?';

@@ -2,6 +2,7 @@ import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/models/home_community.dart';
+import 'package:board_games_companion/pages/community/champion_widgets.dart';
 import 'package:board_games_companion/pages/community/community_details_page.dart';
 import 'package:board_games_companion/pages/community/community_page.dart';
 import 'package:board_games_companion/pages/community/community_photo_view.dart';
@@ -331,6 +332,22 @@ void main() {
     await settle(tester);
     expect(find.byType(MemberStatisticsPage), findsOneWidget);
     expect(find.text(AppText.playerStatsOverallSectionTitle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN shared plays WHEN filtering by champion THEN the crowned games are left',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    // Alex wins 3 out of 4 plays of both games
+    expect(find.byType(CrownIcon), findsNWidgets(2));
+    expect(find.text('alex 75%'), findsNWidgets(2));
+    await tester.tap(find.text(AppText.championAnyone));
+    await settle(tester);
+    await tester.tap(find.text(AppText.championNobody));
+    await settle(tester);
+    expect(find.text('Games: 1'), findsOneWidget);
+    expect(find.byType(CrownIcon), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

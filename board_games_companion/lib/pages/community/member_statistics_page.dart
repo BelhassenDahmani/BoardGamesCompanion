@@ -5,6 +5,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
+import '../../models/community/game_champion.dart';
 import '../../models/community/shared_play.dart';
 import '../../models/hive/player.dart';
 import '../../models/play_stats_filter.dart';
@@ -15,6 +16,7 @@ import '../../widgets/common/page_container.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import '../player_statistics/player_statistics_view_model.dart';
+import 'champion_widgets.dart';
 import 'community_widgets.dart';
 
 /// Statistics of a member, calculated from the plays that the members share.
@@ -114,10 +116,14 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
               : playsStore.of(communityId)!.plays;
           final viewModel = _viewModelOf(plays);
           final player = viewModel.player(widget.userId);
+          final crowns = communityId == null
+              ? const <GameChampion>[]
+              : playsStore.crownsOf(communityId, widget.userId);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (isBusy) const LinearProgressIndicator(),
+              if (crowns.isNotEmpty) CrownsCard(crowns: crowns),
               if (player == null)
                 const StatisticsCard(
                   title: AppText.memberStats,

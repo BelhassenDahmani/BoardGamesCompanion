@@ -7,6 +7,7 @@ import '../../common/app_styles.dart';
 import '../../common/app_theme.dart';
 import '../../models/community/community_models.dart';
 import '../../widgets/board_games/games_sliver.dart';
+import 'champion_widgets.dart';
 
 /// A table seen from above with its chairs. A chair fills up when somebody takes the seat.
 class SeatsView extends StatelessWidget {
@@ -18,6 +19,7 @@ class SeatsView extends StatelessWidget {
     required this.size,
     this.hostId,
     this.myId,
+    this.championId,
     this.hasNames = false,
     this.onFreeSeatTap,
     super.key,
@@ -35,6 +37,9 @@ class SeatsView extends StatelessWidget {
   final Size size;
   final String? hostId;
   final String? myId;
+
+  /// The one to beat has a crown on the chair.
+  final String? championId;
   final bool hasNames;
   final VoidCallback? onFreeSeatTap;
 
@@ -45,12 +50,12 @@ class SeatsView extends StatelessWidget {
         hasNames ? MediaQuery.textScalerOf(context).scale(_nameHeight).ceilToDouble() : 0.0;
     final chairSize = _chairSizeFor(numberOfChairs, nameHeight);
     final radiusX = (size.width - chairSize) / 2;
-    final radiusY = (size.height - chairSize - nameHeight) / 2;
-    final center = Offset(size.width / 2, (size.height - nameHeight) / 2);
+    final radiusY = (size.height - chairSize) / 2 - nameHeight;
+    final center = size.center(Offset.zero);
     final gap = chairSize * 0.12;
     final tableSize = Size(
       max(0, 2 * radiusX - chairSize - 2 * gap),
-      max(0, 2 * radiusY - chairSize - 2 * gap - nameHeight),
+      max(0, 2 * radiusY - chairSize - 2 * gap),
     );
     // The host comes first, at the top of the table
     final sortedPlayers = [
@@ -66,8 +71,7 @@ class SeatsView extends StatelessWidget {
         children: [
           Positioned.fromRect(
             rect: Rect.fromCenter(
-              // Names hang below the chairs, so the free space isn't in the middle
-              center: center.translate(0, nameHeight / 2),
+              center: center,
               width: tableSize.width,
               height: tableSize.height,
             ),
@@ -76,7 +80,10 @@ class SeatsView extends StatelessWidget {
           for (final (index, angle) in _angles(numberOfChairs, radiusX, radiusY).indexed)
             Positioned(
               left: center.dx + radiusX * cos(angle) - (hasNames ? nameWidth : chairSize) / 2,
-              top: center.dy + radiusY * sin(angle) - chairSize / 2,
+              top: center.dy +
+                  radiusY * sin(angle) -
+                  chairSize / 2 -
+                  (_isNameAbove(angle) ? nameHeight : 0),
               width: hasNames ? nameWidth : chairSize,
               child: _seat(
                 index < sortedPlayers.length ? sortedPlayers[index] : null,
@@ -90,6 +97,9 @@ class SeatsView extends StatelessWidget {
     );
   }
 
+  /// Names are on the outside, where the table doesn't hide them.
+  bool _isNameAbove(double angle) => sin(angle) < -0.1;
+
   Widget _seat(CommunityUser? player, double angle, double chairSize, double nameHeight) {
     final chair = _Chair(
       size: chairSize,
@@ -97,33 +107,28 @@ class SeatsView extends StatelessWidget {
       angle: angle + pi / 2,
       isTaken: player != null,
       isMe: player != null && player.id == myId,
+      isChampion: player != null && player.id == championId,
+    );
+    final name = SizedBox(
+      height: nameHeight,
+      child: Text(
+        [
+          if (player != null && player.id == hostId) '★',
+          player?.username ?? '',
+        ].join(' '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTheme.theme.textTheme.titleSmall?.copyWith(
+          color: player?.id == myId ? AppColors.accentColor : AppColors.secondaryTextColor,
+        ),
+      ),
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: player == null ? onFreeSeatTap : null,
       child: !hasNames
           ? chair
-          : Column(
-              children: [
-                chair,
-                SizedBox(
-                  height: nameHeight,
-                  child: Text(
-                    [
-                      if (player != null && player.id == hostId) '★',
-                      player?.username ?? '',
-                    ].join(' '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.theme.textTheme.titleSmall?.copyWith(
-                      color: player?.id == myId
-                          ? AppColors.accentColor
-                          : AppColors.secondaryTextColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          : Column(children: _isNameAbove(angle) ? [name, chair] : [chair, name]),
     );
   }
 
@@ -131,7 +136,7 @@ class SeatsView extends StatelessWidget {
   double _chairSizeFor(int numberOfChairs, double nameHeight) {
     final biggest = min(_maxChairSize, size.shortestSide * 0.26);
     final radiusX = (size.width - biggest) / 2;
-    final radiusY = (size.height - biggest - nameHeight) / 2;
+    final radiusY = (size.height - biggest) / 2 - nameHeight;
     // Ramanujan's estimate of the way around an ellipse
     final circumference = pi *
         (3 * (radiusX + radiusY) - sqrt((3 * radiusX + radiusY) * (radiusX + 3 * radiusY)));
@@ -216,14 +221,17 @@ class _Chair extends StatelessWidget {
     required this.angle,
     required this.isTaken,
     required this.isMe,
+    required this.isChampion,
   });
 
+  static const double _crownRatio = 0.34;
   static const Duration _duration = Duration(milliseconds: 500);
 
   final double size;
   final double angle;
   final bool isTaken;
   final bool isMe;
+  final bool isChampion;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -233,6 +241,17 @@ class _Chair extends StatelessWidget {
         builder: (_, taken, __) => CustomPaint(
           size: Size.square(size),
           painter: _ChairPainter(angle: angle, taken: taken, isMe: isMe),
+          child: isChampion
+              ? SizedBox.square(
+                  dimension: size,
+                  child: Center(
+                    child: CrownIcon(
+                      size: size * _crownRatio,
+                      color: isMe ? AppColors.onAccentColor : AppColors.accentColorLight,
+                    ),
+                  ),
+                )
+              : null,
         ),
       );
 }

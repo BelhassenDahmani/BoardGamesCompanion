@@ -9,6 +9,7 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/string_extensions.dart';
 import '../../models/community/community_models.dart';
+import '../../models/community/game_champion.dart';
 import '../../models/hive/player.dart';
 import '../../models/home_community.dart';
 import '../../stores/community_media_store.dart';
@@ -24,6 +25,7 @@ import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import 'champion_widgets.dart';
 import 'community_statistics_card.dart';
 import 'community_widgets.dart';
 import 'game_table_form_page.dart';
@@ -63,6 +65,8 @@ class CommunityDetailsPage extends StatefulWidget {
 
 class _CommunityDetailsPageState extends State<CommunityDetailsPage> with CommunityActions {
   static const int _maxNumberOfPlayers = 12;
+  static const String _noChampion = '-';
+  static const double _smallCrownSize = 14;
   static const List<int> _timeLimits = [30, 60, 90, 120, 180];
 
   final _tablesSearchController = TextEditingController();
@@ -77,6 +81,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   int _numberOfPlayers = 0;
   int _maxMinutes = 0;
   String _ownerId = '';
+  String _championId = '';
   bool _isOnlyNotMine = false;
   bool _isHidingExpansions = true;
   _GamesSort _gamesSort = _GamesSort.name;
@@ -100,7 +105,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
 
   Future<void> _refresh() async {
     if (mounted) {
-      await run(() => _store.loadCommunity(_id));
+      await run(() async {
+        await _store.loadCommunity(_id);
+        // The crowns of the games
+        await widget.playsStore.load(_id);
+      });
     }
   }
 
@@ -322,11 +331,15 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
 
   Widget _games(BuildContext context, CommunityDetails details) {
     final me = _store.me;
+    GameChampion? championOf(CommunityGame game) =>
+        widget.playsStore.championOf(_id, game.name);
     final games = details.games
         .where((game) =>
             (_numberOfPlayers == 0 || game.isFor(_numberOfPlayers)) &&
             (_maxMinutes == 0 || (game.minutes ?? 0) <= _maxMinutes) &&
             (_ownerId.isEmpty || game.owners.any((owner) => owner.id == _ownerId)) &&
+            (_championId.isEmpty ||
+                (championOf(game)?.user.id ?? _noChampion) == _championId) &&
             (!_isOnlyNotMine || !game.owners.contains(me)) &&
             (!_isHidingExpansions || !game.isExpansion) &&
             matchesSearchQuery(
@@ -349,6 +362,12 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
               otherGame,
             ),
         });
+    final championLabels = {
+      '': AppText.championAnyone,
+      _noChampion: AppText.championNobody,
+      for (final member in details.members)
+        if (widget.playsStore.crownsOf(_id, member.id).isNotEmpty) member.id: member.username,
+    };
     final ownerName = [
       for (final member in details.members)
         if (member.id == _ownerId) member.username,
@@ -391,6 +410,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             },
             onSelected: (ownerId) => setState(() => _ownerId = ownerId),
           ),
+          StatsFilterMenu<String>(
+            value: _championId,
+            label: championLabels[_championId] ?? AppText.championAnyone,
+            isActive: _championId.isNotEmpty,
+            options: championLabels,
+            onSelected: (championId) => setState(() => _championId = championId),
+          ),
           CommunityToggle(
             label: AppText.communityNotMine,
             isActive: _isOnlyNotMine,
@@ -431,6 +457,8 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                 game.owners.map((owner) => owner.username).join(', '),
                 _describe(game),
               ].where((text) => text.isNotEmpty).join('\n'),
+              value: championOf(game) == null ? '' : formatChampion(championOf(game)!),
+              badge: championOf(game) == null ? null : const CrownIcon(size: _smallCrownSize),
               onTap: () => _showGame(game),
             ),
         ],
@@ -439,29 +467,34 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   }
 
   Future<void> _showGame(CommunityGame game) async {
-    final action = await _choose(game.name, {
-      () => _plan(context, game): AppText.communityNewTable,
-      () => _showMedia(
-            game,
-            AppText.communityGuides,
-            GuidesTab(
-              store: _store,
-              mediaStore: widget.mediaStore,
-              communityId: _id,
-              initialSearch: game.name,
-            ),
-          ): AppText.communityGuides,
-      () => _showMedia(
-            game,
-            AppText.communityPhotos,
-            PhotosTab(
-              store: _store,
-              mediaStore: widget.mediaStore,
-              communityId: _id,
-              initialSearch: game.name,
-            ),
-          ): AppText.communityPhotos,
-    });
+    final champion = widget.playsStore.championOf(_id, game.name);
+    final action = await _choose(
+      game.name,
+      header: champion == null ? null : ChampionRow(champion: champion),
+      {
+        () => _plan(context, game): AppText.communityNewTable,
+        () => _showMedia(
+              game,
+              AppText.communityGuides,
+              GuidesTab(
+                store: _store,
+                mediaStore: widget.mediaStore,
+                communityId: _id,
+                initialSearch: game.name,
+              ),
+            ): AppText.communityGuides,
+        () => _showMedia(
+              game,
+              AppText.communityPhotos,
+              PhotosTab(
+                store: _store,
+                mediaStore: widget.mediaStore,
+                communityId: _id,
+                initialSearch: game.name,
+              ),
+            ): AppText.communityPhotos,
+      },
+    );
     if (mounted) {
       await action?.call();
     }
@@ -481,13 +514,19 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   /// Returns what the user wants to do, null when they go back.
   Future<Future<void> Function()?> _choose(
     String title,
-    Map<Future<void> Function(), String> actions,
-  ) =>
+    Map<Future<void> Function(), String> actions, {
+    Widget? header,
+  }) =>
       showDialog<Future<void> Function()>(
         context: context,
         builder: (context) => SimpleDialog(
           title: Text(title),
           children: [
+            if (header != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Dimensions.doubleStandardSpacing),
+                child: header,
+              ),
             for (final action in actions.entries)
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(context, action.key),
@@ -555,6 +594,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                     [widget.playsStore.playerOf(member)!.name ?? ''],
                   ),
               ].join(', '),
+              value: switch (widget.playsStore.crownsOf(_id, member.id).length) {
+                0 => '',
+                1 => AppText.championOneCrown,
+                final count => sprintf(AppText.championCrownsFormat, [count]),
+              },
               onTap: () => _showMember(member, canManage: isMine && member.id != myId),
             ),
           for (final user in details.invited.where((user) => isFound(user)))

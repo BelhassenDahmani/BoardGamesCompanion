@@ -19,6 +19,7 @@ class GameEntry {
     required this.imageUrl,
     this.details,
     this.value = '',
+    this.badge,
     this.onTap,
   });
 
@@ -27,6 +28,9 @@ class GameEntry {
   final String? imageUrl;
   final String? details;
   final String value;
+
+  /// Shown in the corner of the photo.
+  final Widget? badge;
   final VoidCallback? onTap;
 }
 
@@ -72,8 +76,11 @@ class GamesSliver extends StatelessWidget {
                   itemCount: games.length,
                   itemBuilder: (_, index) => PlayerStatisticsRow(
                     leading: layout == GamesLayout.smallPhotos
-                        ? GamePhoto(id: games[index].id, imageUrl: games[index].imageUrl)
-                        : null,
+                        ? _withBadge(
+                            games[index],
+                            GamePhoto(id: games[index].id, imageUrl: games[index].imageUrl),
+                          )
+                        : games[index].badge,
                     title: games[index].name,
                     subtitle: games[index].details,
                     value: games[index].value,
@@ -83,6 +90,31 @@ class GamesSliver extends StatelessWidget {
         ),
       );
 }
+
+Widget _withBadge(GameEntry game, Widget photo) => game.badge == null
+    ? photo
+    : Stack(
+        fit: StackFit.passthrough,
+        children: [
+          photo,
+          Positioned(
+            top: Dimensions.halfStandardSpacing,
+            right: Dimensions.halfStandardSpacing,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
+                  child: game.badge,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
 
 /// The title of a group of games, followed by the games.
 List<Widget> gamesSection(String title, List<GameEntry> games) => [
@@ -170,14 +202,17 @@ class _GamesGrid extends StatelessWidget {
         children: [
           SizedBox(
             height: width,
-            child: HeroMode(
-              enabled: false,
-              child: BoardGameTile(
-                id: game.id,
-                name: game.name,
-                imageUrl: game.imageUrl ?? '',
-                elevation: AppStyles.defaultElevation,
-                onTap: onTap == null ? null : () async => onTap(),
+            child: _withBadge(
+              game,
+              HeroMode(
+                enabled: false,
+                child: BoardGameTile(
+                  id: game.id,
+                  name: game.name,
+                  imageUrl: game.imageUrl ?? '',
+                  elevation: AppStyles.defaultElevation,
+                  onTap: onTap == null ? null : () async => onTap(),
+                ),
               ),
             ),
           ),
