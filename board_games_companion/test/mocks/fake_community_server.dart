@@ -84,7 +84,12 @@ class FakeCommunityServer {
     final Object? json = switch (request.url.pathSegments.last) {
       'signup' || 'token' => session(),
       'profiles' => [
-          if (hasProfile) {'id': alexId, 'username': 'alex'},
+          if (hasProfile)
+            {
+              'id': alexId,
+              'username': 'alex',
+              'display_name': parametersOf('set_display_name')?['p_name'],
+            },
         ],
       'friendships' => [
           _friendship(blakeId, 'blake', isAccepted: true),

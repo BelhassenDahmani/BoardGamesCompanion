@@ -407,6 +407,7 @@ void main() {
     await tester.tap(find.text(AppText.ok));
     await settle(tester);
     expect(server.parametersOf('set_display_name'), {'p_name': 'Alex the Great'});
+    expect(find.text('Alex the Great'), findsOneWidget);
     final player =
         verify(() => playersStore.createOrUpdatePlayer(captureAny())).captured.single as Player;
     expect(player.id, PlayerStatisticsTestData.alex.id);

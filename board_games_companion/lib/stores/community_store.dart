@@ -189,6 +189,8 @@ class CommunityStore {
     ]);
 
     runInAction(() {
+      // Users are equal by their id, so a new name alone wouldn't be noticed
+      _me.value = null;
       _me.value = CommunityUser.fromJson(profiles.single);
       _replace(friendships, [
         for (final row in friendshipRows)
