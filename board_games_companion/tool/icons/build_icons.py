@@ -64,7 +64,7 @@ ICONS = {
     'dragHandle': 'b:dots-six', 'menu': 'b:list', 'back': 'b:arrow-left', 'next': 'b:caret-right',
     'dropDown': 'f:caret-down', 'dropUp': 'f:caret-up', 'fold': 'b:caret-up',
     'checked': 'f:check-square', 'unchecked': 'r:square', 'picked': 'f:radio-button',
-    'notPicked': 'r:circle',
+    'notPicked': 'r:circle', 'gameShelf': 'c:game_shelf',
 }
 # Some drawings are too large or too small next to the other ones
 SCALES = {'next': 0.72, 'dropDown': 0.72, 'dropUp': 0.72, 'fold': 0.72, 'crown': 1.2, 'back': 0.9,

@@ -110,6 +110,7 @@ class AppIcons {
   static const IconData unchecked = IconData(0xe067, fontFamily: _fontFamily);
   static const IconData picked = IconData(0xe068, fontFamily: _fontFamily);
   static const IconData notPicked = IconData(0xe069, fontFamily: _fontFamily);
+  static const IconData gameShelf = IconData(0xe06a, fontFamily: _fontFamily);
 
   /// The area behind the icons with two tones.
   static final Map<IconData, IconData> tints = {

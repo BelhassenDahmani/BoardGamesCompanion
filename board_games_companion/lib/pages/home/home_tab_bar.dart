@@ -37,7 +37,7 @@ class HomeTabBar extends StatelessWidget {
           top: -Dimensions.bottomTabTopHeight,
           items: <TabItem<BottomTabIcon>>[
             if (hasCommunity) _tab(AppText.homePageCommunityTabTitle, AppIcons.community),
-            _tab(AppText.homePageCollectionsTabTitle, AppIcons.games),
+            _tab(AppText.homePageCollectionsTabTitle, AppIcons.gameShelf),
             _tab(AppText.homePagePlaysTabTitle, AppIcons.plays),
             _tab(AppText.homePageGamesPlayersTabTitle, AppIcons.allPlayers),
             _tab(AppText.homePageHotBoardGamesTabTitle, AppIcons.hot),

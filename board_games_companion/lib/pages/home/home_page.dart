@@ -169,7 +169,7 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                           children: [
                             if (widget.viewModel.anyBoardGamesInCollections)
                               SpeedDialChild(
-                                child: const AppIcon(AppIcons.games),
+                                child: const AppIcon(AppIcons.gameShelf),
                                 backgroundColor: AppColors.accentColor,
                                 foregroundColor: AppColors.onAccentColor,
                                 labelStyle: const TextStyle(
