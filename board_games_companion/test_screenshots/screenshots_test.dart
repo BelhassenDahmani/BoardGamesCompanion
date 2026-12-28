@@ -104,12 +104,14 @@ void main() {
       1900
     ),
     'tabs': (
-      () => const Column(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              SizedBox(width: 360, child: HomeTabBar(hasCommunity: false)),
-              SizedBox(width: 360, child: HomeTabBar(hasCommunity: true, initialIndex: 5)),
-            ],
+      () => const Scaffold(
+            body: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                SizedBox(width: 360, child: HomeTabBar(hasCommunity: false)),
+                SizedBox(width: 360, child: HomeTabBar(hasCommunity: true, initialIndex: 5)),
+              ],
+            ),
           ),
       300
     ),
