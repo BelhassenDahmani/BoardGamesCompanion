@@ -167,7 +167,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
             ),
           ),
         ),
-      if (!table.isCancelled)
+      if (!table.isCancelled && table.startsAt.isBefore(DateTime.now()))
         Center(
           child: CommunityTextButton(
             title: AppText.photosAdd,
@@ -179,7 +179,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
                 communityId: table.communityId,
                 gameId: table.gameId,
                 gameName: table.gameName,
-                takenAt: table.startsAt.isBefore(DateTime.now()) ? table.startsAt : null,
+                takenAt: table.startsAt,
                 playerIds: joined.map((user) => user.id).toSet(),
               ),
             ),

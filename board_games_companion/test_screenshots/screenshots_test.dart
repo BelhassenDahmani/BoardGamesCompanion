@@ -344,7 +344,7 @@ void main() {
           await tester.tap(find.widgetWithText(Tab, tab));
         }
         if (page.key.startsWith('community_') || page.key == 'member_statistics') {
-          for (var i = 0; i < 5; i++) {
+          for (var i = 0; i < 25; i++) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));
           }

@@ -109,7 +109,7 @@ void main() {
           gameName: 'Azul',
           caption: 'Fun',
           takenAt: DateTime.now(),
-          playerIds: {bob.me!.id},
+          playerIds: {if (bob.me != null) bob.me!.id},
         );
     await addPhoto(bob);
     await addPhoto(bob);

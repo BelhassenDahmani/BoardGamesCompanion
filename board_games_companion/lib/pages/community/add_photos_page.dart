@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_colors.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -147,6 +148,8 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
                   if (isBusy)
                     LinearProgressIndicator(
                       value: _isUploading ? _numberOfUploaded / _files.length : null,
+                      color: AppColors.accentColor,
+                      backgroundColor: AppColors.lineColor,
                     ),
                   _photos(),
                   if (widget.draft.communityId == null && _store.communities.length != 1)

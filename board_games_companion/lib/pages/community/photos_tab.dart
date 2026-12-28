@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:intl/intl.dart';
 import 'package:sprintf/sprintf.dart';
 
+import '../../common/app_colors.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -147,7 +148,11 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
             style: AppTheme.theme.textTheme.titleMedium,
           ),
           const SizedBox(height: Dimensions.halfStandardSpacing),
-          LinearProgressIndicator(value: usedSize / CommunityMediaStore.totalSize),
+          LinearProgressIndicator(
+            value: usedSize / CommunityMediaStore.totalSize,
+            color: AppColors.accentColor,
+            backgroundColor: AppColors.lineColor,
+          ),
         ],
       ),
     );
