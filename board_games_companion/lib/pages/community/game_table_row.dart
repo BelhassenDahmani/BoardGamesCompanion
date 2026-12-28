@@ -51,6 +51,10 @@ class GameTableRow extends StatelessWidget {
             TableVisibility.hidden => AppText.tableHidden,
           },
           if (table.location.isNotEmpty) table.location,
+          if (!table.isCancelled && table.optionsFor(TableVoteKind.date).isNotEmpty)
+            AppText.tableVoteDateOpen,
+          if (!table.isCancelled && table.optionsFor(TableVoteKind.game).isNotEmpty)
+            AppText.tableVoteGameOpen,
           if (hasCommunityName) table.communityName,
         ].where((text) => text.isNotEmpty).join('\n'),
         value: table.isCancelled

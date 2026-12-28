@@ -108,6 +108,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
               if (statistics.coopRecord.hasPlays)
                 _WinRate(
                   title: AppText.playerStatsCoop,
+                  isCoop: true,
                   record: statistics.coopRecord,
                   onTap: () =>
                       _showPlays(context, const PlayStatsFilter(playType: PlayType.coop)),
@@ -306,9 +307,11 @@ class _WinRate extends StatelessWidget {
     required this.title,
     required this.record,
     required this.onTap,
+    this.isCoop = false,
   });
 
   final String title;
+  final bool isCoop;
   final WinRecord record;
   final VoidCallback onTap;
 
@@ -318,6 +321,7 @@ class _WinRate extends StatelessWidget {
         children: [
           PlayerStatisticsRow(
             title: title,
+            isCoop: isCoop,
             value: formatWinRate(record),
             subtitle: formatWinsOutOf(record),
             hasSeparator: false,

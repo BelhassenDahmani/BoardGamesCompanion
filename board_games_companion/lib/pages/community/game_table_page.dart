@@ -32,6 +32,8 @@ import 'community_widgets.dart';
 import 'game_table_form_page.dart';
 import 'game_table_row.dart';
 import 'seats_view.dart';
+import 'table_vote_card.dart';
+import 'table_vote_page.dart';
 
 /// One planned table: who comes, and what the user can do about it.
 class GameTablePage extends StatefulWidget {
@@ -172,6 +174,10 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
         ],
       ),
       if (!isOver && !isHost) _answer(table, table.statusOf(myId)),
+      if (!isOver)
+        for (final kind in TableVoteKind.values)
+          if (table.optionsFor(kind).isNotEmpty)
+            TableVoteCard(key: ValueKey(kind), store: _store, table: table, kind: kind),
       if (localGame != null && !table.isCancelled)
         Center(
           child: ElevatedIconButton(
@@ -232,6 +238,17 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               title: AppText.communityInviteMember,
               onTap: () => _invite(table),
             ),
+            for (final (kind, icon, title) in const [
+              (TableVoteKind.date, AppIcons.calendar, AppText.tableVoteLetVoteDate),
+              (TableVoteKind.game, AppIcons.games, AppText.tableVoteLetVoteGame),
+            ])
+              if (table.optionsFor(kind).isEmpty)
+                PlayerStatisticsRow(
+                  leading: AppIcon(icon),
+                  title: title,
+                  onTap: () =>
+                      openTableVotePage(context, store: _store, table: table, kind: kind),
+                ),
             PlayerStatisticsRow(
               leading: const AppIcon(AppIcons.edit),
               title: AppText.tableEditTitle,

@@ -10,6 +10,7 @@ import '../../common/enums/game_classification.dart';
 import '../../common/enums/game_family.dart';
 import '../../extensions/average_score_precision_extensions.dart';
 import '../../injectable.dart';
+import '../../widgets/common/coop_icon.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_button.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_buttons_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
@@ -95,6 +96,7 @@ class _PlaythroughsGameSettingsPageState extends State<PlaythroughsGameSettingsP
                             style: AppTheme.defaultTextFieldStyle,
                           ),
                           value: GameFamily.Cooperative,
+                          secondary: CoopIcon(),
                         )
                       ],
                     ),

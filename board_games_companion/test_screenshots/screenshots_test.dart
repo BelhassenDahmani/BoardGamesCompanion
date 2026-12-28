@@ -15,7 +15,9 @@ import 'package:board_games_companion/pages/community/community_page.dart';
 import 'package:board_games_companion/pages/community/game_table_form_page.dart';
 import 'package:board_games_companion/pages/community/game_table_page.dart';
 import 'package:board_games_companion/pages/community/member_statistics_page.dart';
+import 'package:board_games_companion/pages/community/password_reset_page.dart';
 import 'package:board_games_companion/pages/community/seats_view.dart';
+import 'package:board_games_companion/pages/community/table_vote_page.dart';
 import 'package:board_games_companion/pages/expansions/expansion_actions.dart';
 import 'package:board_games_companion/pages/expansions/expansions_page.dart';
 import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
@@ -301,7 +303,30 @@ void main() {
             playersStore: data.playersStore,
             tableId: 'mine',
           ),
+      1500
+    ),
+    'community_vote': (
+      () => GameTablePage(
+            store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
+            boardGamesStore: data.boardGamesStore,
+            playersStore: data.playersStore,
+            tableId: 'open',
+          ),
       1000
+    ),
+    'community_vote_options': (
+      () => TableVotePage(
+            store: community.store,
+            table: community.store.table('mine')!,
+            kind: TableVoteKind.game,
+          ),
+      500
+    ),
+    'password_reset': (
+      () => PasswordResetPage(store: FakeCommunityServer().store, email: 'alex@example.com'),
+      400
     ),
     'community_sign_in': (
       () {

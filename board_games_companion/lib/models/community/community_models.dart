@@ -118,6 +118,76 @@ enum TableVisibility { open, closed, hidden }
 
 enum TablePlayerStatus { joined, waiting, invited, declined }
 
+/// What the players of a table can vote for.
+enum TableVoteKind { date, game }
+
+/// One of the dates or games to vote for. Has no [id] until the server knows it.
+@immutable
+class TableOption {
+  const TableOption.date(DateTime this.startsAt, {this.id = '', this.voters = const []})
+      : kind = TableVoteKind.date,
+        gameId = null,
+        gameName = null;
+
+  const TableOption.game(
+    String this.gameName, {
+    this.gameId,
+    this.id = '',
+    this.voters = const [],
+  })  : kind = TableVoteKind.game,
+        startsAt = null;
+
+  factory TableOption.fromJson(Json json) {
+    final id = json['id'] as String;
+    final voters = [
+      for (final vote in (json['votes'] as List<dynamic>).cast<Json>())
+        CommunityUser.fromJson(vote['profile'] as Json?, id: vote['user_id'] as String),
+    ];
+    return json['kind'] == TableVoteKind.date.name
+        ? TableOption.date(
+            DateTime.parse(json['starts_at'] as String).toLocal(),
+            id: id,
+            voters: voters,
+          )
+        : TableOption.game(
+            json['game_name'] as String,
+            gameId: json['game_id'] as String?,
+            id: id,
+            voters: voters,
+          );
+  }
+
+  Json toJson() => {
+        'id': id,
+        'kind': kind.name,
+        'starts_at': startsAt?.toUtc().toIso8601String(),
+        'game_id': gameId,
+        'game_name': gameName,
+        'votes': [
+          for (final voter in voters)
+            {
+              'user_id': voter.id,
+              'profile': {'username': voter.username, 'display_name': voter.displayName},
+            },
+        ],
+      };
+
+  final String id;
+  final TableVoteKind kind;
+  final DateTime? startsAt;
+  final String? gameId;
+  final String? gameName;
+  final List<CommunityUser> voters;
+
+  bool hasVoteOf(String? userId) => voters.any((voter) => voter.id == userId);
+
+  /// Whether voting for either of them would be the same.
+  bool isSameAs(TableOption other) =>
+      kind == other.kind &&
+      (startsAt?.isAtSameMomentAs(other.startsAt!) ??
+          gameName!.toLowerCase() == other.gameName!.toLowerCase());
+}
+
 @immutable
 class TablePlayer {
   const TablePlayer({required this.user, required this.status});
@@ -143,6 +213,7 @@ class GameTable {
     required this.visibility,
     required this.isCancelled,
     required this.players,
+    this.options = const [],
   });
 
   factory GameTable.fromJson(Json json) => GameTable(
@@ -167,6 +238,10 @@ class GameTable {
               ),
               status: TablePlayerStatus.values.byName(player['status'] as String),
             ),
+        ],
+        options: [
+          for (final option in (json['options'] as List<dynamic>? ?? const []).cast<Json>())
+            TableOption.fromJson(option),
         ],
       );
 
@@ -195,6 +270,7 @@ class GameTable {
               },
             },
         ],
+        'options': [for (final option in options) option.toJson()],
       };
 
   /// Long enough for a table to stay listed while it is being played.
@@ -213,6 +289,29 @@ class GameTable {
   final TableVisibility visibility;
   final bool isCancelled;
   final List<TablePlayer> players;
+
+  /// Empty when there is nothing to vote for.
+  final List<TableOption> options;
+
+  List<TableOption> optionsFor(TableVoteKind kind) =>
+      options.where((option) => option.kind == kind).toList();
+
+  /// Whoever isn't coming has no say, and strangers only have one at open tables.
+  bool canVote(String? userId) => switch (statusOf(userId)) {
+        TablePlayerStatus.declined => false,
+        null => visibility == TableVisibility.open,
+        _ => true,
+      };
+
+  /// Whether all guests who may come have voted.
+  bool hasAllVotes(TableVoteKind kind) {
+    final options = optionsFor(kind);
+    final guests = players.where((player) =>
+        player.user.id != hostId && player.status != TablePlayerStatus.declined);
+    return options.isNotEmpty &&
+        guests.isNotEmpty &&
+        guests.every((guest) => options.any((option) => option.hasVoteOf(guest.user.id)));
+  }
 
   List<CommunityUser> withStatus(TablePlayerStatus status) =>
       players.where((player) => player.status == status).map((player) => player.user).toList();

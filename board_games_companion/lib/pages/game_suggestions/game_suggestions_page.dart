@@ -22,6 +22,7 @@ import '../../utilities/game_suggester.dart';
 import '../../utilities/players_sorting.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
+import '../../widgets/common/coop_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
@@ -209,6 +210,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
               value: _criteria.playType,
               label: _playTypeLabel(_criteria.playType),
               isActive: _criteria.playType != PlayType.all,
+              icon: _criteria.playType == PlayType.coop ? AppIcons.coop : AppIcons.dropDown,
               options: {for (final type in PlayType.values) type: _playTypeLabel(type)},
               onSelected: (type) => _update(_criteria.copyWith(playType: type)),
             ),
@@ -263,6 +265,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
         id: suggestion.boardGame.id,
         name: suggestion.boardGame.name,
         imageUrl: suggestion.boardGame.thumbnailUrl,
+        badge: isCoopGame(suggestion.boardGame) ? const CoopIcon() : null,
         details: _describe(suggestion),
         onTap: () => _play(context, suggestion),
       );

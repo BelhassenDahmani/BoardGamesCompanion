@@ -13,6 +13,7 @@ import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
+import '../../widgets/common/coop_icon.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -152,6 +153,7 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
         id: game.boardGame.id,
         name: game.boardGame.name,
         imageUrl: game.boardGame.thumbnailUrl,
+        badge: isCoopGame(game.boardGame) ? const CoopIcon() : null,
         details: [
           formatPlays(game.totalPlays),
           if (game.totalPlaytimeInSeconds > 0)

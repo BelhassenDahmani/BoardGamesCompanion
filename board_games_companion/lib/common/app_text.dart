@@ -24,7 +24,7 @@ class AppText {
   static const daysAgoFormat = '%s days ago';
 
   static const ownedCollectionToggleButtonText = 'My Games';
-  static const friendsCollectionToggleButtonText = 'My Friends Games';
+  static const friendsCollectionToggleButtonText = 'Friends Games';
   static const wishlistCollectionToggleButtonText = 'Wishlist';
 
   static const homePageCommunityTabTitle = 'Community';
@@ -565,6 +565,7 @@ class AppText {
   static const playStatsFilterTypeAll = 'All types';
   static const playStatsFilterTypeCompetitive = 'Competitive';
   static const playStatsFilterTypeCoop = 'Co-op';
+  static const coopSemanticLabel = 'Cooperative';
   static const playStatsFilterPlayersAll = 'Any players';
   static const playStatsFilterPlayersSolo = 'Solo';
   static const playStatsFilterPlayersFormat = '%i players';
@@ -739,12 +740,25 @@ class AppText {
   static const communityHaveAccount = 'I already have an account';
   static const communityNoAccount = "I don't have an account yet";
   static const communityPasswordWarning =
-      'Keep your password somewhere safe. A forgotten one can not be recovered by email yet.';
+      'Use an email you can read: a forgotten password is replaced with a code sent there.';
   static const communityUsername = 'Username';
   static const communityUsernameHint =
       'Your friends will find you by this name. 3 to 20 characters: letters, digits, dots and underscores.';
   static const communitySave = 'Save';
   static const communityAccount = 'Account';
+  static const communityForgotPassword = 'Forgot your password?';
+  static const passwordResetTitle = 'New password';
+  static const passwordResetIntro =
+      'You get an email with a code. Type it here to choose a new password.';
+  static const passwordResetSend = 'Send the code';
+  static const passwordResetHaveCode = 'I already have a code';
+  static const passwordResetSendAgain = 'Send another code';
+  static const passwordResetSent =
+      'If this email has an account, a code is on its way. Also look in the spam folder.';
+  static const passwordResetCode = 'Code from the email';
+  static const passwordResetNeedsEmail = 'Type your email first.';
+  static const passwordResetNeedsCode = 'Type the code from the email.';
+  static const passwordResetSave = 'Change the password';
   static const communityChangePassword = 'Change the password';
   static const communityNewPassword = 'New password';
   static const communityPasswordChanged = 'The password is changed.';
@@ -796,6 +810,10 @@ class AppText {
   static const newsNewTableFormat = 'New table in %s';
   static const newsTableCancelled = 'Table cancelled';
   static const newsTableChanged = 'Table changed';
+  static const newsVoteDate = 'Vote for the date of a table';
+  static const newsVoteGame = 'Vote for the game of a table';
+  static const newsVoteDateDone = 'Everybody voted for the date';
+  static const newsVoteGameDone = 'Everybody voted for the game';
   static const newsTableRemoved = 'You are not at this table anymore';
   static const newsTableSeat = 'A seat is free, you are in';
   static const newsReminder = 'You play soon';
@@ -1005,6 +1023,26 @@ class AppText {
   static const tableRemovePlayerFormat = 'Remove %s from the table?';
   static const tablePlay = 'Log this play';
   static const tableYes = 'Yes';
+  static const tableVoteDate = 'Vote for the date';
+  static const tableVoteGame = 'Vote for the game';
+  static const tableVoteHint = 'Tap everything that suits you, you can pick several.';
+  static const tableVoteOnlyPlayers = 'Only the players of this table can vote.';
+  static const tableVoteNobody = 'No votes yet';
+  static const tableVoteDateOpen = 'Vote for the date is open';
+  static const tableVoteGameOpen = 'Vote for the game is open';
+  static const tableVoteEnd = 'Pick the winner';
+  static const tableVoteChange = 'Change the options';
+  static const tableVoteStop = 'Stop the vote';
+  static const tableVoteStopWarning = 'All votes will be lost. The table stays as it is.';
+  static const tableVoteLetVoteDate = 'Let the players vote for the date';
+  static const tableVoteLetVoteGame = 'Let the players vote for the game';
+  static const tableVoteAddDate = 'Add a date';
+  static const tableVoteAddGame = 'Add a game of the community';
+  static const tableVoteAddOtherGame = 'Add another game';
+  static const tableVoteRemoveFormat = 'Remove %s';
+  static const tableVoteNeedsTwo = 'A vote needs at least two options.';
+  static const tableVoteAlreadyThere = 'This is already in the list.';
+  static const tableVoteFilter = 'Vote open';
 
   static const communityErrorOffline = 'No answer from the server. Check your connection.';
   static const communityErrorUnknown = 'Something went wrong';
@@ -1020,7 +1058,9 @@ class AppText {
     'email_address_invalid': 'This email address is not valid.',
     'email_address_not_authorized': 'The server can not send emails to this address.',
     'email_not_confirmed': communityErrorConfirmEmail,
-    'over_email_send_rate_limit': 'Too many emails were sent. Try again in an hour.',
+    'over_email_send_rate_limit':
+        'Too many emails were sent. Wait a minute, or an hour if it still fails.',
+    'otp_expired': 'This code is wrong or too old. Ask for a new one.',
     'over_request_rate_limit': 'Too many attempts. Try again in a few minutes.',
     'validation_failed': 'Check the email and the password.',
     'weak_password': 'This password is too weak.',
@@ -1043,6 +1083,10 @@ class AppText {
     'not_host': 'Only the host can do this.',
     'host_stays': 'The host can not leave, but can cancel the table.',
     'too_few_seats': 'More players have already joined.',
+    'invalid_options': 'These options do not work.',
+    'option_gone': 'This vote has changed. Pull down to see the new options.',
+    'option_past': 'This date has passed.',
+    'not_at_table': 'Only the players of this table can vote.',
     'PGRST202': communityErrorOutdated,
     'PGRST205': communityErrorOutdated,
     'photos_full': 'There is no room left for photos. Delete some first.',

@@ -24,6 +24,7 @@ import 'community_details_page.dart';
 import 'community_widgets.dart';
 import 'game_table_row.dart';
 import 'member_statistics_page.dart';
+import 'password_reset_page.dart';
 
 /// The account of the user with their friends, communities and next tables.
 class CommunityPage extends StatefulWidget {
@@ -47,8 +48,6 @@ class CommunityPage extends StatefulWidget {
 }
 
 class _CommunityPageState extends State<CommunityPage> with CommunityActions {
-  static const int _minimumPasswordLength = 8;
-
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _usernameController = TextEditingController();
@@ -146,6 +145,18 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                   onPressed: isBusy ? null : () => _submit(),
                 ),
               ),
+              if (!_isNewAccount)
+                CommunityTextButton(
+                  title: AppText.communityForgotPassword,
+                  onPressed: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: PasswordResetPage.pageRoute),
+                      builder: (_) =>
+                          PasswordResetPage(store: _store, email: _emailController.text),
+                    ),
+                  ),
+                ),
               CommunityTextButton(
                 title: _isNewAccount ? AppText.communityHaveAccount : AppText.communityNoAccount,
                 onPressed: () => setState(() => _isNewAccount = !_isNewAccount),
@@ -158,7 +169,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   Future<void> _submit() async {
     final email = _emailController.text;
     final password = _passwordController.text;
-    if (_isNewAccount && password.length < _minimumPasswordLength) {
+    if (_isNewAccount && password.length < PasswordResetPage.minimumPasswordLength) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppText.communityPassword)),
       );

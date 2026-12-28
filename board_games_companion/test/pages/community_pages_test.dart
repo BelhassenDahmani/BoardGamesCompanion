@@ -1,6 +1,7 @@
 import 'package:board_games_companion/common/app_icons.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/models/hive/player.dart';
 import 'package:board_games_companion/models/home_community.dart';
@@ -12,8 +13,10 @@ import 'package:board_games_companion/pages/community/community_photo_view.dart'
 import 'package:board_games_companion/pages/community/community_suggestion.dart';
 import 'package:board_games_companion/pages/community/game_table_form_page.dart';
 import 'package:board_games_companion/pages/community/game_table_page.dart';
+import 'package:board_games_companion/pages/community/game_table_row.dart';
 import 'package:board_games_companion/pages/community/member_statistics_page.dart';
 import 'package:board_games_companion/pages/community/seats_view.dart';
+import 'package:board_games_companion/pages/community/table_vote_page.dart';
 import 'package:board_games_companion/pages/profile/profile_page.dart';
 import 'package:board_games_companion/widgets/board_games/board_game_tile.dart';
 import 'package:board_games_companion/widgets/board_games/games_sliver.dart';
@@ -218,6 +221,138 @@ void main() {
     await pump(tester, page('mine'));
     expect(find.text(AppText.tableJoin), findsNothing);
     expect(find.text(AppText.tableCancel), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  GameTablePage tablePage(String tableId) => GameTablePage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+        boardGamesStore: server.data.boardGamesStore,
+        playersStore: server.data.playersStore,
+        tableId: tableId,
+      );
+
+  testWidgets('GIVEN a vote WHEN tapping a date THEN the vote is sent', (tester) async {
+    await signIn(tester);
+    await pump(tester, tablePage('open'));
+    expect(find.text(AppText.tableVoteDate), findsOneWidget);
+    expect(find.text(AppText.tableVoteEnd), findsNothing);
+    await tester.tap(find.text(AppText.tableVoteNobody));
+    await settle(tester);
+    expect(server.parametersOf('vote_for'), {'p_option': 'd2', 'p_is_for': true});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN my table WHEN picking the winner THEN the seats fit the game',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, tablePage('mine'));
+    // Nobody votes for the date yet
+    expect(find.text(AppText.tableVoteLetVoteDate), findsOneWidget);
+    expect(find.text(AppText.tableVoteLetVoteGame), findsNothing);
+    await tester.tap(find.text(AppText.tableVoteEnd));
+    await settle(tester);
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('Duel')),
+    );
+    await settle(tester);
+    expect(server.parametersOf('choose_option'), {'p_option': 'g2', 'p_max_seats': 2});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN the options WHEN changing them THEN the new ones are sent', (tester) async {
+    await signIn(tester);
+    await pump(
+      tester,
+      TableVotePage(
+        store: server.store,
+        table: server.store.table('mine')!,
+        kind: TableVoteKind.game,
+      ),
+    );
+    Future<void> type(String name) async {
+      await tester.tap(find.text(AppText.tableVoteAddOtherGame));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.text(AppText.ok));
+      await settle(tester);
+    }
+
+    await type('brass');
+    expect(find.text(AppText.tableVoteAlreadyThere), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove Brass'));
+    await settle(tester);
+    await tester.tap(find.text(AppText.communitySave));
+    await settle(tester);
+    expect(server.parametersOf('set_table_options'), isNull);
+    await type('Azul');
+    await tester.tap(find.text(AppText.communitySave));
+    await settle(tester);
+    expect(server.parametersOf('set_table_options'), {
+      'p_table': 'mine',
+      'p_kind': 'game',
+      'p_options': [
+        {'game_id': null, 'game_name': 'Duel'},
+        {'game_id': null, 'game_name': 'Azul'},
+      ],
+    });
+  });
+
+  testWidgets('GIVEN tables WHEN filtering by vote THEN only those with one are left',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    await tester.tap(find.widgetWithText(Tab, AppText.communityTables));
+    await settle(tester);
+    expect(find.byType(GameTableRow), findsNWidgets(3));
+    await tester.tap(find.text(AppText.tableVoteFilter));
+    await settle(tester);
+    expect(find.byType(GameTableRow), findsNWidgets(2));
+  });
+
+  testWidgets('GIVEN a server without votes WHEN loading THEN the tables are still there',
+      (tester) async {
+    server.answers['/rest/v1/table_options'] = Response('{"code":"PGRST205"}', 404);
+    await signIn(tester);
+    await pump(tester, tablePage('mine'));
+    expect(find.text(AppText.tableVoteLetVoteGame), findsOneWidget);
+  });
+
+  testWidgets('GIVEN a forgotten password WHEN typing the code THEN the user is back in',
+      (tester) async {
+    await pump(
+      tester,
+      CommunityPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+      ),
+    );
+    await tester.tap(find.text(AppText.communityHaveAccount));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'a@b.c');
+    await tester.tap(find.text(AppText.communityForgotPassword));
+    await settle(tester);
+    await tester.tap(find.text(AppText.passwordResetSend));
+    await settle(tester);
+    expect(server.requests.last.path, '/auth/v1/recover');
+    expect(server.requests.last.body, {'email': 'a@b.c'});
+    await tester.enterText(find.widgetWithText(TextField, AppText.passwordResetCode), '123456');
+    await tester.enterText(
+      find.widgetWithText(TextField, AppText.communityNewPassword),
+      'new password',
+    );
+    await tester.tap(find.text(AppText.passwordResetSave));
+    await settle(tester);
+    final verification =
+        server.requests.firstWhere((request) => request.path == '/auth/v1/verify');
+    expect(verification.body, {'type': 'recovery', 'email': 'a@b.c', 'token': '123456'});
+    expect(
+      server.requests.firstWhere((request) => request.path == '/auth/v1/user').body,
+      {'password': 'new password'},
+    );
+    expect(find.text(AppText.communityMine), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

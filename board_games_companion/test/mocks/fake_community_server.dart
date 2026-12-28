@@ -82,7 +82,8 @@ class FakeCommunityServer {
     }
 
     final Object? json = switch (request.url.pathSegments.last) {
-      'signup' || 'token' => session(),
+      'signup' || 'token' || 'verify' => session(),
+      'recover' => <String, dynamic>{},
       'profiles' => [
           if (hasProfile)
             {
@@ -119,6 +120,12 @@ class FakeCommunityServer {
           {'code': 'A1B2C3D4E5'},
         ],
       'game_tables' => _tables,
+      'table_options' => [
+          _option('d1', 'open', date: DateTime.now().add(const Duration(days: 3)), voters: ['blake']),
+          _option('d2', 'open', date: DateTime.now().add(const Duration(days: 8)), voters: []),
+          _option('g1', 'mine', gameName: 'Brass', voters: ['blake']),
+          _option('g2', 'mine', gameName: 'Duel', voters: ['blake', 'casey']),
+        ],
       'community_games' => [
           _game(alexId, '1', 'Brass', minutes: 120),
           _game(blakeId, '1', 'Brass', minutes: 120),
@@ -239,6 +246,29 @@ class FakeCommunityServer {
         _table('invited', blakeId, 'Azul', 'hidden', 3, {blakeId: 'joined', alexId: 'invited'}),
         _table('open', caseyId, 'Duel', 'open', 2, {caseyId: 'joined'}),
       ];
+
+  Json _option(
+    String id,
+    String tableId, {
+    required List<String> voters,
+    DateTime? date,
+    String? gameName,
+  }) =>
+      {
+        'id': id,
+        'table_id': tableId,
+        'kind': date == null ? 'game' : 'date',
+        'starts_at': date?.toUtc().toIso8601String(),
+        'game_id': null,
+        'game_name': gameName,
+        'votes': [
+          for (final voter in voters)
+            {
+              'user_id': '$voter-id',
+              'profile': {'username': voter},
+            },
+        ],
+      };
 
   Json _table(
     String id,

@@ -9,6 +9,7 @@ import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/hive/board_game_details.dart';
 import '../services/community_client.dart';
+import '../services/community_tables.dart';
 import 'board_games_store.dart';
 import 'player_extras_store.dart';
 
@@ -19,8 +20,6 @@ import 'player_extras_store.dart';
 class CommunityStore {
   CommunityStore(this._client, this._boardGamesStore, this._extrasStore);
 
-  static const String _tableColumns =
-      '*,community:communities(name),players:table_players(user_id,status,profile:profiles(*))';
   static const Duration _pastTables = Duration(days: 60);
 
   final CommunityClient _client;
@@ -89,6 +88,18 @@ class CommunityStore {
   Future<void> signIn(String email, String password) async {
     await _client.signIn(email, password);
     await _signedIn();
+  }
+
+  Future<void> requestPasswordCode(String email) => _client.requestPasswordCode(email);
+
+  /// The code signs the user in, after which any password can be set.
+  Future<void> resetPassword(String email, String code, String password) async {
+    await _client.signInWithCode(email, code);
+    try {
+      await _client.changePassword(password);
+    } finally {
+      await _signedIn();
+    }
   }
 
   Future<void> signOut() async {
@@ -180,11 +191,9 @@ class CommunityStore {
         'select': 'community:communities(id,name),'
             'inviter:profiles!community_invites_invited_by_fkey(*)',
       }),
-      _client.select('game_tables', {
+      _client.selectTables({
         'starts_at': 'gte.${_sinceYesterday()}',
         'is_cancelled': 'is.false',
-        'order': 'starts_at',
-        'select': _tableColumns,
       }),
     ]);
 
@@ -244,11 +253,9 @@ class CommunityStore {
         ...inCommunity,
         'select': 'user:profiles!community_invites_user_id_fkey(*)',
       }),
-      _client.select('game_tables', {
+      _client.selectTables({
         ...inCommunity,
         'starts_at': 'gte.${_toServer(DateTime.now().subtract(_pastTables))}',
-        'order': 'starts_at',
-        'select': _tableColumns,
       }),
       _client.select('community_codes', {...inCommunity, 'select': 'code'}),
     ]);
@@ -346,6 +353,37 @@ class CommunityStore {
       _changeTable(table, 'invite_to_table', {'p_users': userIds.toList()});
   Future<void> removeFromTable(GameTable table, String userId) =>
       _changeTable(table, 'remove_from_table', {'p_user': userId});
+
+  /// Starts a vote or changes it. Without options there is no vote anymore.
+  Future<void> setTableOptions(
+    GameTable table,
+    TableVoteKind kind,
+    List<TableOption> options,
+  ) =>
+      _changeTable(table, 'set_table_options', {
+        'p_kind': kind.name,
+        'p_options': [
+          for (final option in options)
+            {
+              if (option.startsAt != null) 'starts_at': _toServer(option.startsAt!),
+              if (option.gameName != null) ...{
+                'game_id': option.gameId,
+                'game_name': option.gameName,
+              },
+            },
+        ],
+      });
+
+  Future<void> vote(GameTable table, TableOption option, {required bool isFor}) async {
+    await _client.call('vote_for', {'p_option': option.id, 'p_is_for': isFor});
+    await loadCommunity(table.communityId);
+  }
+
+  /// Ends the vote. The table gets no more seats than [maxSeats].
+  Future<void> chooseOption(GameTable table, TableOption option, {int? maxSeats}) async {
+    await _client.call('choose_option', {'p_option': option.id, 'p_max_seats': maxSeats});
+    await loadCommunity(table.communityId);
+  }
 
   Future<void> _change(String function, Json parameters) async {
     await _client.call(function, parameters);

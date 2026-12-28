@@ -1,0 +1,53 @@
+name: Backup of the communities
+
+# Lives in a PRIVATE repository, as it saves the accounts and everything they share, but not the
+# photos. Needs the secret SUPABASE_DB_URL: the "Session pooler" address of the database, with its
+# password. How to bring a backup back is in supabase/backup/RESTORE.md of the app.
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/backup.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Only in a private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != true ]; then
+            echo "::error::Make this repository private first."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Save the database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::The secret SUPABASE_DB_URL is missing."
+            exit 1
+          fi
+          docker run --rm --network host -e SUPABASE_DB_URL postgres:17-alpine sh -c \
+            'pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-privileges \
+              -t "public.*" -t auth.users -t auth.identities' > community.new
+          # Never replace a good backup with an incomplete one
+          grep -q '^COPY public.profiles ' community.new
+          grep -q '^COPY auth.users ' community.new
+          grep -q 'PostgreSQL database dump complete' community.new
+          mv community.new community.sql
+      - name: Keep it
+        run: |
+          git config user.name "Backup"
+          git config user.email "backup@users.noreply.github.com"
+          git add community.sql
+          git commit -m "Backup of $(date -u +%F)" || exit 0
+          git push

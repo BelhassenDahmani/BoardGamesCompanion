@@ -35,6 +35,7 @@ import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../models/play_search.dart';
+import '../../models/play_stats_filter.dart';
 import '../../services/expansions_service.dart';
 import '../../widgets/animations/image_fade_in_animation.dart';
 import '../../widgets/board_games/board_game_name.dart';
@@ -43,6 +44,7 @@ import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_checkbox.dart';
 import '../../widgets/common/collection_toggle_button.dart';
+import '../../widgets/common/coop_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
@@ -1652,10 +1654,9 @@ class _PlaythroughDetails extends StatelessWidget {
         ),
         const SizedBox(height: Dimensions.standardSpacing),
         _PlaythroughGeneralStats(
-          icon: const AppIcon(
-            AppIcons.trophy,
-            size: _playthroughStatsSmallIconSize,
-          ),
+          icon: isCoopGame(boardGamePlaythrough.boardGameDetails)
+              ? const CoopIcon(size: _playthroughStatsIconSize, color: Colors.white)
+              : const AppIcon(AppIcons.trophy, size: _playthroughStatsSmallIconSize),
           statistic: boardGamePlaythrough.gameResultTextFormatted,
           overflow: TextOverflow.ellipsis,
         ),

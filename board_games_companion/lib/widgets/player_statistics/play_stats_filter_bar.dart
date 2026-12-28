@@ -74,6 +74,7 @@ class PlayStatsFilterBar extends StatelessWidget {
               value: filter.playType,
               label: _playTypeLabel(filter.playType),
               isActive: filter.playType != PlayType.all,
+              icon: filter.playType == PlayType.coop ? AppIcons.coop : AppIcons.dropDown,
               options: {
                 for (final playType in PlayType.values) playType: _playTypeLabel(playType),
               },
@@ -235,6 +236,7 @@ class StatsFilterMenu<T> extends StatelessWidget {
     required this.options,
     required this.onSelected,
     this.isActive = false,
+    this.icon = AppIcons.dropDown,
     super.key,
   });
 
@@ -243,6 +245,7 @@ class StatsFilterMenu<T> extends StatelessWidget {
   final Map<T, String> options;
   final ValueChanged<T> onSelected;
   final bool isActive;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<T>(
@@ -256,7 +259,7 @@ class StatsFilterMenu<T> extends StatelessWidget {
               child: Text(option.value, style: AppTheme.theme.textTheme.bodyLarge),
             ),
         ],
-        child: StatsFilterChip(label: label, isActive: isActive),
+        child: StatsFilterChip(label: label, isActive: isActive, icon: icon),
       );
 }
 

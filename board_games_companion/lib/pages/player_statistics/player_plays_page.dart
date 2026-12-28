@@ -207,6 +207,7 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
 
     return PlayerStatisticsRow(
       title: play.boardGame?.name ?? AppText.playerPlaysRemovedGame,
+      isCoop: result?.isCoop ?? isCoopGame(play.boardGame),
       subtitle: [
         if (expansions.isNotEmpty) '+ ${expansions.join(', ')}',
         details,

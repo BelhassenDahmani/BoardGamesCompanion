@@ -28,7 +28,9 @@ jobs:
         run: |
           mkdir /tmp/server && cd /tmp/server
           supabase init --force
-          supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta,mailpit
+          cp "$GITHUB_WORKSPACE/supabase/recovery_email.html" supabase/
+          printf '\n[auth.email.template.recovery]\nsubject = "Code"\ncontent_path = "./supabase/recovery_email.html"\n' >> supabase/config.toml
+          supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta
           supabase status -o env > /tmp/status.env
           # Twice, as the file has to be safe to run again
           for i in 1 2; do
@@ -47,3 +49,29 @@ jobs:
           flutter test test_integration/community_server_test.dart
           echo "ping: $(curl -s -X POST "$API_URL/rest/v1/rpc/ping" -H "apikey: $SUPABASE_KEY")"
           echo "anonymous: $(curl -s "$API_URL/rest/v1/profiles" -H "apikey: $SUPABASE_KEY")"
+      - name: Save the database and bring it back
+        run: |
+          set -euo pipefail
+          source /tmp/status.env
+          key="${PUBLISHABLE_KEY:-$ANON_KEY}"
+          account='{"email":"backup@example.com","password":"a-good-password"}'
+          token=$(curl -sf "$API_URL/auth/v1/signup" -H "apikey: $key" -H 'content-type: application/json' -d "$account" | jq -r .access_token)
+          curl -sf "$API_URL/rest/v1/rpc/create_profile" -H "apikey: $key" -H "authorization: Bearer $token" -H 'content-type: application/json' -d '{"p_username":"backup"}'
+          count='select (select count(*) from auth.users), (select count(*) from auth.identities), (select count(*) from public.profiles)'
+          before=$(psql "$DB_URL" -Atc "$count")
+
+          mkdir /tmp/backup && cd /tmp/backup
+          yq -r '.jobs.backup.steps[] | select(.name == "Save the database") | .run' "$GITHUB_WORKSPACE/supabase/backup/backup.yml" > save.sh
+          SUPABASE_DB_URL="$DB_URL" bash save.sh
+          ls -l community.sql
+
+          (cd /tmp/server && supabase db reset)
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$GITHUB_WORKSPACE/supabase/schema.sql"
+          psql "$DB_URL" -Atc "$count"
+          psql "$DB_URL" --single-transaction -v ON_ERROR_STOP=1 -q -c 'set session_replication_role = replica' -f community.sql
+          after=$(psql "$DB_URL" -Atc "$count")
+          echo "before $before, after $after"
+          test "$before" = "$after"
+          sleep 5
+          token=$(curl -sf "$API_URL/auth/v1/token?grant_type=password" -H "apikey: $key" -H 'content-type: application/json' -d "$account" | jq -r .access_token)
+          curl -sf "$API_URL/rest/v1/profiles?select=username" -H "apikey: $key" -H "authorization: Bearer $token" | tee /dev/stderr | grep -q '"backup"'

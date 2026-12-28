@@ -77,6 +77,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
 
   bool _isPast = false;
   bool _isOnlyFree = false;
+  bool _isOnlyVotes = false;
   bool _isOnlyJoined = false;
   _TablesSort _tablesSort = _TablesSort.date;
 
@@ -251,6 +252,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
       final status = table.statusOf(myId);
       return table.isOver(now) == _isPast &&
           (!_isOnlyFree || table.freeSeats > 0) &&
+          (!_isOnlyVotes || table.options.isNotEmpty) &&
           (!_isOnlyJoined ||
               status == TablePlayerStatus.joined ||
               status == TablePlayerStatus.waiting) &&
@@ -303,6 +305,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             label: AppText.communityJoined,
             isActive: _isOnlyJoined,
             onChanged: (isActive) => setState(() => _isOnlyJoined = isActive),
+          ),
+          CommunityToggle(
+            label: AppText.tableVoteFilter,
+            isActive: _isOnlyVotes,
+            onChanged: (isActive) => setState(() => _isOnlyVotes = isActive),
           ),
           StatsFilterMenu<_TablesSort>(
             value: _tablesSort,

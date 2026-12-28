@@ -7,6 +7,7 @@ import '../models/community/community_models.dart';
 import '../utilities/community_news.dart';
 import 'community_client.dart';
 import 'community_notifications.dart';
+import 'community_tables.dart';
 import 'file_service.dart';
 
 /// Asks the server for news and shows them. Also runs without the rest of the app.
@@ -70,12 +71,7 @@ class CommunityNotifier {
         'select': 'community:communities(id,name),'
             'inviter:profiles!community_invites_invited_by_fkey(*)',
       }),
-      _client.select('game_tables', {
-        'starts_at': 'gte.$since',
-        'order': 'starts_at',
-        'select': '*,community:communities(name),'
-            'players:table_players(user_id,status,profile:profiles(*))',
-      }),
+      _client.selectTables({'starts_at': 'gte.$since'}),
     ]);
 
     Map<String, String> names({required bool isAccepted, required bool? isSentByMe}) => {

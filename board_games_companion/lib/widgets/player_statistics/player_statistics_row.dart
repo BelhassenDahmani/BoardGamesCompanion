@@ -9,6 +9,7 @@ import '../../common/dimensions.dart';
 import '../../models/hive/player.dart';
 import '../../models/player_profile_statistics.dart';
 import '../common/app_icon.dart';
+import '../common/coop_icon.dart';
 import '../player/player_image.dart';
 
 /// A row with a title and a value. Shows a chevron when it can be tapped.
@@ -21,6 +22,7 @@ class PlayerStatisticsRow extends StatelessWidget {
     this.leading,
     this.onTap,
     this.hasSeparator = true,
+    this.isCoop = false,
     super.key,
   });
 
@@ -33,6 +35,9 @@ class PlayerStatisticsRow extends StatelessWidget {
   final Widget? leading;
   final VoidCallback? onTap;
   final bool hasSeparator;
+
+  /// Shows the icon of cooperative games behind the title.
+  final bool isCoop;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -56,7 +61,18 @@ class PlayerStatisticsRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: AppTheme.theme.textTheme.bodyLarge),
+                      if (isCoop)
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(title, style: AppTheme.theme.textTheme.bodyLarge),
+                            ),
+                            const SizedBox(width: Dimensions.standardSpacing),
+                            const CoopIcon(),
+                          ],
+                        )
+                      else
+                        Text(title, style: AppTheme.theme.textTheme.bodyLarge),
                       if (subtitle != null)
                         Text(subtitle!, style: AppTheme.theme.textTheme.titleMedium),
                     ],

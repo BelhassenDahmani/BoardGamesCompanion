@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:board_games_companion/models/community/community_models.dart';
@@ -11,6 +12,7 @@ import 'package:board_games_companion/stores/player_extras_store.dart';
 import 'package:board_games_companion/utilities/shared_plays_converter.dart';
 import 'package:board_games_companion/utilities/video_link.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../test/mocks/player_statistics_test_data.dart';
 import '../test/mocks/temporary_file_service.dart';
@@ -49,6 +51,23 @@ void main() {
     await store.createProfile('$name$unique');
     expect(store.me!.username, '$name$unique');
     return store;
+  }
+
+  /// From the mailbox that comes with the local Supabase, which gets every email.
+  Future<String> readCode(String email) async {
+    Future<Json> get(String path) async => jsonDecode(
+          (await http.get(Uri.parse('http://127.0.0.1:54324/api/v1/$path'))).body,
+        ) as Json;
+    for (var i = 0; i < 20; i++) {
+      final messages = (await get('search?query=${Uri.encodeComponent('to:$email')}'))['messages']
+          as List<dynamic>;
+      if (messages.isNotEmpty) {
+        final message = await get('message/${(messages.first as Json)['ID']}');
+        return RegExp(r'\b\d{6,8}\b').firstMatch('${message['Text']}')!.group(0)!;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    fail('No email for $email');
   }
 
   test('GIVEN three accounts WHEN they plan a game THEN everybody sees what they should', () async {
@@ -186,6 +205,50 @@ void main() {
     await cat.loadCommunity(id);
     expect(cat.table(open.id)!.statusOf(cat.me!.id), TablePlayerStatus.joined);
     await expectLater(bob.cancelTable(open), throwsA(isA<CommunityException>()));
+
+    // Votes
+    final later = DateTime.now().add(const Duration(days: 9));
+    GameTable openFor(CommunityStore store) => store.table(open.id)!;
+    await ann.loadCommunity(id);
+    await ann.setTableOptions(openFor(ann), TableVoteKind.date, [
+      TableOption.date(openFor(ann).startsAt),
+      TableOption.date(later),
+    ]);
+    await ann.setTableOptions(openFor(ann), TableVoteKind.game, const [
+      TableOption.game('Azul', gameId: '1'),
+      TableOption.game('Duel'),
+    ]);
+    await cat.loadCommunity(id);
+    final dates = openFor(cat).optionsFor(TableVoteKind.date);
+    expect(dates, hasLength(2));
+    await cat.vote(openFor(cat), dates.last, isFor: true);
+    await cat.vote(openFor(cat), dates.first, isFor: true);
+    await cat.vote(openFor(cat), dates.first, isFor: false);
+    // Bob isn't coming anymore
+    await expectLater(
+      bob.vote(open, dates.last, isFor: true),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_at_table')),
+    );
+    await expectLater(
+      cat.chooseOption(open, dates.last),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_host')),
+    );
+    await ann.loadCommunity(id);
+    expect(
+      openFor(ann).optionsFor(TableVoteKind.date).map((option) => option.voters),
+      [isEmpty, [cat.me]],
+    );
+    await ann.chooseOption(openFor(ann), openFor(ann).optionsFor(TableVoteKind.date).last);
+    await ann.chooseOption(
+      openFor(ann),
+      openFor(ann).optionsFor(TableVoteKind.game).last,
+      maxSeats: 2,
+    );
+    await cat.loadCommunity(id);
+    expect(openFor(cat).startsAt.difference(later).inSeconds, 0);
+    expect(openFor(cat).gameName, 'Duel');
+    expect(openFor(cat).options, isEmpty);
+
     await ann.cancelTable(open);
     expect(ann.details(id)!.tables.where((table) => table.isCancelled), hasLength(1));
 
@@ -197,12 +260,24 @@ void main() {
       throwsA(isA<CommunityException>()
           .having((e) => e.message, 'message', 'Wrong email or password.')),
     );
-    await bob.signIn('bob$unique@example.com', 'another-$unique');
+    final email = 'bob$unique@example.com';
+    await bob.requestPasswordCode(email);
+    await bob.requestPasswordCode('nobody$unique@example.com');
+    final code = await readCode(email);
+    await expectLater(
+      bob.resetPassword(email, code == '123456' ? '654321' : '123456', 'forgotten-$unique'),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'otp_expired')),
+    );
+    expect(bob.isSignedIn, isFalse);
+    await bob.resetPassword(email, ' $code ', 'forgotten-$unique');
+    expect(bob.me!.username, 'bob$unique');
+    await bob.signOut();
+    await bob.signIn(email, 'forgotten-$unique');
     await mediaStores[bob]!.deleteMyFiles();
     await bob.deleteAccount();
     expect(bob.isSignedIn, isFalse);
     await expectLater(
-      bob.signIn('bob$unique@example.com', 'another-$unique'),
+      bob.signIn(email, 'forgotten-$unique'),
       throwsA(isA<CommunityException>()),
     );
     await ann.loadCommunity(id);

@@ -216,6 +216,7 @@ void main() {
       bool isCancelled = false,
       TableVisibility visibility = TableVisibility.open,
       String location = 'Tunis',
+      List<TableOption> options = const [],
     }) =>
         GameTable(
           id: id,
@@ -237,6 +238,7 @@ void main() {
                 status: player.value,
               ),
           ],
+          options: options,
         );
     CommunityState state({
       List<GameTable> tables = const [],
@@ -325,6 +327,43 @@ void main() {
         ),
         isEmpty,
       );
+    });
+
+    test('GIVEN a vote WHEN it starts and ends THEN the right people know', () {
+      List<TableOption> options([List<String> voters = const []]) => [
+            TableOption.date(DateTime(2027, 1, 2, 16), id: 'd1'),
+            TableOption.date(
+              DateTime(2027, 1, 9, 16),
+              id: 'd2',
+              voters: [for (final voter in voters) CommunityUser(id: voter, username: voter)],
+            ),
+          ];
+      const guests = {'blake': joined, 'me': joined};
+      List<String> started(Map<String, TablePlayerStatus> players, TableVisibility visibility) =>
+          titles(
+            state(tables: [table(players: players, visibility: visibility)]),
+            state(tables: [table(players: players, visibility: visibility, options: options())]),
+          );
+      expect(started(guests, TableVisibility.closed), ['Vote for the date of a table']);
+      expect(started({'blake': joined}, TableVisibility.open), ['Vote for the date of a table']);
+      expect(started({'blake': joined}, TableVisibility.closed), isEmpty);
+      expect(
+        started({'blake': joined, 'me': TablePlayerStatus.declined}, TableVisibility.open),
+        isEmpty,
+      );
+
+      const players = {'me': joined, 'blake': joined, 'casey': invited};
+      GameTable mine(List<String> voters) =>
+          table(hostId: 'me', players: players, options: options(voters));
+      expect(titles(state(tables: [mine([])]), state(tables: [mine(['blake'])])), isEmpty);
+      final done = state(tables: [
+        mine(['blake', 'casey']),
+      ]);
+      expect(
+        titles(state(tables: [mine(['blake'])]), done),
+        ['Everybody voted for the date'],
+      );
+      expect(titles(CommunityState.fromJson(done.toJson()), done), isEmpty);
     });
 
     test('GIVEN other tables and friends WHEN they are new THEN they are news', () {

@@ -210,6 +210,23 @@ Iterable<NewsItem> _tableNews(
     yield _table(table, 'seat', NewsChannel.myTables, AppText.newsTableSeat);
   }
 
+  if (table.canVote(myId)) {
+    for (final kind in TableVoteKind.values) {
+      final options = table.optionsFor(kind);
+      if (options.isNotEmpty && before.optionsFor(kind).isEmpty) {
+        yield _table(
+          table,
+          'vote-${options.first.id}',
+          status == null ? NewsChannel.newTables : NewsChannel.myTables,
+          switch (kind) {
+            TableVoteKind.date => AppText.newsVoteDate,
+            TableVoteKind.game => AppText.newsVoteGame,
+          },
+        );
+      }
+    }
+  }
+
   final hasChanged = table.startsAt != before.startsAt ||
       table.location != before.location ||
       table.gameName != before.gameName;
@@ -250,6 +267,20 @@ Iterable<NewsItem> _guestNews(GameTable table, GameTable before, String myId) sy
         '${status.name}-${player.user.id}',
         NewsChannel.myTables,
         sprintf(text, [player.user.name]),
+      );
+    }
+  }
+
+  for (final kind in TableVoteKind.values) {
+    if (table.hasAllVotes(kind) && !before.hasAllVotes(kind)) {
+      yield _table(
+        table,
+        'voted-${table.optionsFor(kind).first.id}',
+        NewsChannel.myTables,
+        switch (kind) {
+          TableVoteKind.date => AppText.newsVoteDateDone,
+          TableVoteKind.game => AppText.newsVoteGameDone,
+        },
       );
     }
   }

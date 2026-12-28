@@ -91,6 +91,15 @@ class CommunityClient {
         ),
       ));
 
+  /// Sends an email with a code. The server never tells whether the account exists.
+  Future<void> requestPasswordCode(String email) =>
+      _auth('recover', {'email': email.trim()});
+
+  Future<void> signInWithCode(String email, String code) async =>
+      _setSession(_Session.fromAuth(
+        await _auth('verify', {'type': 'recovery', 'email': email.trim(), 'token': code.trim()}),
+      ));
+
   Future<void> signOut() async {
     try {
       await _send('POST', '/auth/v1/logout', query: {'scope': 'local'});

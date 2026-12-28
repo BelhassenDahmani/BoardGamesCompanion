@@ -150,6 +150,27 @@ create table if not exists public.table_players (
   primary key (table_id, user_id)
 );
 
+-- What the players of a table can vote for: other dates or other games.
+create table if not exists public.table_options (
+  id uuid primary key default gen_random_uuid(),
+  table_id uuid not null references public.game_tables (id) on delete cascade,
+  kind text not null check (kind in ('date', 'game')),
+  starts_at timestamptz,
+  game_id text check (char_length(game_id) <= 64),
+  game_name text check (char_length(game_name) between 1 and 200),
+  created_at timestamptz not null default now(),
+  check ((kind = 'date') = (starts_at is not null)),
+  check ((kind = 'game') = (game_name is not null))
+);
+create index if not exists table_options_table on public.table_options (table_id);
+
+create table if not exists public.table_votes (
+  option_id uuid not null references public.table_options (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default clock_timestamp(),
+  primary key (option_id, user_id)
+);
+
 -- ------------------------------------------------------------------ who may see what
 
 create or replace function private.is_member(p_community uuid, p_user uuid default auth.uid())
@@ -185,6 +206,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
   );
 $$;
 
+create or replace function private.can_see_option(p_option uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.table_options o
+    where o.id = p_option and private.can_see_table(o.table_id)
+  );
+$$;
+
 create or replace function private.can_see_profile(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select p_user = auth.uid()
@@ -215,7 +244,7 @@ begin
   foreach v_table in array array[
     'profiles', 'friendships', 'communities', 'community_codes', 'community_members',
     'community_invites', 'shared_games', 'shared_plays', 'photos', 'guides', 'game_tables',
-    'table_players'
+    'table_players', 'table_options', 'table_votes'
   ] loop
     execute format('alter table public.%I enable row level security', v_table);
     execute format('drop policy if exists "read" on public.%I', v_table);
@@ -252,6 +281,10 @@ create policy "read" on public.game_tables for select to authenticated
   using (private.can_see_table(id));
 create policy "read" on public.table_players for select to authenticated
   using (private.can_see_table(table_id));
+create policy "read" on public.table_options for select to authenticated
+  using (private.can_see_table(table_id));
+create policy "read" on public.table_votes for select to authenticated
+  using (private.can_see_option(option_id));
 
 -- ------------------------------------------------------------------ helpers
 
@@ -323,6 +356,13 @@ begin
 end;
 $$;
 
+-- Whoever isn't coming has no say in the date or the game.
+create or replace function private.forget_votes(p_table uuid, p_user uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.table_votes v using public.table_options o
+  where o.id = v.option_id and o.table_id = p_table and v.user_id = p_user;
+$$;
+
 -- What a player leaves behind when leaving a community.
 create or replace function private.remove_from_community(p_community uuid, p_user uuid)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -339,6 +379,11 @@ begin
     delete from public.table_players where table_id = v_table and user_id = p_user;
     perform private.fill_seats(v_table);
   end loop;
+  -- Votes don't need a seat
+  delete from public.table_votes v
+  using public.table_options o, public.game_tables t
+  where o.id = v.option_id and t.id = o.table_id and t.community_id = p_community
+    and v.user_id = p_user;
   delete from public.community_members where community_id = p_community and user_id = p_user;
 end;
 $$;
@@ -907,6 +952,7 @@ begin
   end if;
   perform 1 from public.game_tables where id = p_table for update;
   delete from public.table_players where table_id = p_table and user_id = p_user;
+  perform private.forget_votes(p_table, p_user);
   perform private.fill_seats(p_table);
 end;
 $$;
@@ -957,7 +1003,126 @@ begin
   perform 1 from public.game_tables where id = p_table for update;
   update public.table_players set status = 'declined', updated_at = clock_timestamp()
   where table_id = p_table and user_id = v_me;
+  perform private.forget_votes(p_table, v_me);
   perform private.fill_seats(p_table);
+end;
+$$;
+
+-- ------------------------------------------------------------------ votes
+
+create or replace function private.require_upcoming(p_table uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (
+    select 1 from public.game_tables
+    where id = p_table and not is_cancelled and starts_at > now() - interval '12 hours'
+    for update
+  ) then
+    raise exception 'table_over';
+  end if;
+end;
+$$;
+
+-- Starts a vote, changes what one can vote for, or ends the vote when there are no options.
+-- The votes for the options that stay are kept.
+create or replace function public.set_table_options(p_table uuid, p_kind text, p_options jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_host(p_table);
+  perform private.require_upcoming(p_table);
+  if p_kind not in ('date', 'game') or jsonb_typeof(p_options) <> 'array' then
+    raise exception 'invalid_options';
+  end if;
+  if jsonb_array_length(p_options) > 10 then
+    raise exception 'too_many';
+  end if;
+
+  delete from public.table_options o
+  where o.table_id = p_table and o.kind = p_kind and not exists (
+    select 1 from jsonb_array_elements(p_options) n
+    where (p_kind = 'date' and (n ->> 'starts_at')::timestamptz = o.starts_at)
+      or (p_kind = 'game' and lower(trim(n ->> 'game_name')) = lower(o.game_name))
+  );
+  if p_kind = 'date' then
+    insert into public.table_options (table_id, kind, starts_at)
+    select distinct p_table, p_kind, (n ->> 'starts_at')::timestamptz
+    from jsonb_array_elements(p_options) n
+    where not exists (
+      select 1 from public.table_options o
+      where o.table_id = p_table and o.starts_at = (n ->> 'starts_at')::timestamptz
+    );
+  else
+    insert into public.table_options (table_id, kind, game_id, game_name)
+    select distinct on (lower(trim(n ->> 'game_name')))
+      p_table, p_kind, n ->> 'game_id', trim(n ->> 'game_name')
+    from jsonb_array_elements(p_options) n
+    where not exists (
+      select 1 from public.table_options o
+      where o.table_id = p_table and lower(o.game_name) = lower(trim(n ->> 'game_name'))
+    );
+  end if;
+end;
+$$;
+
+-- Votes for an option, or takes the vote back. Everybody may vote for several ones.
+create or replace function public.vote_for(p_option uuid, p_is_for boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_table public.game_tables;
+  v_status text;
+begin
+  select t.* into v_table from public.game_tables t
+  join public.table_options o on o.table_id = t.id where o.id = p_option;
+  if v_table.id is null or not private.can_see_table(v_table.id) then
+    raise exception 'option_gone';
+  end if;
+  perform private.require_upcoming(v_table.id);
+  select status into v_status from public.table_players
+  where table_id = v_table.id and user_id = v_me;
+  if v_status = 'declined' or (v_status is null and v_table.visibility <> 'open') then
+    raise exception 'not_at_table';
+  end if;
+  if not p_is_for then
+    delete from public.table_votes where option_id = p_option and user_id = v_me;
+  elsif exists (select 1 from public.table_options where id = p_option) then
+    insert into public.table_votes (option_id, user_id) values (p_option, v_me)
+    on conflict do nothing;
+  else
+    raise exception 'option_gone';
+  end if;
+end;
+$$;
+
+-- Ends the vote with the choice of the host. The game may be for fewer players than there are
+-- seats, but nobody who has a seat loses it.
+create or replace function public.choose_option(p_option uuid, p_max_seats int default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_option public.table_options;
+begin
+  select * into v_option from public.table_options where id = p_option;
+  if v_option.id is null then
+    raise exception 'option_gone';
+  end if;
+  perform private.require_host(v_option.table_id);
+  perform private.require_upcoming(v_option.table_id);
+  if v_option.kind = 'date' then
+    if v_option.starts_at < now() then
+      raise exception 'option_past';
+    end if;
+    update public.game_tables set starts_at = v_option.starts_at where id = v_option.table_id;
+  else
+    update public.game_tables t
+    set game_id = v_option.game_id, game_name = v_option.game_name,
+      seats = greatest(2, least(t.seats, coalesce(p_max_seats, t.seats)), (
+        select count(*) from public.table_players p
+        where p.table_id = t.id and p.status = 'joined'
+      )::int)
+    where t.id = v_option.table_id;
+  end if;
+  delete from public.table_options
+  where table_id = v_option.table_id and kind = v_option.kind;
 end;
 $$;
 
@@ -973,6 +1138,7 @@ revoke all on all functions in schema private from public, anon, authenticated;
 grant usage on schema private to authenticated;
 grant execute on function
   private.is_member(uuid, uuid), private.can_see_community(uuid), private.can_see_table(uuid),
+  private.can_see_option(uuid),
   private.can_see_profile(uuid), private.can_see_photo(text), private.can_add_photo(text),
   private.can_delete_photo(text)
 to authenticated;
@@ -990,7 +1156,8 @@ begin
       'set_shares_games', 'share_games', 'community_games', 'set_shares_plays', 'share_plays',
       'community_plays', 'add_photo', 'delete_photo', 'photos_size', 'add_guide', 'delete_guide',
       'save_table', 'cancel_table',
-      'invite_to_table', 'remove_from_table', 'join_table', 'leave_table', 'ping'
+      'invite_to_table', 'remove_from_table', 'join_table', 'leave_table',
+      'set_table_options', 'vote_for', 'choose_option', 'ping'
     )
   loop
     execute format('revoke all on function %s from public, anon, authenticated', v_function);
