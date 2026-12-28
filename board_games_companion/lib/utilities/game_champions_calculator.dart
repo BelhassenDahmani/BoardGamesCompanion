@@ -4,6 +4,7 @@ import '../models/community/community_models.dart';
 import '../models/community/game_champion.dart';
 import '../models/community/shared_play.dart';
 import '../models/hive/score.dart';
+import '../models/play_stats_filter.dart';
 import '../models/player_profile_statistics.dart';
 import 'player_statistics_calculator.dart';
 import 'shared_plays_converter.dart';
