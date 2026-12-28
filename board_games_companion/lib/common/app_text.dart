@@ -65,14 +65,9 @@ class AppText {
 
   static const aboutPageBasedOn =
       'Inspired by and built on the code of Board Games Companion, created by Mikolaj Kieres and shared under the Apache 2.0 license.';
-  static const aboutPageContentAndDataSectionTitle = 'Content & Data';
-  static const aboutPagePluginsAndLibrariesSectionTitle = 'Plugins & Libraries';
-  static const aboutPageLicensesSectionTitle = 'Licenses';
+  static const aboutPageContentAndDataSectionTitle = 'Game data';
   static const aboutPageContentAndDataBggXmlApiTitle =
-      "The board games data shown in the app is a courtesy of the publicly available BoardGameGeek's XML API.";
-  static const aboutPageContentAndDataBggXmlApiSubtitle = 'See below links for more details:';
-  static const aboutPagePluginsAndLibrariesSubtitle =
-      'The below is a list of the plugins and libraries that helped in building this app:';
+      'The information about the games comes from BoardGameGeek.';
 
   static const boardGameDetailsPageGeneralTitle = 'General';
   static const boardGameDetailsPagetLinksTitle = 'Links';
@@ -193,7 +188,6 @@ class AppText {
       "Sorry, we've run into some problems with importing your collections from BGG. Please try again later.";
 
   static const importPlaysLoadingIndicator = 'Importing games from BGG...';
-  static const importPlaysSendReportViaEmailButtonText = 'Email Report';
   static const importPlaysOkButtonText = 'Ok';
   static const importPlaysReportImportedPlaysSectionTitle = 'Imported plays';
   static const importPlaysReportImportReportTitle = 'Import Report';
