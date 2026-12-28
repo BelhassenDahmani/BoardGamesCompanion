@@ -1083,7 +1083,7 @@ class _GameSpinnerFilters extends StatelessWidget {
                       isSelected: gameSpinnerFilters.hasOwnedCollection,
                     ),
                     CollectionToggleButton(
-                      AppIcons.friendsGames,
+                      icon: AppIcons.friendsGames,
                       title: AppText.friendsCollectionToggleButtonText,
                       isSelected: gameSpinnerFilters.hasFriendsCollection,
                     ),

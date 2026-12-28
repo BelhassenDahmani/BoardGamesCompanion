@@ -270,7 +270,7 @@ class _OverallStatistics extends StatelessWidget {
           InkWell(
             onTap: onGamesTap,
             child: VerticalStatisticsItem.withIcon(
-              icon: AppIcons.games,
+              icon: AppIcons.differentGames,
               iconColor: AppColors.averagePlayerCountStatColor,
               iconSize: _iconSize,
               text: '${statistics.differentGamesPlayed}',
