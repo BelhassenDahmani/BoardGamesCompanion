@@ -213,7 +213,9 @@ class CommunityClient {
     final request = Request(method, baseUri.replace(path: path, queryParameters: query))
       ..headers.addAll({
         'apikey': publishableKey,
-        HttpHeaders.contentTypeHeader: contentType ?? 'application/json',
+        // The storage refuses requests that announce a body and have none
+        if (body != null || bytes != null)
+          HttpHeaders.contentTypeHeader: contentType ?? 'application/json',
         if (!isAnonymous && isSignedIn)
           HttpHeaders.authorizationHeader: 'Bearer ${_session!.accessToken}',
       });

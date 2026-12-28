@@ -16,7 +16,8 @@ picture() {
 }
 requests() { wc -l < /tmp/requests.txt 2>/dev/null || echo 0; }
 
-python3 .github/notification-test/server.py &
+python3 .github/notification-test/server.py > /dev/null 2>&1 &
+trap 'kill %1' EXIT
 adb root; sleep 5; adb wait-for-device
 adb install -r board_games_companion/build/app/outputs/flutter-apk/app-release.apk || fail install
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
