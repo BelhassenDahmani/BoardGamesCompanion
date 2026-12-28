@@ -492,7 +492,7 @@ class AppText {
   static const playerImportSaveFirst = 'Update the player to save the username first.';
 
   static const bggSyncTokenMissing =
-      'Add your BGG token in Settings first. BGG requires it to read any data.';
+      'BGG needs a token. Join a community that shares one, or add yours in Settings.';
   static const bggSyncTokenRefused =
       'BGG refused your token. Check it in Settings, or on boardgamegeek.com/applications.';
   static const bggSyncUserNotFound = "BGG doesn't know this username.";
@@ -535,7 +535,13 @@ class AppText {
 
   static const settingsBggTitle = 'BGG access';
   static const settingsBggBody =
-      'BGG requires a personal token to read its data. Ask for one on boardgamegeek.com/applications, then paste it here. It stays on this phone and is left out of the backups.';
+      'BGG only answers apps that have a token. Whoever runs a community can share theirs, so that the others need nothing. It is left out of the backups.';
+  static const settingsBggShared =
+      'Your community gives you access to BGG. There is nothing to do.';
+  static const settingsBggOwnToken = 'Use another token';
+  static const settingsBggShareTitle = 'Give it to the members of';
+  static const settingsBggShareHint =
+      'They can use BGG right away. Only do this with people you trust: BGG holds you responsible for the token.';
   static const settingsBggTokenHint = 'Paste your BGG token';
   static const settingsBggTokenSaved = 'A token is saved.';
   static const settingsBggTokenSave = 'Save token';
@@ -1089,6 +1095,7 @@ class AppText {
     'still_owner': 'You own a community. Make somebody else the owner, or delete it first.',
     'not_host': 'Only the host can do this.',
     'host_stays': 'The host can not leave, but can cancel the table.',
+    'invalid_token': 'This does not look like a BGG token.',
     'too_few_seats': 'More players have already joined.',
     'invalid_options': 'These options do not work.',
     'option_gone': 'This vote has changed. Pull down to see the new options.',

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
+import 'package:board_games_companion/services/bgg_token_service.dart';
 import 'package:board_games_companion/services/community_client.dart';
 import 'package:board_games_companion/stores/community_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +39,45 @@ void main() {
       server.requests.where((request) => request.path.endsWith('share_games')),
       hasLength(numberOfCalls),
     );
+  });
+
+  test('GIVEN a shared token WHEN joining and leaving THEN it comes and goes', () async {
+    server.sharedToken = 'from-the-owner';
+    await server.store.signIn('a@b.c', 'password');
+    expect(server.tokenService.hasOwnToken, isFalse);
+    expect(server.tokenService.headers['authorization'], 'Bearer from-the-owner');
+
+    // It works without internet, and next time
+    server.answers['/rest/v1/community_tokens'] = Response('{}', 500);
+    await server.store.refresh();
+    final nextTime = BggTokenService(server.fileService);
+    await nextTime.load();
+    expect(nextTime.token, 'from-the-owner');
+
+    // An own one is stronger
+    await server.tokenService.save('mine');
+    expect(server.tokenService.token, 'mine');
+    await server.tokenService.save('');
+    expect(server.tokenService.token, 'from-the-owner');
+
+    server.answers.clear();
+    server.sharedToken = null;
+    await server.store.refresh();
+    expect(server.tokenService.hasToken, isFalse);
+    expect(server.tokenService.headers, isEmpty);
+  });
+
+  test('GIVEN a token that is shared WHEN changing it THEN the members get the new one', () async {
+    await server.store.signIn('a@b.c', 'password');
+    await server.tokenStore.changeToken(' first ');
+    expect(server.parametersOf('share_token'), isNull);
+    await server.tokenStore.setShared(FakeCommunityServer.communityId, isShared: true);
+    expect(server.sharedToken, 'first');
+    await server.tokenStore.changeToken('second');
+    expect(server.sharedToken, 'second');
+    await server.tokenStore.changeToken('');
+    expect(server.sharedToken, isNull);
+    expect(server.tokenService.hasToken, isFalse);
   });
 
   test('GIVEN photos WHEN grouping games THEN the shared ones come before those of the user', () {

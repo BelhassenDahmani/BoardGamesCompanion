@@ -24,6 +24,7 @@ void main() {
 
   final playsStores = <CommunityStore, CommunityPlaysStore>{};
   final mediaStores = <CommunityStore, CommunityMediaStore>{};
+  final clients = <CommunityStore, CommunityClient>{};
   final extrasStores = <CommunityStore, PlayerExtrasStore>{};
 
   Future<CommunityStore> newUser(String name) async {
@@ -33,6 +34,7 @@ void main() {
       ..publishableKey = Platform.environment['SUPABASE_KEY']!;
     final data = PlayerStatisticsTestData()..ownAllGames(photo: photo);
     final store = CommunityStore(client, data.boardGamesStore, data.extrasStore);
+    clients[store] = client;
     extrasStores[store] = data.extrasStore;
     mediaStores[store] = CommunityMediaStore(client, store, data.extrasStore, fileService);
     playsStores[store] = CommunityPlaysStore(
@@ -110,6 +112,16 @@ void main() {
     await cat.setSharesGames(id, sharesGames: false);
     expect(cat.details(id)!.games.first.owners, hasLength(2));
 
+    // The token for BGG
+    Future<List<Json>> tokensOf(CommunityStore store) =>
+        clients[store]!.select('community_tokens', {'select': 'token'});
+    await clients[ann]!.call('share_token', {'p_community': id, 'p_token': 'a-long-token'});
+    expect((await tokensOf(cat)).single['token'], 'a-long-token');
+    await expectLater(
+      clients[cat]!.call('share_token', {'p_community': id, 'p_token': 'another-token'}),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_owner')),
+    );
+
     // Plays
     await extrasStores[ann]!.setMyPlayerId(PlayerStatisticsTestData.alex.id);
     await playsStores[ann]!.link(bob.me!, PlayerStatisticsTestData.blake);
@@ -153,6 +165,7 @@ void main() {
     await mediaStores[ann]!.deletePhoto(photos.first);
     expect(mediaStores[ann]!.photosOf(id), hasLength(1));
     final outsider = await newUser('dan');
+    expect(await tokensOf(outsider), isEmpty);
     await expectLater(
       mediaStores[outsider]!.fileOf(photos.last),
       throwsA(isA<CommunityException>()),

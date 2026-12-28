@@ -29,6 +29,9 @@ class CommunityStore {
   /// For whoever keeps something that belongs to the account.
   final List<void Function()> onSignedOut = [];
 
+  /// For whoever loads something else that comes with the communities.
+  final List<Future<void> Function()> onRefreshed = [];
+
   final Observable<bool> _isSignedIn = Observable(false);
   final Observable<bool> _isLoaded = Observable(false);
   final Observable<CommunityUser?> _me = Observable(null);
@@ -233,6 +236,9 @@ class CommunityStore {
       _isLoaded.value = true;
     });
 
+    for (final load in onRefreshed) {
+      await load();
+    }
     await _shareGames();
   }
 

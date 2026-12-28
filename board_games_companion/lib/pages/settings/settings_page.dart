@@ -12,11 +12,10 @@ import '../../common/app_theme.dart';
 import '../../common/constants.dart';
 import '../../common/dimensions.dart';
 import '../../models/backup_file.dart';
-import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../services/bgg_token_service.dart';
+import '../../stores/community_token_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../stores/players_store.dart';
-import '../../utilities/launcher_helper.dart';
 import '../../widgets/about/detail_item.dart';
 import '../../widgets/about/section_title.dart';
 import '../../widgets/common/app_icon.dart';
@@ -27,7 +26,7 @@ import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/import_collections_button.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
-import '../bgg_sync/bgg_import_page.dart';
+import 'bgg_section.dart';
 import 'settings_page_visual_states.dart';
 import 'settings_view_model.dart';
 
@@ -35,6 +34,7 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({
     required this.viewModel,
     required this.tokenService,
+    required this.tokenStore,
     required this.extrasStore,
     required this.playersStore,
     super.key,
@@ -42,6 +42,7 @@ class SettingsPage extends StatefulWidget {
 
   final SettingsViewModel viewModel;
   final BggTokenService tokenService;
+  final CommunityTokenStore tokenStore;
   final PlayerExtrasStore extrasStore;
   final PlayersStore playersStore;
 
@@ -82,8 +83,9 @@ class SettingsPageState extends State<SettingsPage> {
                             const SizedBox(height: Dimensions.standardFontSize),
                             _UserDetailsPanel(viewModel: widget.viewModel),
                             const Divider(color: AppColors.accentColor),
-                            _BggSection(
+                            BggSection(
                               tokenService: widget.tokenService,
+                              tokenStore: widget.tokenStore,
                               extrasStore: widget.extrasStore,
                               playersStore: widget.playersStore,
                             ),
@@ -241,119 +243,6 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
       },
     );
   }
-}
-
-class _BggSection extends StatefulWidget {
-  const _BggSection({
-    required this.tokenService,
-    required this.extrasStore,
-    required this.playersStore,
-  });
-
-  final BggTokenService tokenService;
-  final PlayerExtrasStore extrasStore;
-  final PlayersStore playersStore;
-
-  @override
-  State<_BggSection> createState() => _BggSectionState();
-}
-
-class _BggSectionState extends State<_BggSection> {
-  final _tokenController = TextEditingController();
-
-  @override
-  void dispose() {
-    _tokenController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-        child: Observer(
-          builder: (context) {
-            final me = widget.playersStore.playersById[widget.extrasStore.myPlayerId];
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SectionTitle(title: AppText.settingsBggTitle, padding: EdgeInsets.zero),
-                const SizedBox(height: Dimensions.standardSpacing),
-                const Text(
-                  AppText.settingsBggBody,
-                  style: TextStyle(fontSize: Dimensions.mediumFontSize),
-                ),
-                if (widget.tokenService.hasToken)
-                  const Padding(
-                    padding: EdgeInsets.only(top: Dimensions.standardSpacing),
-                    child: Text(
-                      AppText.settingsBggTokenSaved,
-                      style: TextStyle(color: AppColors.greenColor),
-                    ),
-                  )
-                else
-                  TextField(
-                    controller: _tokenController,
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    style: AppTheme.defaultTextFieldStyle,
-                    decoration: const InputDecoration(hintText: AppText.settingsBggTokenHint),
-                  ),
-                const SizedBox(height: Dimensions.standardSpacing),
-                Wrap(
-                  spacing: Dimensions.standardSpacing,
-                  children: [
-                    if (widget.tokenService.hasToken) ...[
-                      ElevatedIconButton(
-                        title: AppText.settingsBggTokenRemove,
-                        icon: const DefaultIcon(AppIcons.delete),
-                        color: AppColors.redColor,
-                        onPressed: () => widget.tokenService.save(''),
-                      ),
-                      ElevatedIconButton(
-                        title: AppText.settingsBggImportPlays,
-                        icon: const DefaultIcon(AppIcons.download),
-                        onPressed: () => me == null
-                            ? _explainMissingPlayer(context)
-                            : Navigator.pushNamed(
-                                context,
-                                BggImportPage.pageRoute,
-                                arguments: BggImportPageArguments(player: me),
-                              ),
-                      ),
-                    ] else ...[
-                      ElevatedIconButton(
-                        title: AppText.settingsBggGetToken,
-                        icon: const DefaultIcon(AppIcons.openOutside),
-                        onPressed: () => LauncherHelper.launchUri(
-                          context,
-                          '${Constants.boardGameGeekBaseUrl}applications',
-                          launchMode: LaunchMode.externalApplication,
-                        ),
-                      ),
-                      ElevatedIconButton(
-                        title: AppText.settingsBggTokenSave,
-                        icon: const DefaultIcon(AppIcons.save),
-                        onPressed: () async {
-                          await widget.tokenService.save(_tokenController.text);
-                          _tokenController.clear();
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
-      );
-
-  void _explainMissingPlayer(BuildContext context) => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(AppText.bggImportPickMe),
-        ),
-      );
 }
 
 class _BackupSection extends StatefulWidget {

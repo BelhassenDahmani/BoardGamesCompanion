@@ -38,6 +38,7 @@ import 'services/bgg_token_service.dart' as _i741;
 import 'stores/community_media_store.dart' as _i749;
 import 'stores/community_plays_store.dart' as _i748;
 import 'stores/community_store.dart' as _i747;
+import 'stores/community_token_store.dart' as _i755;
 import 'stores/player_extras_store.dart' as _i743;
 import 'pages/players/players_view_model.dart' as _i441;
 import 'pages/plays/plays_view_model.dart' as _i877;
@@ -191,6 +192,11 @@ _i174.GetIt $initGetIt(
         gh<_i746.CommunityClient>(),
         gh<_i839.BoardGamesStore>(),
         gh<_i743.PlayerExtrasStore>(),
+      ));
+  gh.singleton<_i755.CommunityTokenStore>(() => _i755.CommunityTokenStore(
+        gh<_i746.CommunityClient>(),
+        gh<_i747.CommunityStore>(),
+        gh<_i741.BggTokenService>(),
       ));
   gh.singleton<_i748.CommunityPlaysStore>(() => _i748.CommunityPlaysStore(
         gh<_i746.CommunityClient>(),

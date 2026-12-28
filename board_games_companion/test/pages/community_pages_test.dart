@@ -18,6 +18,7 @@ import 'package:board_games_companion/pages/community/member_statistics_page.dar
 import 'package:board_games_companion/pages/community/seats_view.dart';
 import 'package:board_games_companion/pages/community/table_vote_page.dart';
 import 'package:board_games_companion/pages/profile/profile_page.dart';
+import 'package:board_games_companion/pages/settings/bgg_section.dart';
 import 'package:board_games_companion/widgets/board_games/board_game_tile.dart';
 import 'package:board_games_companion/widgets/board_games/games_sliver.dart';
 import 'package:flutter/material.dart';
@@ -239,6 +240,34 @@ void main() {
         playersStore: server.data.playersStore,
         tableId: tableId,
       );
+
+  testWidgets('GIVEN my token WHEN sharing it THEN the community gets it', (tester) async {
+    await signIn(tester);
+    await pump(
+      tester,
+      Scaffold(
+        body: BggSection(
+          tokenService: server.tokenService,
+          tokenStore: server.tokenStore,
+          extrasStore: server.data.extrasStore,
+          playersStore: server.data.playersStore,
+        ),
+      ),
+    );
+    expect(find.byType(Switch), findsNothing);
+    await tester.enterText(find.byType(TextField), 'my-token');
+    await tester.tap(find.text(AppText.settingsBggTokenSave));
+    await settle(tester);
+    expect(find.text(AppText.settingsBggTokenSaved), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    expect(server.parametersOf('share_token'), {
+      'p_community': FakeCommunityServer.communityId,
+      'p_token': 'my-token',
+    });
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('GIVEN a vote WHEN tapping a date THEN the vote is sent', (tester) async {
     await signIn(tester);

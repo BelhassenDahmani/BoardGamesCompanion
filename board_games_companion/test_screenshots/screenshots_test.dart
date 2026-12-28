@@ -36,6 +36,7 @@ import 'package:board_games_companion/pages/players/players_page.dart';
 import 'package:board_games_companion/pages/players/players_view_model.dart';
 import 'package:board_games_companion/pages/plays/plays_page.dart';
 import 'package:board_games_companion/pages/profile/profile_page.dart';
+import 'package:board_games_companion/pages/settings/bgg_section.dart';
 import 'package:board_games_companion/pages/shelf_scan/shelf_scan_page.dart';
 import 'package:board_games_companion/services/bgg_import_service.dart';
 import 'package:board_games_companion/widgets/common/page_container.dart';
@@ -77,6 +78,7 @@ void main() {
   final shelf = FakeShelfServer();
   final shelfWithoutKey = FakeShelfServer();
   setUpAll(() async {
+    community.sharedToken = 'token';
     await community.store.signIn('alex@example.com', 'password');
     await shelf.saveKeys();
     await community.store.loadCommunity(FakeCommunityServer.communityId);
@@ -323,6 +325,17 @@ void main() {
             kind: TableVoteKind.game,
           ),
       500
+    ),
+    'bgg_access': (
+      () => Scaffold(
+            body: BggSection(
+              tokenService: community.tokenService,
+              tokenStore: community.tokenStore,
+              extrasStore: data.extrasStore,
+              playersStore: data.playersStore,
+            ),
+          ),
+      420
     ),
     'password_reset': (
       () => PasswordResetPage(store: FakeCommunityServer().store, email: 'alex@example.com'),

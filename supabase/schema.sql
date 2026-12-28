@@ -44,6 +44,13 @@ create table if not exists public.community_codes (
   code text not null unique
 );
 
+-- The access of the app to BGG, which the owner may share with the members.
+create table if not exists public.community_tokens (
+  community_id uuid primary key references public.communities (id) on delete cascade,
+  token text not null check (token ~ '^[[:graph:]]+$' and char_length(token) between 8 and 500),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.community_members (
   community_id uuid not null references public.communities (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -244,7 +251,7 @@ begin
   foreach v_table in array array[
     'profiles', 'friendships', 'communities', 'community_codes', 'community_members',
     'community_invites', 'shared_games', 'shared_plays', 'photos', 'guides', 'game_tables',
-    'table_players', 'table_options', 'table_votes'
+    'table_players', 'table_options', 'table_votes', 'community_tokens'
   ] loop
     execute format('alter table public.%I enable row level security', v_table);
     execute format('drop policy if exists "read" on public.%I', v_table);
@@ -264,6 +271,8 @@ create policy "read" on public.community_codes for select to authenticated
   using (exists (
     select 1 from public.communities c where c.id = community_id and c.owner_id = auth.uid()
   ));
+create policy "read" on public.community_tokens for select to authenticated
+  using (private.is_member(community_id));
 create policy "read" on public.community_members for select to authenticated
   using (private.is_member(community_id));
 create policy "read" on public.community_invites for select to authenticated
@@ -521,6 +530,24 @@ begin
   update public.communities set owner_id = p_user where id = p_community;
   -- The previous owner shouldn't be able to let anybody in
   update public.community_codes set code = private.new_code() where community_id = p_community;
+  -- Nor should their token be in the hands of the next one
+  delete from public.community_tokens where community_id = p_community;
+end;
+$$;
+
+-- Without a token nothing is shared anymore.
+create or replace function public.share_token(p_community uuid, p_token text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_owner(p_community);
+  if p_token is null then
+    delete from public.community_tokens where community_id = p_community;
+  elsif p_token !~ '^[[:graph:]]+$' or char_length(p_token) not between 8 and 500 then
+    raise exception 'invalid_token';
+  else
+    insert into public.community_tokens (community_id, token) values (p_community, p_token)
+    on conflict (community_id) do update set token = excluded.token, updated_at = now();
+  end if;
 end;
 $$;
 
@@ -1151,7 +1178,7 @@ begin
     select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in (
       'create_profile', 'set_display_name', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
-      'create_community', 'rename_community', 'delete_community', 'give_community', 'renew_code',
+      'create_community', 'rename_community', 'delete_community', 'give_community', 'renew_code', 'share_token',
       'join_with_code', 'invite_to_community', 'answer_invite', 'remove_member',
       'set_shares_games', 'share_games', 'community_games', 'set_shares_plays', 'share_plays',
       'community_plays', 'add_photo', 'delete_photo', 'photos_size', 'add_guide', 'delete_guide',

@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:board_games_companion/models/community/community_models.dart';
+import 'package:board_games_companion/services/bgg_token_service.dart';
 import 'package:board_games_companion/services/community_client.dart';
 import 'package:board_games_companion/stores/community_media_store.dart';
 import 'package:board_games_companion/stores/community_plays_store.dart';
 import 'package:board_games_companion/stores/community_store.dart';
+import 'package:board_games_companion/stores/community_token_store.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
 
@@ -18,6 +20,8 @@ class FakeCommunityServer {
     client = CommunityClient(fileService)..client = MockClient(_answer);
     data = PlayerStatisticsTestData()..ownAllGames();
     store = CommunityStore(client, data.boardGamesStore, data.extrasStore);
+    tokenService = BggTokenService(fileService);
+    tokenStore = CommunityTokenStore(client, store, tokenService);
     playsStore = CommunityPlaysStore(
       client,
       store,
@@ -44,6 +48,11 @@ class FakeCommunityServer {
   late final PlayerStatisticsTestData data;
   late final CommunityPlaysStore playsStore;
   late final CommunityMediaStore mediaStore;
+  late final BggTokenService tokenService;
+  late final CommunityTokenStore tokenStore;
+
+  /// What the community shares, null for nothing.
+  String? sharedToken;
   bool hasProfile;
 
   /// Overrides the answer of a path, for example to make it fail.
@@ -132,6 +141,13 @@ class FakeCommunityServer {
           _game(blakeId, '2', 'Azul', minutes: 45, imageUrl: 'assets/icons/eagle.png'),
           _game(caseyId, '3', 'Duel', minutes: 30, maxPlayers: 2),
           _game(caseyId, '4', 'Brass: More', isExpansion: true, maxPlayers: 6),
+        ],
+      'share_token' => () {
+          sharedToken = body['p_token'] as String?;
+          return null;
+        }(),
+      'community_tokens' => [
+          if (sharedToken != null) {'community_id': communityId, 'token': sharedToken},
         ],
       'save_table' => 'new-table',
       'community_plays' => {
