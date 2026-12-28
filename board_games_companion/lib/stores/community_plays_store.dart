@@ -65,6 +65,7 @@ class CommunityPlaysStore {
   List<GameChampion> crownsOf(String communityId, String userId) =>
       (of(communityId)?.champions.values ?? const <GameChampion>[])
           .where((champion) => champion.user.id == userId)
+          .toSet()
           .sortedBy((champion) => championKeyOf(champion.gameName));
 
   /// The plays that the user can see in all of their communities.

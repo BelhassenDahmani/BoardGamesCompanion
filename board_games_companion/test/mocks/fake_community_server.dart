@@ -167,7 +167,7 @@ class FakeCommunityServer {
   Json _play(int index) => {
         'recorder_id': alexId,
         'play_id': 'play$index',
-        'game_id': '1',
+        'game_id': index.isEven ? '1' : '2',
         'game_name': index.isEven ? 'Brass' : 'Azul',
         'image_url': null,
         'is_coop': false,

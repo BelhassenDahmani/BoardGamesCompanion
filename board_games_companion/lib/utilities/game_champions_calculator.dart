@@ -64,6 +64,17 @@ Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays) {
     }
   }
 
+  // The same game may have another name, in another language for instance
+  final championsById = {
+    for (final MapEntry(key: gameId, value: boardGame) in converted.boardGamesById.entries)
+      if (champions[championKeyOf(boardGame.name)] case final champion?) gameId: champion,
+  };
+  for (final play in plays) {
+    if (championsById[play.gameId] case final champion?) {
+      champions.putIfAbsent(championKeyOf(play.gameName), () => champion);
+    }
+  }
+
   return champions;
 }
 
