@@ -535,7 +535,26 @@ class AppText {
 
   static const settingsBggTitle = 'BGG access';
   static const settingsBggBody =
-      'BGG only answers apps that have a token. Whoever runs a community can share theirs, so that the others need nothing. It is left out of the backups.';
+      'BoardGameGeek (BGG) is the big database of board games. The app needs a key, called a token, to read it.';
+  static const settingsBggWhatTitle = 'What is it for?';
+  static const List<String> settingsBggWhat = [
+    'Find any game and add it with its photo, number of players and duration.',
+    'See the hot games and the expansions of your games.',
+    'Import your collection and your plays from BGG.',
+    'Let "Scan my shelf" recognise the games on a photo of your shelf.',
+    'Without a token you can still log plays, see your stats, create games by hand and use the community.',
+  ];
+  static const settingsBggHowTitle = 'How do I set it up?';
+  static const settingsBggHowMember =
+      'If somebody else runs your community, you have nothing to set up: ask them to share their token, then open the community once.';
+  static const settingsBggHowOwner = 'If you are the one who sets it up for everybody:';
+  static const List<String> settingsBggHow = [
+    'Tap "Get a token" and sign in to BGG. An account is free.',
+    'Register the app there and wait until BGG approves it. This can take a few days.',
+    'Once the status is "approved", open the application, tap "Tokens" and create one.',
+    'Copy it, paste it here and tap "Save token".',
+    'Switch on your community below, so that its members can use BGG as well.',
+  ];
   static const settingsBggShared =
       'Your community gives you access to BGG. There is nothing to do.';
   static const settingsBggOwnToken = 'Use another token';

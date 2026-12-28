@@ -255,6 +255,12 @@ void main() {
       ),
     );
     expect(find.byType(Switch), findsNothing);
+    expect(find.text(AppText.settingsBggWhat.first), findsNothing);
+    await tester.tap(find.text(AppText.settingsBggWhatTitle));
+    await tester.tap(find.text(AppText.settingsBggHowTitle));
+    await settle(tester);
+    expect(find.text(AppText.settingsBggWhat.first), findsOneWidget);
+    expect(find.text(AppText.settingsBggHow.last), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'my-token');
     await tester.tap(find.text(AppText.settingsBggTokenSave));
     await settle(tester);

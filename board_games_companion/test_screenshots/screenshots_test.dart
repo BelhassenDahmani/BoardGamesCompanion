@@ -335,7 +335,7 @@ void main() {
               playersStore: data.playersStore,
             ),
           ),
-      420
+      1000
     ),
     'password_reset': (
       () => PasswordResetPage(store: FakeCommunityServer().store, email: 'alex@example.com'),
@@ -482,6 +482,12 @@ void main() {
               await tester.pump(const Duration(milliseconds: 400));
             }
           }
+        }
+        if (page.key == 'bgg_access') {
+          await tester.tap(find.text(AppText.settingsBggWhatTitle));
+          await tester.tap(find.text(AppText.settingsBggHowTitle));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
         }
         if (page.key == 'plays_tab') {
           await tester.tap(find.text(AppText.playSearchFilters));

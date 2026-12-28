@@ -71,6 +71,20 @@ class _BggSectionState extends State<BggSection> with CommunityActions {
                   AppText.settingsBggBody,
                   style: TextStyle(fontSize: Dimensions.mediumFontSize),
                 ),
+                const _Help(
+                  title: AppText.settingsBggWhatTitle,
+                  children: [_Lines(AppText.settingsBggWhat)],
+                ),
+                const _Help(
+                  title: AppText.settingsBggHowTitle,
+                  children: [
+                    Text(AppText.settingsBggHowMember),
+                    SizedBox(height: Dimensions.standardSpacing),
+                    Text(AppText.settingsBggHowOwner),
+                    SizedBox(height: Dimensions.standardSpacing),
+                    _Lines(AppText.settingsBggHow, areNumbered: true),
+                  ],
+                ),
                 if (isBusy) const LinearProgressIndicator(),
                 if (hasToken)
                   Padding(
@@ -184,4 +198,61 @@ class _BggSectionState extends State<BggSection> with CommunityActions {
       setState(() => _isTyping = false);
     }
   }
+}
+
+/// A question that shows its answer when tapped.
+class _Help extends StatelessWidget {
+  const _Help({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: Dimensions.standardSpacing),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          iconColor: AppColors.accentColor,
+          collapsedIconColor: AppColors.accentColor,
+          title: Text(
+            title,
+            style: AppTheme.theme.textTheme.bodyLarge?.copyWith(color: AppColors.accentColor),
+          ),
+          children: children,
+        ),
+      );
+}
+
+class _Lines extends StatelessWidget {
+  const _Lines(this.lines, {this.areNumbered = false});
+
+  static const double _markWidth = 24;
+
+  final List<String> lines;
+  final bool areNumbered;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          for (final (index, line) in lines.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Dimensions.halfStandardSpacing),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: _markWidth,
+                    child: Text(
+                      areNumbered ? '${index + 1}.' : '•',
+                      style: const TextStyle(color: AppColors.accentColor),
+                    ),
+                  ),
+                  Expanded(child: Text(line)),
+                ],
+              ),
+            ),
+        ],
+      );
 }
