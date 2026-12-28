@@ -197,7 +197,7 @@ class AppText {
 
   static const logGameSuccessConfirmationSnackbarText = 'Your game has been logged!';
   static const logGameFailureSnackbarText =
-      'Please makes sure that all of the steps are completed (e.g. selecting players) before logging a game. If the problem persists please contact support.';
+      'Please makes sure that all of the steps are completed (e.g. selecting players) before logging a game.';
   static const gameFiltersAnyNumberOfPlayers = 'Any';
   static const gameFiltersSolo = 'Solo';
   static const gameFiltersCouple = 'Couple';
@@ -239,7 +239,7 @@ class AppText {
       'Resolve ties by dragging up or down tied player score(s) '
       'or check the box if players share the place';
   static const editPlaythroughCannotUpdateScore =
-      "Sorry, we ran into a problem with this player's score. Please contact support at feedback@progrannung.net";
+      "Sorry, we ran into a problem with this player's score.";
 
   static const playthroughNotePageTitle = 'Game note';
   static const playthroughNotePageAddNoteButtonText = 'Add note';
@@ -409,7 +409,7 @@ class AppText {
   static const createNewGameUnsavedChangesDialogTitle = "You didn't save your changes";
   static const createNewGameUnsavedChangesDialogContent = 'Are you sure you want to navigate away?';
   static const createNewGameSavingFailedText =
-      'Saving board game detailes failed. Try again or contact support if the issue persist.';
+      'Saving the details of the game failed. Try again.';
   static const createNewGameSuccessFormat =
       'Game "%s" created successfully and added to your games';
   static const createNewGameSuccessDetailsActionText = 'Details';
@@ -434,9 +434,9 @@ class AppText {
   static const playthroughMigrationPageMigrationPlayerScoresHeader = 'Player scores';
   static const playthroughMigrationPageInvalidMigrationTitle = 'Oops, something went wrong';
   static const playthroughMigrationPageInvalidMigrationSubtitle =
-      'Sorry, we are having trouble with loading appropriate content for this migration. Please contact support.';
+      'Sorry, we are having trouble with loading appropriate content for this migration.';
   static const playthroughMigrationFailureSnackbar =
-      'Sorry, we ran into a problem when migrating your game. Please contact support.';
+      'Sorry, we ran into a problem when migrating your game.';
   static const playthroughMigrationScoreToCooperativeInvalidFormErrorMessage =
       'Make sure to select a win or loss before you migrate your game.';
   static const playthroughMigrationPageMigrationNotFinishedDialogTitle =

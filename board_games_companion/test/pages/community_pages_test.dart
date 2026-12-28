@@ -224,6 +224,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  CommunityDetailsPage details() => CommunityDetailsPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+        communityId: FakeCommunityServer.communityId,
+      );
+
   GameTablePage tablePage(String tableId) => GameTablePage(
         store: server.store,
         playsStore: server.playsStore,
@@ -355,13 +362,6 @@ void main() {
     expect(find.text(AppText.communityMine), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-
-  CommunityDetailsPage details() => CommunityDetailsPage(
-        store: server.store,
-        playsStore: server.playsStore,
-        mediaStore: server.mediaStore,
-        communityId: FakeCommunityServer.communityId,
-      );
 
   ProfilePage profile() => ProfilePage(
         store: server.store,

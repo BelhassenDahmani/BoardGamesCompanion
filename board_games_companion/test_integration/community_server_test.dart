@@ -63,7 +63,9 @@ void main() {
           as List<dynamic>;
       if (messages.isNotEmpty) {
         final message = await get('message/${(messages.first as Json)['ID']}');
-        return RegExp(r'\b\d{6,8}\b').firstMatch('${message['Text']}')!.group(0)!;
+        final content = '${message['HTML']} ${message['Text']}';
+        return RegExp(r'\b\d{6,8}\b').firstMatch(content)?.group(0) ??
+            fail('No code in "$content"');
       }
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
