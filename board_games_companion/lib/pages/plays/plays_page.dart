@@ -1655,7 +1655,7 @@ class _PlaythroughDetails extends StatelessWidget {
         const SizedBox(height: Dimensions.standardSpacing),
         _PlaythroughGeneralStats(
           icon: isCoopGame(boardGamePlaythrough.boardGameDetails)
-              ? const CoopIcon(size: _playthroughStatsIconSize, color: Colors.white)
+              ? const CoopIcon(size: _playthroughStatsIconSize)
               : const AppIcon(AppIcons.trophy, size: _playthroughStatsSmallIconSize),
           statistic: boardGamePlaythrough.gameResultTextFormatted,
           overflow: TextOverflow.ellipsis,
