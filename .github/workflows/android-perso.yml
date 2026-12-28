@@ -73,8 +73,14 @@ jobs:
           echo "$CERTS"
           echo "$CERTS" | grep -q "06ce854958b784b29d9438a6f20b8f8b78a58ccb0f38a21f801ac2bd356e74a7"
 
+      - name: Put the version in the name of the file
+        run: |
+          cd build/app/outputs/flutter-apk
+          mv app-release.apk "TN-Dice-Companion-0.1.${{ github.run_number }}.apk"
+          ls -l *.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: TN-Dice-Companion-0.1.${{ github.run_number }}
-          path: board_games_companion/build/app/outputs/flutter-apk/app-release.apk
+          path: board_games_companion/build/app/outputs/flutter-apk/TN-Dice-Companion-0.1.${{ github.run_number }}.apk
           if-no-files-found: error
