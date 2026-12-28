@@ -51,6 +51,8 @@ sleep 4; picture home_collections
 echo "--- closed, with an invitation"
 adb shell input keyevent HOME; sleep 5
 adb shell am kill $APP; sleep 3
+# Some background work may keep it for a moment
+for _ in 1 2 3 4 5; do adb shell pidof $APP > /dev/null || break; sleep 5; adb shell am kill $APP; done
 adb shell pidof $APP && fail "the app is still running"
 touch /tmp/invite
 BEFORE=$(requests)
