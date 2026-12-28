@@ -809,6 +809,7 @@ class AppText {
   static const memberStatsShare = 'Show my plays here';
   static const memberStatsPlaysFormat = '%i shared plays';
   static const championFormat = '%s is the one to beat';
+  static const championWinRateFormat = '%s %i%%';
   static const championCrowns = 'Crowns';
   static const championOneCrown = '1 crown';
   static const championCrownsFormat = '%i crowns';

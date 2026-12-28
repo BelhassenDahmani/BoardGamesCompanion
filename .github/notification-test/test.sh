@@ -38,7 +38,7 @@ adb shell dumpsys notification --noredact | grep "pkg=$APP" && fail "news too ea
 
 echo "--- community as the home page"
 tap() {
-  # The first try only wakes up the accessibility tree of the app
+  # The first tries only wake up the accessibility tree of the app
   for _ in 1 2 3 4 5 6; do
     adb shell uiautomator dump /sdcard/ui.xml || true
     adb pull /sdcard/ui.xml /tmp/ui.xml && grep -q "$1" /tmp/ui.xml && break

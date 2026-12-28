@@ -18,8 +18,10 @@ class CrownIcon extends StatelessWidget {
   Widget build(BuildContext context) => FaIcon(FontAwesomeIcons.crown, size: size, color: color);
 }
 
-String formatChampion(GameChampion champion) =>
-    '${champion.user.username} ${formatWinRate(champion.record)}';
+String formatChampion(GameChampion champion) => sprintf(
+      AppText.championWinRateFormat,
+      [champion.user.username, (champion.record.winRate * 100).round()],
+    );
 
 /// Tells who is the one to beat at a game.
 class ChampionRow extends StatelessWidget {
