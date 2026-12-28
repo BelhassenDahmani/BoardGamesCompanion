@@ -26,11 +26,14 @@ class AppBarBottomTab extends StatelessWidget {
             color: isSelected ? AppColors.selectedTabIconColor : AppColors.deselectedTabIconColor,
           ),
           iconMargin: const EdgeInsets.only(bottom: Dimensions.halfStandardSpacing),
-          child: Text(
-            title,
-            style: AppTheme.titleTextStyle.copyWith(
-              fontSize: Dimensions.standardFontSize,
-              color: isSelected ? AppColors.defaultTextColor : AppColors.deselectedTabIconColor,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              title,
+              style: AppTheme.titleTextStyle.copyWith(
+                fontSize: Dimensions.standardFontSize,
+                color: isSelected ? AppColors.defaultTextColor : AppColors.deselectedTabIconColor,
+              ),
             ),
           ),
         ),

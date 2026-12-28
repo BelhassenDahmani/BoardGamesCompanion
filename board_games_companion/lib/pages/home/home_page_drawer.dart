@@ -5,9 +5,7 @@ import 'package:sprintf/sprintf.dart';
 import '../../common/app_colors.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
-import '../../common/constants.dart';
 import '../../common/dimensions.dart';
-import '../../utilities/launcher_helper.dart';
 import '../about/about_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
 import '../community/community_page.dart';
@@ -23,69 +21,6 @@ class HomePageDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TODO Tried migrating to a new NavigationDrawer https://docs.flutter.dev/release/breaking-changes/material-3-migration#components
-    //      but it didn't allow for Expanded to push the version to the bottom therefore left  the original code
-    // return NavigationDrawer(
-    //   selectedIndex: null,
-    //   onDestinationSelected: (index) => {
-    //     // TODO Handle
-    //   },
-    //   children: [
-    //     DrawerHeader(
-    //       margin: EdgeInsets.zero,
-    //       padding: EdgeInsets.zero,
-    //       child: Container(
-    //         color: AppColors.primaryColor,
-    //         child: const Padding(
-    //           padding: EdgeInsets.symmetric(
-    //             horizontal: Dimensions.doubleStandardSpacing,
-    //             vertical: Dimensions.doubleStandardSpacing * 2,
-    //           ),
-    //           child: Column(
-    //             mainAxisAlignment: MainAxisAlignment.end,
-    //             crossAxisAlignment: CrossAxisAlignment.start,
-    //             children: <Widget>[
-    //               SizedBox(
-    //                 height: 60,
-    //                 width: 60,
-    //                 child: Image(image: AssetImage('assets/icons/logo_transparent.png')),
-    //               ),
-    //               SizedBox(height: Dimensions.standardSpacing),
-    //               Text(AppText.appTitle, style: AppTheme.titleTextStyle),
-    //             ],
-    //           ),
-    //         ),
-    //       ),
-    //     ),
-    //     const SizedBox(height: Dimensions.standardSpacing),
-    //     const NavigationDrawerDestination(
-    //       icon: Icon(Icons.info),
-    //       label: Text(AppText.aboutPageTitle),
-    //     ),
-    //     const NavigationDrawerDestination(
-    //       icon: Icon(Icons.menu_book_sharp),
-    //       label: Text(AppText.drawerAppWiki),
-    //     ),
-    //     const SizedBox(height: Dimensions.standardSpacing),
-    //     const Divider(),
-    //     const SizedBox(height: Dimensions.standardSpacing),
-    //     const NavigationDrawerDestination(
-    //       icon: Icon(Icons.star),
-    //       label: Text(AppText.rateAndReview),
-    //     ),
-    //     const NavigationDrawerDestination(
-    //       icon: Icon(Icons.settings),
-    //       label: Text(AppText.settingsPageTitle),
-    //     ),
-    //     const NavigationDrawerDestination(
-    //       icon: Icon(Icons.share),
-    //       label: Text(AppText.drawerShareApp),
-    //     ),
-    //     const Expanded(child: SizedBox.shrink()),
-    //     const Divider(),
-    //     const _Footer()
-    //   ],
-    // );
     return Drawer(
       child: SafeArea(
         child: Column(
@@ -155,11 +90,6 @@ class HomePageDrawer extends StatelessWidget {
                     icon: Icons.info,
                     title: AppText.aboutPageTitle,
                     onTap: () async => Navigator.pushNamed(context, AboutPage.pageRoute),
-                  ),
-                  _MenuItem(
-                    icon: Icons.menu_book_sharp,
-                    title: AppText.drawerAppWiki,
-                    onTap: () async => LauncherHelper.launchUri(context, Constants.appWikiFeaturesUrl),
                   ),
                   const SizedBox(height: Dimensions.standardSpacing),
                   const Divider(),

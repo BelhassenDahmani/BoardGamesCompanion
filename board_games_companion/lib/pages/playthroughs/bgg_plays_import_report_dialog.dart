@@ -6,11 +6,9 @@ import '../../common/app_colors.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
-import '../../common/constants.dart';
 import '../../common/dimensions.dart';
 import '../../models/bgg/bgg_plays_import_raport.dart';
 import '../../models/import_result.dart';
-import '../../utilities/launcher_helper.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/text/item_property_title_widget.dart';
 import '../../widgets/elevated_container.dart';
@@ -99,7 +97,6 @@ class BggPlaysImportReportDialog extends StatelessWidget {
                   ),
                   const SizedBox(height: Dimensions.doubleStandardSpacing),
                   _ActionButtons(
-                    onSend: report.errors.isNotEmpty ? () => _sendReportViaEmail(context) : null,
                     onOk: () => Navigator.pop(context),
                   ),
                 ],
@@ -108,15 +105,6 @@ class BggPlaysImportReportDialog extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Future<void> _sendReportViaEmail(BuildContext context) async {
-    final errorsFormatted =
-        '[$username|$boardGameId] ${report.errors.map((ImportError importError) => importError.description).join(', ')}';
-    await LauncherHelper.launchUri(
-      context,
-      'mailto:${Constants.feedbackEmailAddress}?subject=${Uri.encodeComponent('BGG Import Report')}&body=${Uri.encodeComponent(errorsFormatted)}',
     );
   }
 }
@@ -180,24 +168,15 @@ class _ImportedPlayers extends StatelessWidget {
 
 class _ActionButtons extends StatelessWidget {
   const _ActionButtons({
-    required this.onSend,
     required this.onOk,
   });
 
-  final VoidCallback? onSend;
   final VoidCallback onOk;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        if (onSend != null)
-          ElevatedIconButton(
-            title: AppText.importPlaysSendReportViaEmailButtonText,
-            icon: const Icon(Icons.email),
-            color: AppColors.blueColor,
-            onPressed: onSend,
-          ),
         const Expanded(child: SizedBox.shrink()),
         ElevatedIconButton(
           title: AppText.importPlaysOkButtonText,

@@ -591,7 +591,7 @@ class _NoSearchResults extends StatelessWidget {
               color: AppColors.accentColor,
             ),
             subtitle:
-                'The search is done using the BoardGamesGeek database, which is the biggest community based catalog of games but some of the titles might still be missing.\n\nYou can create any missing games and add them to your collections manually by clicking the below button.',
+                'The search is done using the BoardGamesGeek database, which is the biggest community based catalog of games but some of the titles might still be missing.\n\nYou can create any missing games and add them to your games manually by clicking the below button.',
           ),
           const SizedBox(height: Dimensions.doubleStandardSpacing),
           Row(

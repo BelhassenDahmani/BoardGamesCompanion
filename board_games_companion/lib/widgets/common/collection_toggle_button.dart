@@ -11,6 +11,8 @@ class CollectionToggleButton extends StatelessWidget {
     super.key,
   });
 
+  static const double _maxTitleWidth = 84;
+
   final IconData icon;
   final String title;
   final bool isSelected;
@@ -26,10 +28,14 @@ class CollectionToggleButton extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon),
-          Text(
-            title,
-            style: TextStyle(
-              color: isSelected ? AppColors.whiteColor : AppColors.deselectedTabIconColor,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxTitleWidth),
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isSelected ? AppColors.whiteColor : AppColors.deselectedTabIconColor,
+              ),
             ),
           ),
         ],

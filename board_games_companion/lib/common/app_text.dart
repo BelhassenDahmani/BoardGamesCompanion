@@ -23,19 +23,19 @@ class AppText {
   static const dayBeforeYesteday = 'day before yesterday';
   static const daysAgoFormat = '%s days ago';
 
-  static const ownedCollectionToggleButtonText = 'Owned';
-  static const friendsCollectionToggleButtonText = 'Friends';
+  static const ownedCollectionToggleButtonText = 'My Games';
+  static const friendsCollectionToggleButtonText = 'My Friends Games';
   static const wishlistCollectionToggleButtonText = 'Wishlist';
 
   static const homePageCommunityTabTitle = 'Community';
   static const homeCommunityOption = 'Use as my home page';
   static const homeCommunityOn = 'The app now opens with this community.';
-  static const homeCommunityOff = 'The app opens with your own collections again.';
-  static const homeCommunityLeave = 'Show my own collections';
+  static const homeCommunityOff = 'The app opens with your own games again.';
+  static const homeCommunityLeave = 'Show my own games';
   static const homeCommunitySuggestion = 'Games of your community';
   static const homeCommunityShowFormat = 'Show %s here';
   static const homeCommunityJoin = 'Go to the communities';
-  static const homePageCollectionsTabTitle = 'Collections';
+  static const homePageCollectionsTabTitle = 'Games';
   static const homePageHotBoardGamesTabTitle = 'Hot';
   static const profilePageTitle = 'Profile';
   static const profileEdit = 'Photo and BoardGameGeek name';
@@ -53,22 +53,19 @@ class AppText {
   static const profileAccount = 'Friends and account';
   static const profileReviewHint = 'Your year or month of games';
   static const homePagePlaysTabTitle = 'Plays';
-  static const homePageGamesPlayersTabTitle = 'Players';
-  static const homePageSearchCollectionsDialOptionText = 'Search collections';
+  static const homePageGamesPlayersTabTitle = 'All players';
+  static const homePageSearchCollectionsDialOptionText = 'Search my games';
   static const homePageSearchOnlineDialOptionText = 'Search online';
-  static const homePageCollectionScreenshotGenerationTitle = 'Generating collection screenshot...';
+  static const homePageCollectionScreenshotGenerationTitle = 'Creating the picture of your games...';
   static const homePageCollectionScreenshotGenerationProgressFormat = 'Downloading images %s%%...';
 
   static const onlineSearchGamePublishYearFormat = 'Published in %i';
   static const onlineSearchSortingSectionTitle = 'Sort';
   static const onlineSearchResultsSectionTitleFormat = 'Results (%i)';
 
-  static const aboutPageAuthorSectionTitle = 'Original author';
   static const aboutPageBasedOn =
-      'TN Dice Companion is a personal, modified version of Board Games Companion, an open source app by Mikolaj Kieres.';
-  static const aboutPageDesignAndArtSectionTitle = 'Design & Art';
+      'Inspired by and built on the code of Board Games Companion, created by Mikolaj Kieres and shared under the Apache 2.0 license.';
   static const aboutPageContentAndDataSectionTitle = 'Content & Data';
-  static const aboutPageCommunityTitle = 'Community';
   static const aboutPagePluginsAndLibrariesSectionTitle = 'Plugins & Libraries';
   static const aboutPageLicensesSectionTitle = 'Licenses';
   static const aboutPageContentAndDataBggXmlApiTitle =
@@ -76,17 +73,13 @@ class AppText {
   static const aboutPageContentAndDataBggXmlApiSubtitle = 'See below links for more details:';
   static const aboutPagePluginsAndLibrariesSubtitle =
       'The below is a list of the plugins and libraries that helped in building this app:';
-  static const aboutPageCommunitySubtitle =
-      "If you need help with the app, have an idea for a new feature or you want to see what we are currently working on then then feel free to join BGC's discord server to chat about it with developers and other app users.";
-  static const aboutPageCommunityJoinDiscord =
-      "Tap on the below logo to join the BGC's Discord server.";
 
   static const boardGameDetailsPageGeneralTitle = 'General';
   static const boardGameDetailsPagetLinksTitle = 'Links';
   static const boardGameDetailsPageCreditsTitle = 'Credits';
   static const boardGameDetailsPageCategoriesTitle = 'Categories';
   static const boardGameDetailsPageDescriptionTitle = 'Description';
-  static const boardGameDetailsPageCollectionsTitle = 'Collections';
+  static const boardGameDetailsPageCollectionsTitle = 'My lists';
 
   static const boardGameDetailsPaboutGameNotRanked = 'Not ranked';
   static const boardGameDetailsPaboutGameNotRated = 'Not rated';
@@ -194,7 +187,7 @@ class AppText {
       "To log a game, you need to create players first. Use the plus button in this section's header to add new players or go back and select players bottom tab and start adding players";
   static const playthroughsLogGameSubmitButtonText = 'Log game';
 
-  static const importCollectionsSucceeded = 'Your collection has been imported from BGG!';
+  static const importCollectionsSucceeded = 'Your games have been imported from BGG!';
   static const importCollectionsButtonText = 'Import';
   static const importCollectionsFailureMessage =
       "Sorry, we've run into some problems with importing your collections from BGG. Please try again later.";
@@ -276,7 +269,7 @@ class AppText {
   static const playerPagePlayerRestoreSuccessfully = 'Player restored successfully';
   static const playerPagePlayerRestoreFailure = 'Failed to restore deleted player';
 
-  static const playersPageTitle = 'Players';
+  static const playersPageTitle = 'All players';
   static const playersPageCreatePlayerButtonText = 'Create';
   static const playersPageSearchPlayerButtonText = 'Search';
   static const playersPageDeletePlayersButtonText = 'Delete players';
@@ -296,16 +289,20 @@ class AppText {
       '''It looks there's no players that match the search phrase ''';
   static const playerPageSearchHintText = 'Search for players';
 
+  static const expansionsHidden = 'Expansions hidden';
+  static const expansionsShown = 'With expansions';
+  static const expansionsOnlyFormat = 'Only expansions (%i)';
+  static const expansionsBadgeFormat = '+%i';
   static const collectionsSearchNoResults = 'No games match your search.';
-  static const collectionsSearchHintText = 'Search in your collections';
+  static const collectionsSearchHintText = 'Search in your games';
   static const onlineSearchHintText = 'Search online';
 
   static const gamesPageSearchNoSearchResults =
-      '''It looks there's no games in your collections that match the search phrase ''';
+      '''It looks there's no games of yours that match the search phrase ''';
   static const gamesPageSearchClearSaerch = 'Clear search';
   static const gamesPageSearchResultComplexityGameStatFormat = '%s';
   static const gamesPageSearchResultRefreshDetails =
-      'Games imported from the BGG collections are missing some details (e.g. complexity or expansions). Refresh the data to get the latest information.';
+      'Games imported from BGG are missing some details (e.g. complexity or expansions). Refresh the data to get the latest information.';
   static const gamesPageSearchResultExpansionsSectionTitleFormat = 'Expansions (%i)';
 
   static const settingsPageBackupAndRestoreSectionBody =
@@ -316,7 +313,7 @@ class AppText {
   static const settingsPageBackupsListTitle = 'Backups';
   static const settingsPageRestoreSucceededMessage = 'Your data has been successfully restored.';
   static const settingsPageRestoreFailedMessage =
-      'Unfortunately we ran into a problem with restoring your data. Please try again or contact support at feedback@progrunning.net';
+      'Unfortunately we ran into a problem with restoring your data. Please try again.';
 
   static const gamePlaytimeFormat = '%s min';
   static const gamePlayersUnknown = 'unknown';
@@ -325,7 +322,7 @@ class AppText {
   static const gamePlayersRangeFormat = '%i - %i';
 
   static const aboutPageTitle = 'About';
-  static const collectionsPageTitle = 'Collections';
+  static const collectionsPageTitle = 'Games';
   static const settingsPageTitle = 'Settings';
   static const newPlayerPageTitle = 'New Player';
   static const playsPageTitle = 'Plays';
@@ -340,9 +337,9 @@ class AppText {
   static const playPageHistoryTabPlaythroughNoteFormat = '%s note';
   static const playPageHistoryTabPlaythroughNotesFormat = '%s notes';
 
-  static const playsPageSelectGameTabEmptyTitle = 'Your collections are empty';
+  static const playsPageSelectGameTabEmptyTitle = 'You have no games yet';
   static const playsPageSelectGameTabEmptySubtitle =
-      'Add board games to your collection(s) by searching for them or by importing them from your BGG collection(s).';
+      'Add board games by searching for them or by importing them from BGG.';
 
   static const playsPageSelectGameNoBoardGamesToShuffleTitle = "There's no games to select from";
   static const playsPageSelectGameNoBoardGamesToShuffleSubtitle =
@@ -352,7 +349,7 @@ class AppText {
   static const playsPageStatisticsTabTitle = 'Stats';
   static const playsPageSelectGameTabTitle = 'Select Game';
   static const playsPageGameSpinnerFilterSectionTitle = 'Filters';
-  static const playsPageGameSpinnerCollectionsFilter = 'Collections';
+  static const playsPageGameSpinnerCollectionsFilter = 'Games';
   static const playsPageGameSpinnerExpansionsFilter = 'Include expansions?';
   static const playsPageGameSpinnerNumberOfPlayersFilter = 'Players';
   static const playsPageGameSpinnerPlaytimeFilter = 'Playtime';
@@ -396,13 +393,12 @@ class AppText {
 
   static const drawerVersionFormat = 'Version %s';
   static const drawerReleaseNotes = 'Release notes';
-  static const drawerAppWiki = 'Wiki';
   static const drawerShareApp = 'Share';
 
   static const createNewGamePageTitle = 'Create new game';
   static const createNewGameBoardGameName = 'Name';
   static const createNewGameBoardGameImage = 'Image';
-  static const createNewGameBoardGameCollections = 'Collections';
+  static const createNewGameBoardGameCollections = 'My lists';
   static const createNewGameBoardGameRating = 'Rating';
   static const createNewGameBoardGameRatingNotSet = 'Not set';
   static const createNewGameBoardGameRatingMax = '10';
@@ -421,14 +417,14 @@ class AppText {
   static const createNewGameSavingFailedText =
       'Saving board game detailes failed. Try again or contact support if the issue persist.';
   static const createNewGameSuccessFormat =
-      'Game "%s" created successfully and added to your collection';
+      'Game "%s" created successfully and added to your games';
   static const createNewGameSuccessDetailsActionText = 'Details';
   static const createNewGameDeleteSucceededTextFormat =
-      'Game "%s" was removed from your collections successfully.';
+      'Game "%s" was removed from your games.';
   static const createNewGameRemoveFromCollectionConfirmationDialogTitle =
-      'Remove game from collections';
+      'Remove from my games';
   static const createNewGameRemoveFromCollectionConfirmationDialogContentFormat =
-      'Removing game %s from all of your collections will effectively remove the game from the app.';
+      'Removing game %s from all of your lists will effectively remove the game from the app.';
 
   static const playthroughPlayersSelectionPageTitle = 'Select players';
 
@@ -455,13 +451,13 @@ class AppText {
       'Are you sure you want to navigate away?';
   static const playthroughMigrationPageMigrationNotFinishedActionButtonText = 'Navigate away';
 
-  static const collectionsPageShareCollectionSuccessMessage = 'Collection shared successfully!';
+  static const collectionsPageShareCollectionSuccessMessage = 'Your games have been shared!';
   static const collectionsPageShareBaseGamesSectionTitleFormat = 'Base games (%s)';
   static const collectionsPageShareGameExpansionsSectionTitleFormat = 'Expansions (%s)';
 
-  static const collectionsPageNoGamesInCollectionTitle = 'No games in collection';
+  static const collectionsPageNoGamesInCollectionTitle = 'No games here yet';
   static const collectionsPageNoGamesInCollectionSubtitle =
-      'Add games to your collection to see them listed here.';
+      'Add games to this list to see them here.';
 
   static const playerStatsNoPlays = 'No finished games yet. Log a game with this player to see stats.';
   static const playerStatsOverallSectionTitle = 'Stats';
@@ -628,7 +624,7 @@ class AppText {
   static const expansionsMissingBaseGame = 'No base game yet';
   static const expansionsLinked = 'With a base game';
   static const expansionsSeparate = 'On their own';
-  static const expansionsEmpty = 'No expansions in your collections yet.';
+  static const expansionsEmpty = 'You have no expansions yet.';
   static const expansionsBaseGameFormat = 'with %s';
   static const expansionsMoveAllFormat = 'Move %s to the base games';
   static const expansionsMoveAllTitle = 'Move these plays?';
@@ -865,15 +861,15 @@ class AppText {
   static const shelfReadingFormat = 'Reading photo %i of %i...';
   static const shelfLookingUpFormat = 'Looking up game %i of %i...';
   static const shelfNothing = 'No games found on the photos.';
-  static const shelfMissing = 'Not in my collection';
+  static const shelfMissing = 'Not in my games';
   static const shelfMissingHint =
       'Tick the ones to add. Tap a game when it is the wrong one or another edition.';
-  static const shelfNothingMissing = 'All games that were recognised are in your collection.';
+  static const shelfNothingMissing = 'All games that were recognised are in your list.';
   static const shelfPickAll = 'Tick all';
   static const shelfPickNone = 'Tick none';
   static const shelfUnknown = 'Not found on BGG';
   static const shelfUnknownHint = 'Tap a name to correct it and search again.';
-  static const shelfOwned = 'Already in my collection';
+  static const shelfOwned = 'Already in my games';
   static const shelfOnlyUnsure = 'Only unsure';
   static const shelfUnsureFormat = 'Not sure, read as "%s"';
   static const shelfExpansion = 'expansion';
@@ -885,7 +881,7 @@ class AppText {
   static const shelfAddOne = 'Add 1 game';
   static const shelfAddFormat = 'Add %i games';
   static const shelfAdding = 'Adding...';
-  static const shelfAddedFormat = 'Added to your collection: %i';
+  static const shelfAddedFormat = 'Added to your games: %i';
   static const shelfErrorPhoto = 'This photo can not be read.';
   static const shelfErrorKey = 'Google does not accept this key. Copy it again, or create another.';
   static const shelfErrorCountry = 'Google does not offer free keys in your country.';

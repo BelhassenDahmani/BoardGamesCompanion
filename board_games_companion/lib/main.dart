@@ -104,6 +104,8 @@ Future<void> main() async {
     LicenseRegistry.addLicense(() async* {
       final license = await rootBundle.loadString('google_fonts/OFL.txt');
       yield LicenseEntryWithLineBreaks(['google_fonts'], license);
+      final originalLicense = await rootBundle.loadString('assets/LICENSE.txt');
+      yield LicenseEntryWithLineBreaks(['Board Games Companion'], originalLicense);
     });
 
     if (kDebugMode) {

@@ -48,6 +48,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../test/mocks/app_fonts.dart';
 import '../test/mocks/bgg_test_data.dart';
+import '../test/mocks/collections_page_test_data.dart';
 import '../test/mocks/expansions_test_data.dart';
 import '../test/mocks/fake_community_server.dart';
 import '../test/mocks/fake_shelf_server.dart';
@@ -145,6 +146,7 @@ void main() {
           ),
       1450
     ),
+    'my_games': (() => Scaffold(body: createCollectionsPage(expansions)), 650),
     'picker': (() => const FingerPickerPage(), 700),
     'bgg_import': (
       () => BggImportPage(

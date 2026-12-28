@@ -53,32 +53,6 @@ class AboutPageState extends BasePageState<AboutPage> {
                       const SliverToBoxAdapter(child: SectionText(text: AppText.aboutPageBasedOn)),
                       SliverPersistentHeader(
                         delegate: BgcSliverTitleHeaderDelegate.title(
-                          primaryTitle: AppText.aboutPageAuthorSectionTitle,
-                        ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: DetailsItem(
-                          title: 'Mikolaj Kieres',
-                          subtitle: Constants.feedbackEmailAddress,
-                          uri: 'mailto:${Constants.feedbackEmailAddress}?subject=BGC%20Feedback',
-                          assetIconUri: 'assets/mikolaj_profile_picture.jpg',
-                        ),
-                      ),
-                      SliverPersistentHeader(
-                        delegate: BgcSliverTitleHeaderDelegate.title(
-                          primaryTitle: AppText.aboutPageDesignAndArtSectionTitle,
-                        ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: DetailsItem(
-                          title: 'Alicja Adamkiewicz',
-                          subtitle: 'instagram.com/adamkiewicz_art',
-                          uri: 'https://www.instagram.com/adamkiewicz_art',
-                          assetIconUri: 'assets/adamkiewiczart_logo.png',
-                        ),
-                      ),
-                      SliverPersistentHeader(
-                        delegate: BgcSliverTitleHeaderDelegate.title(
                           primaryTitle: AppText.aboutPageContentAndDataSectionTitle,
                         ),
                       ),
@@ -98,7 +72,6 @@ class AboutPageState extends BasePageState<AboutPage> {
                     ],
                   ),
                 ),
-                const _PrivacyPolicyFooter(),
               ],
             ),
           ),
@@ -301,43 +274,6 @@ class _PluginsAndLibrariesSection extends StatelessWidget {
   }
 }
 
-class _PrivacyPolicyFooter extends StatelessWidget {
-  const _PrivacyPolicyFooter();
-
-  static const String privactyPolicyUrl =
-      'https://progrunning.net/board-games-companion-privacy-policy/';
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        splashColor: AppColors.accentColor,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: Dimensions.doubleStandardSpacing,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.max,
-            children: <Widget>[
-              Expanded(
-                child: Align(
-                  alignment: Alignment.center,
-                  child: Text(
-                    'Privacy Policy',
-                    style: TextStyle(decoration: TextDecoration.underline),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        onTap: () async => LauncherHelper.launchUri(context, privactyPolicyUrl),
-      ),
-    );
-  }
-}
-
 class _LicensePageDetailsItem extends StatelessWidget {
   const _LicensePageDetailsItem();
 
@@ -353,8 +289,8 @@ class _LicensePageDetailsItem extends StatelessWidget {
             return Stack(
               children: <Widget>[
                 DetailsItem(
-                  title: "Board Game Companion's licenses",
-                  subtitle: "App's components licenses",
+                  title: 'Licenses',
+                  subtitle: 'Of the app and everything it is made of',
                   onTap: () {
                     showLicensePage(
                       context: context,
@@ -364,7 +300,7 @@ class _LicensePageDetailsItem extends StatelessWidget {
                           Dimensions.doubleStandardSpacing,
                         ),
                         child: Image.asset(
-                          'assets/icons/logo_transparent.png',
+                          'assets/icons/eagle.png',
                           fit: BoxFit.cover,
                           width: 100,
                           height: 100,

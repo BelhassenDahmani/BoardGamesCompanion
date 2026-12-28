@@ -240,8 +240,7 @@ class _Error extends StatelessWidget {
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
                 const Text(
                   "We couldn't retrieve details of the board game at this time. "
-                  ' Please check your internet connectivity and try again or report the issue '
-                  ' by sending an email to feedback@progrunning.net if the problem persists',
+                  'Please check your internet connection and try again.',
                   textAlign: TextAlign.justify,
                   style: TextStyle(fontSize: Dimensions.mediumFontSize),
                 ),

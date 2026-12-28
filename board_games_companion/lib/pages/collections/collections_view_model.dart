@@ -162,11 +162,11 @@ abstract class _CollectionsViewModel with Store {
 
   @computed
   List<BoardGameDetails> get baseGamesInCollection =>
-      boardGamesInCollection.where((boardGame) => boardGame.isBaseGame).toList();
+      boardGamesInCollection.where((boardGame) => !_isPartOfAnotherGame(boardGame)).toList();
 
   @computed
   List<BoardGameDetails> get expansionsInCollection =>
-      boardGamesInCollection.where((boardGame) => boardGame.isExpansion ?? false).toList();
+      boardGamesInCollection.where((boardGame) => _isPartOfAnotherGame(boardGame)).toList();
 
   @computed
   bool get anyBaseGamesInCollection => baseGamesInCollection.isNotEmpty;
@@ -205,6 +205,17 @@ abstract class _CollectionsViewModel with Store {
 
   @computed
   bool get isUserNameEmpty => userName.isNullOrBlank;
+
+  /// The user decides, then BGG. A game without details may still be known as an expansion of
+  /// another one.
+  bool _isPartOfAnotherGame(BoardGameDetails boardGame) {
+    final baseGameId = _extrasStore.baseGameIds[boardGame.id];
+    if (baseGameId != null) {
+      return baseGameId != PlayerExtrasStore.noBaseGameId;
+    }
+
+    return boardGame.isExpansion ?? _mainBoardGameByExpansionId.containsKey(boardGame.id);
+  }
 
   /// Ids of the games with at least one finished play.
   Set<String> get playedBoardGameIds => _playthroughsStore.finishedPlaythroughs

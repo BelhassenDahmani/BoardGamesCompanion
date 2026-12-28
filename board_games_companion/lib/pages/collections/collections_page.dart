@@ -21,6 +21,7 @@ import '../../common/dimensions.dart';
 import '../../common/enums/games_tab.dart';
 import '../../extensions/string_extensions.dart';
 import '../../injectable.dart';
+import '../../models/expansions_visibility.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../services/analytics_service.dart';
@@ -118,19 +119,30 @@ class CollectionsPageState extends State<CollectionsPage>
                 final neverPlayedTotal = widget.viewModel.baseGamesInCollection
                     .where((boardGame) => !playedIds.contains(boardGame.id))
                     .length;
+                final visibility = expansionsVisibility.value;
+                final isSearching = _searchController.text.trim().isNotEmpty;
                 final baseGames = _search(widget.viewModel.baseGamesInCollection)
                     .where((boardGame) =>
-                        !_isOnlyNeverPlayed || !playedIds.contains(boardGame.id))
+                        visibility != ExpansionsVisibility.only &&
+                        (!_isOnlyNeverPlayed || !playedIds.contains(boardGame.id)))
                     .toList();
+                // Whoever looks for an expansion by its name has to find it
+                final areExpansionsListed = switch (visibility) {
+                  ExpansionsVisibility.hidden => isSearching && !_isOnlyNeverPlayed,
+                  ExpansionsVisibility.shown => !_isOnlyNeverPlayed,
+                  ExpansionsVisibility.only => true,
+                };
                 final expansionsMap = {
                   for (final entry in widget.viewModel.expansionsInCollectionMap.entries)
-                    if (!_isOnlyNeverPlayed && _search(entry.value).isNotEmpty)
+                    if (areExpansionsListed && _search(entry.value).isNotEmpty)
                       entry.key: _search(entry.value),
                 };
                 return _Collection(
                   viewModel: widget.viewModel,
                   searchController: _searchController,
                   onSearchChanged: () => setState(() {}),
+                  onExpansionsVisibilityChanged: (visibility) =>
+                      setState(() => expansionsVisibility.value = visibility),
                   neverPlayedTotal: neverPlayedTotal,
                   isOnlyNeverPlayed: _isOnlyNeverPlayed,
                   onToggleNeverPlayed: () =>
@@ -214,6 +226,7 @@ class _Collection extends StatelessWidget {
     required this.viewModel,
     required this.searchController,
     required this.onSearchChanged,
+    required this.onExpansionsVisibilityChanged,
     required this.neverPlayedTotal,
     required this.isOnlyNeverPlayed,
     required this.onToggleNeverPlayed,
@@ -233,6 +246,7 @@ class _Collection extends StatelessWidget {
   final CollectionsViewModel viewModel;
   final TextEditingController searchController;
   final VoidCallback onSearchChanged;
+  final ValueChanged<ExpansionsVisibility> onExpansionsVisibilityChanged;
   final int neverPlayedTotal;
   final bool isOnlyNeverPlayed;
   final VoidCallback onToggleNeverPlayed;
@@ -283,13 +297,30 @@ class _Collection extends StatelessWidget {
               ),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: InkWell(
-                  onTap: onToggleNeverPlayed,
-                  child: StatsFilterChip(
-                    label: sprintf(AppText.collectionsNeverPlayedFormat, [neverPlayedTotal]),
-                    isActive: isOnlyNeverPlayed,
-                    icon: isOnlyNeverPlayed ? Icons.check_box : Icons.check_box_outline_blank,
-                  ),
+                child: Wrap(
+                  spacing: Dimensions.standardSpacing,
+                  runSpacing: Dimensions.standardSpacing,
+                  children: [
+                    if (viewModel.anyExpansionsInCollection)
+                      StatsFilterMenu<ExpansionsVisibility>(
+                        value: expansionsVisibility.value,
+                        label: _expansionsLabel(expansionsVisibility.value),
+                        isActive: expansionsVisibility.value != ExpansionsVisibility.hidden,
+                        options: {
+                          for (final visibility in ExpansionsVisibility.values)
+                            visibility: _expansionsLabel(visibility),
+                        },
+                        onSelected: onExpansionsVisibilityChanged,
+                      ),
+                    InkWell(
+                      onTap: onToggleNeverPlayed,
+                      child: StatsFilterChip(
+                        label: sprintf(AppText.collectionsNeverPlayedFormat, [neverPlayedTotal]),
+                        isActive: isOnlyNeverPlayed,
+                        icon: isOnlyNeverPlayed ? Icons.check_box : Icons.check_box_outline_blank,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -317,7 +348,14 @@ class _Collection extends StatelessWidget {
                 ),
               ),
             ),
-            _Grid(boardGamesDetails: baseGames, analyticsService: analyticsService),
+            _Grid(
+              boardGamesDetails: baseGames,
+              analyticsService: analyticsService,
+              numberOfExpansions: {
+                for (final entry in viewModel.expansionsInCollectionMap.entries)
+                  entry.key.item1: entry.value.length,
+              },
+            ),
           ],
           if (hasExpansions) ...[
             for (final expansionsMapEntry in expansionsMap.entries) ...[
@@ -342,6 +380,13 @@ class _Collection extends StatelessWidget {
       ],
     );
   }
+
+  String _expansionsLabel(ExpansionsVisibility visibility) => switch (visibility) {
+        ExpansionsVisibility.hidden => AppText.expansionsHidden,
+        ExpansionsVisibility.shown => AppText.expansionsShown,
+        ExpansionsVisibility.only =>
+          sprintf(AppText.expansionsOnlyFormat, [viewModel.expansionsInCollectionTotal]),
+      };
 }
 
 class _ShareCollectionIconButton extends StatelessWidget {
@@ -419,17 +464,17 @@ class _AppBarState extends State<_AppBar> {
               controller: widget.topTabController,
               tabs: <Widget>[
                 AppBarBottomTab(
-                  'Owned',
+                  AppText.ownedCollectionToggleButtonText,
                   Icons.grid_on,
                   isSelected: widget.viewModel.selectedTab == GamesTab.owned,
                 ),
                 AppBarBottomTab(
-                  'Friends',
+                  AppText.friendsCollectionToggleButtonText,
                   Icons.group,
                   isSelected: widget.viewModel.selectedTab == GamesTab.friends,
                 ),
                 AppBarBottomTab(
-                  'Wishlist',
+                  AppText.wishlistCollectionToggleButtonText,
                   Icons.card_giftcard,
                   isSelected: widget.viewModel.selectedTab == GamesTab.wishlist,
                 ),
@@ -464,10 +509,14 @@ class _Grid extends StatelessWidget {
   const _Grid({
     required this.boardGamesDetails,
     required this.analyticsService,
+    this.numberOfExpansions = const {},
   });
 
   final List<BoardGameDetails> boardGamesDetails;
   final AnalyticsService analyticsService;
+
+  /// By the id of the base game.
+  final Map<String, int> numberOfExpansions;
 
   @override
   Widget build(BuildContext context) {
@@ -479,28 +528,62 @@ class _Grid extends StatelessWidget {
         maxCrossAxisExtent: Dimensions.boardGameItemCollectionImageWidth,
         children: [
           for (final boardGameDetails in boardGamesDetails)
-            BoardGameTile(
-              id: boardGameDetails.id,
-              name: boardGameDetails.name,
-              imageUrl: boardGameDetails.thumbnailUrl ?? '',
-              rank: boardGameDetails.rank,
-              elevation: AppStyles.defaultElevation,
-              onTap: () async {
-                await Navigator.pushNamed(
-                  context,
-                  PlaythroughsPage.pageRoute,
-                  arguments: PlaythroughsPageArguments(
-                    boardGameDetails: boardGameDetails,
-                    boardGameImageHeroId: boardGameDetails.id,
-                  ),
-                );
-              },
-              heroTag: AnimationTags.boardGameHeroTag,
-            )
+            _withExpansions(
+              boardGameDetails.id,
+              BoardGameTile(
+                id: boardGameDetails.id,
+                name: boardGameDetails.name,
+                imageUrl: boardGameDetails.thumbnailUrl ?? '',
+                rank: boardGameDetails.rank,
+                elevation: AppStyles.defaultElevation,
+                onTap: () async {
+                  await Navigator.pushNamed(
+                    context,
+                    PlaythroughsPage.pageRoute,
+                    arguments: PlaythroughsPageArguments(
+                      boardGameDetails: boardGameDetails,
+                      boardGameImageHeroId: boardGameDetails.id,
+                    ),
+                  );
+                },
+                heroTag: AnimationTags.boardGameHeroTag,
+              ),
+            ),
         ],
       ),
     );
   }
+
+  Widget _withExpansions(String id, Widget tile) => Stack(
+        fit: StackFit.expand,
+        children: [
+          tile,
+          if (numberOfExpansions[id] case final number?)
+            Positioned(
+              top: Dimensions.halfStandardSpacing,
+              left: Dimensions.halfStandardSpacing,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: AppColors.accentColor,
+                    borderRadius: AppTheme.defaultBorderRadius,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.halfStandardSpacing),
+                    child: Text(
+                      sprintf(AppText.expansionsBadgeFormat, [number]),
+                      style: const TextStyle(
+                        color: AppColors.onAccentColor,
+                        fontSize: Dimensions.smallFontSize,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
 }
 
 class _Empty extends StatelessWidget {
@@ -520,7 +603,7 @@ class _Empty extends StatelessWidget {
               children: <Widget>[
                 Center(
                   child: Text(
-                    'Your games collection is empty',
+                    'You have no games yet',
                     style: TextStyle(fontSize: Dimensions.extraLargeFontSize),
                   ),
                 ),
@@ -546,7 +629,7 @@ class _Empty extends StatelessWidget {
                       TextSpan(text: 'search', style: TextStyle(fontWeight: FontWeight.bold)),
                       TextSpan(
                         text:
-                            ' icon in the bottom right corner to look up any title and start adding them to your collections.\n',
+                            ' icon in the bottom right corner to look up any title and start adding them to your games.\n',
                       ),
                     ],
                   ),
