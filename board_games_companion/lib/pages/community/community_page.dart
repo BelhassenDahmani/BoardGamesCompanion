@@ -377,7 +377,8 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
         title: title,
         count: tables.length,
         children: [
-          for (final table in tables) GameTableRow(table: table, store: _store, hasCommunityName: true),
+          for (final table in tables)
+            GameTableRow(table: table, store: _store, hasCommunityName: true),
         ],
       );
 

@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_styles.dart';
 import '../../common/app_theme.dart';
-import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../widgets/board_games/games_sliver.dart';
 
@@ -95,8 +95,7 @@ class SeatsView extends StatelessWidget {
       size: chairSize,
       // The back of the chair points away from the table
       angle: angle + pi / 2,
-      player: player,
-      isHost: player != null && player.id == hostId,
+      isTaken: player != null,
       isMe: player != null && player.id == myId,
     );
     return GestureDetector(
@@ -110,12 +109,15 @@ class SeatsView extends StatelessWidget {
                 SizedBox(
                   height: nameHeight,
                   child: Text(
-                    player?.username ?? '',
+                    [
+                      if (player != null && player.id == hostId) '★',
+                      player?.username ?? '',
+                    ].join(' '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.theme.textTheme.titleSmall?.copyWith(
                       color: player?.id == myId
-                          ? AppColors.accentColorLight
+                          ? AppColors.accentColor
                           : AppColors.secondaryTextColor,
                     ),
                   ),
@@ -163,42 +165,56 @@ class SeatsView extends StatelessWidget {
 class _Table extends StatelessWidget {
   const _Table({required this.gameId, required this.imageUrl});
 
+  static const double _edgeRatio = 0.035;
+
   final String gameId;
   final String? imageUrl;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const RadialGradient(
-            radius: 0.9,
-            colors: [AppColors.accentColorDark, AppColors.primaryColorLight],
-          ),
-          borderRadius: BorderRadius.circular(1000),
-          border: Border.all(color: AppColors.accentColorDark, width: 2),
-          boxShadow: const [
-            BoxShadow(color: AppColors.shadowColor, blurRadius: Dimensions.standardSpacing),
-          ],
-        ),
-        child: LayoutBuilder(
-          builder: (_, constraints) => Center(
-            child: ClipOval(
-              child: GamePhoto(
-                id: gameId,
-                imageUrl: imageUrl,
-                size: constraints.biggest.shortestSide * 0.72,
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, constraints) {
+          final height = constraints.biggest.shortestSide;
+          return DecoratedBox(
+            // The edge is gold
+            decoration: _decorationOf(
+              const [AppColors.accentColorLight, _shadedAccent, AppColors.accentColor],
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(max(2, height * _edgeRatio)),
+              child: DecoratedBox(
+                decoration: _decorationOf(
+                  const [AppColors.tableColorLight, AppColors.tableColor],
+                ),
+                child: Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
+                    child: GamePhoto(id: gameId, imageUrl: imageUrl, size: height * 0.6),
+                  ),
+                ),
               ),
             ),
-          ),
+          );
+        },
+      );
+
+  BoxDecoration _decorationOf(List<Color> colors) => BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
         ),
+        borderRadius: BorderRadius.circular(1000),
       );
 }
+
+/// Between the accent color and its dark variant, for the shine of the gold.
+const Color _shadedAccent = Color(0xFFB98F3C);
 
 class _Chair extends StatelessWidget {
   const _Chair({
     required this.size,
     required this.angle,
-    required this.player,
-    required this.isHost,
+    required this.isTaken,
     required this.isMe,
   });
 
@@ -206,55 +222,26 @@ class _Chair extends StatelessWidget {
 
   final double size;
   final double angle;
-  final CommunityUser? player;
-  final bool isHost;
+  final bool isTaken;
   final bool isMe;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: player == null ? 0 : 1),
+        tween: Tween(begin: 0, end: isTaken ? 1 : 0),
         duration: _duration,
-        curve: Curves.easeOutBack,
-        builder: (_, taken, child) => CustomPaint(
+        curve: Curves.easeOut,
+        builder: (_, taken, __) => CustomPaint(
           size: Size.square(size),
-          painter: _ChairPainter(angle: angle, taken: taken.clamp(0, 1), isMe: isMe),
-          child: SizedBox.square(
-            dimension: size,
-            child: Transform.scale(scale: taken, child: child),
-          ),
+          painter: _ChairPainter(angle: angle, taken: taken, isMe: isMe),
         ),
-        child: player == null
-            ? null
-            : Stack(
-                alignment: Alignment.center,
-                children: [
-                  Text(
-                    player!.username.substring(0, 1).toUpperCase(),
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      color: AppColors.onAccentColor,
-                      fontSize: size * 0.4,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (isHost)
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: Icon(
-                        Icons.star,
-                        size: size * 0.36,
-                        color: AppColors.whiteColor,
-                        shadows: const [Shadow(blurRadius: 3)],
-                      ),
-                    ),
-                ],
-              ),
       );
 }
 
+/// Free chairs are metal, taken ones are black with a gold edge and the one of the user is gold.
 class _ChairPainter extends CustomPainter {
   const _ChairPainter({required this.angle, required this.taken, required this.isMe});
+
+  static const double _freeOpacity = 0.6;
 
   final double angle;
 
@@ -265,36 +252,54 @@ class _ChairPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final side = size.width;
-    final seat = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(0, side * 0.06), width: side * 0.72, height: side * 0.7),
-      Radius.circular(side * 0.2),
+    final seat = Rect.fromCenter(
+      center: Offset(0, side * 0.07),
+      width: side * 0.72,
+      height: side * 0.7,
     );
-    final back = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(0, -side * 0.38), width: side * 0.84, height: side * 0.17),
-      Radius.circular(side * 0.085),
+    final back = Rect.fromCenter(
+      center: Offset(0, -side * 0.38),
+      width: side * 0.84,
+      height: side * 0.18,
     );
-    final line = Paint()
+    final opacity = _freeOpacity + (1 - _freeOpacity) * taken;
+    Color blend(Color free, Color ofOthers, Color mine) =>
+        Color.lerp(free, isMe ? mine : ofOthers, taken)!.withValues(alpha: opacity);
+
+    final seatPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          blend(
+            AppColors.metalColorLight,
+            AppColors.tableColorLight,
+            AppColors.accentColorLight,
+          ),
+          blend(AppColors.metalColor, AppColors.tableColor, _shadedAccent),
+        ],
+      ).createShader(seat);
+    final backPaint = Paint()
+      ..color = blend(AppColors.metalColor, AppColors.accentColor, AppColors.accentColorLight);
+    final edgePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1, side * 0.04)
-      ..color = Color.lerp(
-        AppColors.secondaryTextColor,
-        isMe ? AppColors.whiteColor : AppColors.accentColorLight,
-        taken,
-      )!;
+      ..strokeWidth = max(1, side * 0.045)
+      ..color = blend(
+        AppColors.metalColorDark,
+        AppColors.accentColor,
+        AppColors.accentColorDark,
+      );
+    final roundSeat = RRect.fromRectAndRadius(seat, Radius.circular(side * 0.2));
+    final roundBack = RRect.fromRectAndRadius(back, Radius.circular(side * 0.09));
+
     canvas
       ..save()
       ..translate(side / 2, side / 2)
       ..rotate(angle)
-      ..drawRRect(
-        back,
-        Paint()..color = Color.lerp(AppColors.lineColor, AppColors.accentColorDark, taken)!,
-      )
-      ..drawRRect(back, line)
-      ..drawRRect(
-        seat,
-        Paint()..color = Color.lerp(AppColors.primaryColorLight, AppColors.accentColor, taken)!,
-      )
-      ..drawRRect(seat, line)
+      ..drawRRect(roundSeat, seatPaint)
+      ..drawRRect(roundSeat, edgePaint)
+      ..drawRRect(roundBack, backPaint)
+      ..drawRRect(roundBack, edgePaint)
       ..restore();
   }
 

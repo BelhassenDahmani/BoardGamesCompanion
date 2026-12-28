@@ -31,6 +31,15 @@ class AppColors {
   static const Color accentColorLight = Color(0xFFF0D58C);
   static const Color accentColorDark = Color(0xFF7A5A24);
 
+  /// Brushed metal, for what isn't taken or chosen.
+  static const Color metalColorLight = Color(0xFF8C919A);
+  static const Color metalColor = Color(0xFF5C6068);
+  static const Color metalColorDark = Color(0xFF2C2E33);
+
+  /// Table tops and taken seats.
+  static const Color tableColorLight = Color(0xFF26282C);
+  static const Color tableColor = Color(0xFF1B1D20);
+
   /// Text and icons placed on top of the accent, green, blue and red colors
   static const Color onAccentColor = Color(0xFF1A1408);
 

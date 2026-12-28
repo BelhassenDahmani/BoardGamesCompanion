@@ -36,6 +36,29 @@ picture open
 adb shell ls -la $DATA | grep community_news || fail "no state was stored"
 adb shell dumpsys notification --noredact | grep "pkg=$APP" && fail "news too early"
 
+echo "--- community as the home page"
+tap() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null
+  POINT=$(python3 - "$1" <<'P'
+import re, sys
+for node in re.findall(r'<node [^>]*>', open('/tmp/ui.xml', encoding='utf8').read()):
+    if sys.argv[1] in node:
+        left, top, right, bottom = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print((left + right) // 2, (top + bottom) // 2)
+        break
+P
+)
+  [ -n "$POINT" ] || return 1
+  adb shell input tap $POINT
+}
+tap "Show TNDice here" || fail "the community is not offered"
+sleep 12; picture home_community
+adb shell am force-stop $APP
+adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 25
+picture home_again
+tap "Collections" || fail "the own collections are gone"
+sleep 4; picture home_collections
+
 echo "--- closed, with an invitation"
 adb shell input keyevent HOME; sleep 5
 adb shell am kill $APP; sleep 3
