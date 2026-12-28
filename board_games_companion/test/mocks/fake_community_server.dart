@@ -145,7 +145,7 @@ class FakeCommunityServer {
             },
         ],
       'guides' => [
-          _guide('g1', alexId, 'Brass', 'Brass in 10 minutes', 'fr', 'https://youtu.be/dQw4w9WgXcQ'),
+          _guide('g1', alexId, 'Brass', 'Brass in 10 minutes', 'fr', 'https://youtube.com/playlist?list=x'),
           _guide('g2', blakeId, 'Azul', 'Azul explained', 'en', 'https://example.com/azul'),
         ],
       _ => null,

@@ -112,6 +112,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                 bottom: const TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.center,
+                  labelPadding: EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
                   labelColor: AppColors.accentColor,
                   unselectedLabelColor: AppColors.secondaryTextColor,
                   labelStyle: TextStyle(

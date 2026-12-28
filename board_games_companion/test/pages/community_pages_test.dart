@@ -110,7 +110,7 @@ void main() {
       ),
     );
     expect(find.text('Azul'), findsOneWidget);
-    await tester.tap(find.text(AppText.communityGames));
+    await tester.tap(find.widgetWithText(Tab, AppText.communityGames));
     await settle(tester);
     expect(find.text('Games: 3'), findsOneWidget);
     await tester.tap(find.text(AppText.communityNotMine));
@@ -151,7 +151,7 @@ void main() {
         communityId: FakeCommunityServer.communityId,
       ),
     );
-    await tester.tap(find.text(AppText.communityMembers));
+    await tester.tap(find.widgetWithText(Tab, AppText.communityMembers));
     await settle(tester);
     expect(find.text('A1B2C3D4E5'), findsOneWidget);
     expect(find.text(AppText.communityDelete), findsOneWidget);
@@ -268,7 +268,7 @@ void main() {
       (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.tap(find.text(AppText.communityPhotos));
+    await tester.tap(find.widgetWithText(Tab, AppText.communityPhotos));
     await settle(tester);
     expect(find.text('Photos: 5'), findsOneWidget);
     expect(find.textContaining('124 of 950 MB'), findsOneWidget);
@@ -285,7 +285,7 @@ void main() {
   testWidgets('GIVEN guides WHEN adding one THEN the title comes from YouTube', (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.tap(find.text(AppText.communityGuides));
+    await tester.tap(find.widgetWithText(Tab, AppText.communityGuides));
     await settle(tester);
     expect(find.text('Guides: 2'), findsOneWidget);
     await tester.tap(find.text(AppText.guidesAdd));
@@ -313,7 +313,7 @@ void main() {
       () => server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id),
     );
     await pump(tester, details());
-    await tester.tap(find.text(AppText.communityMembers));
+    await tester.tap(find.widgetWithText(Tab, AppText.communityMembers));
     await settle(tester);
     await tester.tap(find.text('Is it Casey?'));
     await settle(tester);

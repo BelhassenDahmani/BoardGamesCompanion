@@ -341,7 +341,7 @@ void main() {
         };
         final tab = tabs[page.key];
         if (tab != null) {
-          await tester.tap(find.text(tab));
+          await tester.tap(find.widgetWithText(Tab, tab));
         }
         if (page.key.startsWith('community_') || page.key == 'member_statistics') {
           for (var i = 0; i < 5; i++) {

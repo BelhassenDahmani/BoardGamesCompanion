@@ -160,7 +160,10 @@ class CommunityMediaStore {
 
   /// Downloads the photo only once, as the free server has a monthly limit.
   Future<File> fileOf(CommunityPhoto photo) =>
-      _downloads[photo.id] ??= _download(photo).whenComplete(() => _downloads.remove(photo.id));
+      _downloads[photo.id] ??= _download(photo).whenComplete(() {
+        // Must not be returned, it would wait for itself
+        unawaited(_downloads.remove(photo.id));
+      });
 
   Future<File> _download(CommunityPhoto photo) async {
     final file = await _cachedFile(photo);
