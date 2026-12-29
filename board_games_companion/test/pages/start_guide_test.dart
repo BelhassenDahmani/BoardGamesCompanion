@@ -71,7 +71,7 @@ void main() {
     await settle();
     expect(find.text(AppText.startCommunityShort), findsOneWidget);
     // Nobody has to look for a token before joining
-    expect(find.text(AppText.startBggShort), findsNothing);
+    expect(find.text(AppText.settingsBggTitle), findsNothing);
 
     await tester.runAsync(() => server.store.signIn('alex@example.com', 'password'));
     await settle();
@@ -83,6 +83,10 @@ void main() {
     await tester.runAsync(() => tokenService.saveShared('token'));
     await settle();
     expect(guide.isNeeded, isFalse);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle();
+    expect(find.text(AppText.communityPageTitle), findsOneWidget);
+    expect(find.text(AppText.settingsBggTitle), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

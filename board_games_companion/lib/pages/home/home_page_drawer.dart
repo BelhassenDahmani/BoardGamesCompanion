@@ -75,13 +75,15 @@ class HomePageDrawer extends StatelessWidget {
                             onTap: () async =>
                                 Navigator.pushNamed(context, CommunityPage.pageRoute),
                           ),
-                          _MenuItem(
-                            icon: AppIcons.online,
-                            title: AppText.settingsBggTitle,
-                            step: isGuided && guide!.lacksBgg ? 2 : null,
-                            hint: AppText.startBggShort,
-                            onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
-                          ),
+                          // Everybody else gets it from their community, or finds it in the settings
+                          if (guide?.lacksBgg ?? false)
+                            _MenuItem(
+                              icon: AppIcons.online,
+                              title: AppText.settingsBggTitle,
+                              step: isGuided ? 2 : null,
+                              hint: AppText.startBggShort,
+                              onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
+                            ),
                         ],
                       );
                     },
