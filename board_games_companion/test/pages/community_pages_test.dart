@@ -1,3 +1,5 @@
+import 'package:board_games_companion/pages/player_statistics/player_plays_page.dart';
+import 'package:board_games_companion/models/navigation/player_statistics_page_arguments.dart';
 import 'package:board_games_companion/stores/game_owners_store.dart';
 import 'package:board_games_companion/pages/collections/owner_proposals_page.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
@@ -565,6 +567,19 @@ void main() {
     await tester.tap(find.text(AppText.gamesLayoutList).last);
     await settle(tester);
     expect(find.byType(CrownIcon), findsNWidgets(2));
+
+    // The history has the lost play too, and only the one game
+    final crowns = find.byType(CrownsCard);
+    final crown = tester.widget<CrownsCard>(crowns).crowns.first;
+    await tester.tap(find.descendant(of: crowns, matching: find.text(crown.gameName)));
+    await settle(tester);
+    expect(pushedRoutes.last.name, PlayerPlaysPage.pageRoute);
+    final arguments = pushedRoutes.last.arguments! as PlayerPlaysPageArguments;
+    final plays = arguments.source!.plays(arguments.player, arguments.filter);
+    expect(plays, hasLength(crown.record.plays));
+    expect(plays.map((play) => play.boardGame!.name).toSet(), {crown.gameName});
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
     await tester.tap(find.text(AppText.profileAccount));
     await settle(tester);
     expect(pushedRoutes.last.name, CommunityPage.pageRoute);

@@ -910,6 +910,7 @@ class AppText {
   static const memberStatsPlaysFormat = '%i shared plays';
   static const championFormat = '%s is the one to beat';
   static const championWinRateFormat = '%s %i%%';
+  static const crownsHint = 'Tap a game to see its plays.';
   static const crownsSortName = 'Name';
   static const crownsSortWinRate = 'Win rate';
   static const crownsSortPlays = 'Plays';

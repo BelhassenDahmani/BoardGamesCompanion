@@ -471,7 +471,9 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
     final champion = widget.playsStore.championOf(_id, game.name);
     final action = await _choose(
       game.name,
-      header: champion == null ? null : ChampionRow(champion: champion),
+      header: champion == null
+          ? null
+          : ChampionRow(champion: champion, playsStore: widget.playsStore),
       {
         () => _plan(context, game): AppText.communityNewTable,
         () => _showMedia(

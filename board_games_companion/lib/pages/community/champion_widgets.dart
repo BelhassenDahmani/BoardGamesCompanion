@@ -4,13 +4,21 @@ import 'package:sprintf/sprintf.dart';
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
+import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/game_champion.dart';
+import '../../models/navigation/player_statistics_page_arguments.dart';
+import '../../models/play_stats_filter.dart';
+import '../../stores/community_plays_store.dart';
+import '../../utilities/game_champions_calculator.dart';
+import '../../utilities/shared_plays_converter.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import '../player_statistics/player_plays_page.dart';
+import '../player_statistics/player_statistics_view_model.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:collection/collection.dart';
 
@@ -29,11 +37,40 @@ String formatChampion(GameChampion champion) => sprintf(
       [champion.user.name, (champion.record.winRate * 100).round()],
     );
 
-/// Tells who is the one to beat at a game.
+/// The plays that have led to the crown, won or lost.
+Future<void> showChampionPlays(
+  BuildContext context,
+  CommunityPlaysStore playsStore,
+  GameChampion champion,
+) async {
+  final viewModel =
+      PlayerStatisticsViewModel.shared(ConvertedSharedPlays(playsStore.playsAround(champion)));
+  final player = viewModel.player(champion.user.id);
+  final boardGame = viewModel.playedGames.firstWhereOrNull(
+    (boardGame) => championKeyOf(boardGame.name) == championKeyOf(champion.gameName),
+  );
+  if (player == null || boardGame == null) {
+    return;
+  }
+
+  await Navigator.pushNamed(
+    context,
+    PlayerPlaysPage.pageRoute,
+    arguments: PlayerPlaysPageArguments(
+      player: player,
+      filter: PlayStatsFilter(boardGameId: boardGame.id),
+      isElsewhere: true,
+      source: viewModel,
+    ),
+  );
+}
+
+/// Tells who is the one to beat at a game. Leads to the plays.
 class ChampionRow extends StatelessWidget {
-  const ChampionRow({required this.champion, super.key});
+  const ChampionRow({required this.champion, required this.playsStore, super.key});
 
   final GameChampion champion;
+  final CommunityPlaysStore playsStore;
 
   @override
   Widget build(BuildContext context) => PlayerStatisticsRow(
@@ -41,6 +78,7 @@ class ChampionRow extends StatelessWidget {
         title: sprintf(AppText.championFormat, [champion.user.name]),
         subtitle: formatWinsOutOf(champion.record),
         value: formatWinRate(champion.record),
+        onTap: () => showChampionPlays(context, playsStore, champion),
       );
 }
 
@@ -48,12 +86,10 @@ enum _CrownsSort { name, winRate, plays }
 
 /// The crowns of a member.
 class CrownsCard extends StatefulWidget {
-  const CrownsCard({required this.crowns, required this.photoOf, super.key});
+  const CrownsCard({required this.crowns, required this.playsStore, super.key});
 
   final List<GameChampion> crowns;
-
-  /// Finds the photo of a game by its name.
-  final String? Function(String gameName) photoOf;
+  final CommunityPlaysStore playsStore;
 
   @override
   State<CrownsCard> createState() => _CrownsCardState();
@@ -70,6 +106,7 @@ class _CrownsCardState extends State<CrownsCard> {
           title: AppText.championCrowns,
           count: widget.crowns.length,
           children: [
+            Text(AppText.crownsHint, style: AppTheme.theme.textTheme.titleMedium),
             Wrap(
               spacing: Dimensions.standardSpacing,
               runSpacing: Dimensions.standardSpacing,
@@ -89,10 +126,11 @@ class _CrownsCardState extends State<CrownsCard> {
                   GameEntry(
                     id: crown.gameName,
                     name: crown.gameName,
-                    imageUrl: widget.photoOf(crown.gameName),
+                    imageUrl: widget.playsStore.photoOf(crown.gameName),
                     badge: const CrownIcon(size: _crownSize),
                     details: formatWinsOutOf(crown.record),
                     value: formatWinRate(crown.record),
+                    onTap: () => showChampionPlays(context, widget.playsStore, crown),
                   ),
               ],
             ),

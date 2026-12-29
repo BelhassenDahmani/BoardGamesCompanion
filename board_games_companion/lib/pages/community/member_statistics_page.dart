@@ -156,7 +156,7 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
               if (isBusy) const LinearProgressIndicator(),
               if (crowns.isNotEmpty &&
                   (widget.part ?? PlayerStatisticsPart.overview) == PlayerStatisticsPart.overview)
-                CrownsCard(crowns: crowns, photoOf: playsStore.photoOf),
+                CrownsCard(crowns: crowns, playsStore: playsStore),
               if (player == null)
                 const StatisticsCard(
                   title: AppText.memberStats,

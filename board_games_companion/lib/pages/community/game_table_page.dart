@@ -136,7 +136,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
         title: table.gameName,
         children: [
           _seats(table, joined, champion, canTake: !isOver && _canJoin(table)),
-          if (champion != null) ChampionRow(champion: champion),
+          if (champion != null) ChampionRow(champion: champion, playsStore: widget.playsStore),
           PlayerStatisticsRow(
             leading: const AppIcon(AppIcons.calendar),
             title: formatTableDate(table.startsAt),

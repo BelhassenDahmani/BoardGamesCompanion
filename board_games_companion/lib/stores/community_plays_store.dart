@@ -76,6 +76,14 @@ class CommunityPlaysStore {
             championKeyOf(champion.gameName): champion,
       }.values.sortedBy((champion) => championKeyOf(champion.gameName));
 
+  /// The plays of the community where the [champion] has the crown.
+  List<SharedPlay> playsAround(GameChampion champion) =>
+      _playsByCommunityId.values
+          .firstWhereOrNull((plays) =>
+              plays.champions.values.any((other) => identical(other, champion)))
+          ?.plays ??
+      const [];
+
   /// The photo of a game, from this phone or from somebody in a community.
   String? photoOf(String gameName) {
     final name = normalizeName(gameName);
