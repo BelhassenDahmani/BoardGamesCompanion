@@ -99,11 +99,15 @@ void main() {
     PlayerStatisticsTestData().boardGamesStore,
   );
   final signedInServer = FakeCommunityServer();
+  final crownsServer = FakeCommunityServer()
+    ..blakeName = 'NYX'
+    ..pictureId = 'picture';
   final shelf = FakeShelfServer();
   final shelfWithoutKey = FakeShelfServer();
   setUpAll(() async {
     community.sharedToken = 'token';
-signedInServer
+    await crownsServer.store.signIn('alex@example.com', 'password');
+    signedInServer
       ..blakeName = 'NYX'
       ..pictureId = 'picture';
     await signedInServer.store.signIn('alex@example.com', 'password');
@@ -419,9 +423,9 @@ signedInServer
     ),
     'nyx_crowns': (
       () => CommunityDetailsPage(
-            store: signedInServer.store,
-            playsStore: signedInServer.playsStore,
-            mediaStore: signedInServer.mediaStore,
+            store: crownsServer.store,
+            playsStore: crownsServer.playsStore,
+            mediaStore: crownsServer.mediaStore,
             communityId: FakeCommunityServer.communityId,
           ),
       900
@@ -624,6 +628,7 @@ signedInServer
           await tester.tap(find.widgetWithText(Tab, tab));
         }
         if (page.key.startsWith('nyx_')) {
+          signedInServer.asksAboutPlays = false;
           for (var i = 0; i < 10; i++) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));
@@ -635,9 +640,7 @@ signedInServer
             _ => null,
           };
           if (target != null) {
-            if (page.key == 'nyx_question') {
-              signedInServer.asksAboutPlays = true;
-            }
+            signedInServer.asksAboutPlays = page.key == 'nyx_question';
             await tester.ensureVisible(target.first);
             await tester.pump(const Duration(seconds: 1));
             await tester.tap(target.first);

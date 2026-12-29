@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:board_games_companion/pages/community/share_all_plays.dart';
+import 'package:board_games_companion/utilities/picture_shrinker.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/models/play_stats_filter.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
@@ -111,6 +113,27 @@ void main() {
     expect(cat.details(id)!.games.map((game) => game.imageUrl), contains(photo));
     await cat.setSharesGames(id, sharesGames: false);
     expect(cat.details(id)!.games.first.owners, hasLength(2));
+
+    // The logo and the photos
+    final picture =
+        shrinkPictureNow(File('assets/icons/eagle.png').readAsBytesSync())!;
+    await ann.setPicture(picture, communityId: id);
+    await bob.setPicture(picture);
+    await cat.refresh();
+    expect(cat.communities.single.members, hasLength(3));
+    final pictures = await clients[cat]!.select('pictures', {
+      'id': 'in.(${cat.pictureIds.join(',')})',
+      'select': 'id,image',
+    });
+    expect(pictures, hasLength(2));
+    expect(pictures.first['image'], picture);
+    await expectLater(
+      cat.setPicture(picture, communityId: id),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_owner')),
+    );
+    expect(needsPlaysQuestion(cat.communities.single), isTrue);
+    await cat.setSharesAllPlays(id, isShared: true);
+    expect(cat.communities.single.sharesAllPlays, isTrue);
 
     // The token for BGG
     Future<List<Json>> tokensOf(CommunityStore store) =>

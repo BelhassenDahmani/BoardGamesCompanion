@@ -291,30 +291,6 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
             table.freeSeats > 0)
         .toList();
     return [
-      if (_store.invites.isNotEmpty || invitedTables.isNotEmpty)
-        StatisticsCard(
-          title: AppText.communityInvitations,
-          count: _store.invites.length + invitedTables.length,
-          children: [
-            for (final invite in _store.invites)
-              _Question(
-                leading: CommunityPicture(
-                  pictureId: invite.pictureId,
-                  name: invite.communityName,
-                  size: _avatarSize,
-                  isRound: false,
-                ),
-                title: invite.communityName,
-                subtitle: sprintf(AppText.communityInvitedByFormat, [invite.invitedBy]),
-                onAnswer: ({required isAccepted}) => _answerInvite(
-                  invite.communityId,
-                  isAccepted: isAccepted,
-                ),
-              ),
-            for (final table in invitedTables)
-              GameTableRow(table: table, store: _store, hasCommunityName: true),
-          ],
-        ),
       if (_store.communities.isEmpty)
         const Padding(
           padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
@@ -350,6 +326,30 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
           ],
         ),
       ),
+      if (_store.invites.isNotEmpty || invitedTables.isNotEmpty)
+        StatisticsCard(
+          title: AppText.communityInvitations,
+          count: _store.invites.length + invitedTables.length,
+          children: [
+            for (final invite in _store.invites)
+              _Question(
+                leading: CommunityPicture(
+                  pictureId: invite.pictureId,
+                  name: invite.communityName,
+                  size: _avatarSize,
+                  isRound: false,
+                ),
+                title: invite.communityName,
+                subtitle: sprintf(AppText.communityInvitedByFormat, [invite.invitedBy]),
+                onAnswer: ({required isAccepted}) => _answerInvite(
+                  invite.communityId,
+                  isAccepted: isAccepted,
+                ),
+              ),
+            for (final table in invitedTables)
+              GameTableRow(table: table, store: _store, hasCommunityName: true),
+          ],
+        ),
       if (myTables.isNotEmpty) _tables(AppText.communityMyTables, myTables),
       if (openTables.isNotEmpty) _tables(AppText.communityOpenTables, openTables),
     ];
