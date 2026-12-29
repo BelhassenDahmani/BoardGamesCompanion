@@ -42,7 +42,8 @@ void main() {
   }
 
   Future<void> choose(WidgetTester tester, String from, String to) async {
-    await tester.tap(find.text(from));
+    // The filters come before the games
+    await tester.tap(find.text(from).first);
     await settle(tester);
     await tester.tap(find.text(to).last);
     await settle(tester);
