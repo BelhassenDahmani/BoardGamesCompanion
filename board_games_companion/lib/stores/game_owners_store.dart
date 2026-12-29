@@ -59,7 +59,8 @@ class GameOwnersStore {
       for (final playerId in pickedOwnerIds(boardGame.id))
         if (_playersStore.playersById[playerId] case final player?)
           GameOwner(id: playerId, name: player.name ?? ''),
-      for (final user in _sharedOwners.value[normalizeName(boardGame.name)] ?? const {})
+      for (final user in _sharedOwners.value[normalizeName(boardGame.name)] ??
+          const <CommunityUser>{})
         if (user.id != myId) _ownerOf(user),
     }.toList();
   }
