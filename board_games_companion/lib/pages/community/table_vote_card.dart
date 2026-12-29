@@ -119,7 +119,10 @@ class _TableVoteCardState extends State<TableVoteCard> with CommunityActions {
         if (votes == 0)
           AppText.tableVoteNobody
         else
-          option.voters.map((voter) => voter.name).join(', '),
+          sprintf(
+            AppText.tableVotersFormat,
+            [option.voters.map((voter) => voter.name).join(', ')],
+          ),
       ].join('\n'),
       value: '$votes',
       valueColor: votes > 0 && votes == mostVotes ? AppColors.greenColor : null,

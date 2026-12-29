@@ -971,6 +971,7 @@ class AppText {
   static const ownersGroupFormat = '%s (%i)';
   static const tableBringFormat = 'Can bring it: %s';
   static const tableAlsoFormat = 'Also has it: %s';
+  static const tableVotersFormat = 'Voted for by %s';
   static const tableNobodyBrings = 'Nobody at the table has it yet';
   static const tableOwnersFormat = 'Who has it: %s';
   static const tableNoOwners = 'Nobody is known to have this game';

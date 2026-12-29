@@ -771,6 +771,7 @@ void main() {
         }
         if (page.key == 'friends_games_by_owner') {
           await tester.tap(find.text(AppText.ownersByGame));
+          await tester.pump();
           await tester.pump(const Duration(seconds: 1));
           await tester.tap(find.text(AppText.ownersByFriend).last);
           await tester.pump(const Duration(seconds: 1));

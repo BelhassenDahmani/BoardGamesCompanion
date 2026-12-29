@@ -21,7 +21,7 @@ class OwnerAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final imageUri = owner.player?.avatarImageUri ?? '';
     return imageUri.isEmpty || imageUri == Constants.defaultAvatartAssetsPath
-        ? CommunityPicture(pictureId: owner.pictureId, name: owner.name, size: size)
+        ? CommunityPicture(pictureId: owner.pictureId, name: owner.player?.name ?? owner.name, size: size)
         : ClipOval(
             child: SizedBox.square(
               dimension: size,
