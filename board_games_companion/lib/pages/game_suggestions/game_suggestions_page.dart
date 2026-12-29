@@ -24,6 +24,7 @@ import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/coop_icon.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
@@ -53,13 +54,15 @@ class GameSuggestionsPage extends StatefulWidget {
   State<GameSuggestionsPage> createState() => _GameSuggestionsPageState();
 }
 
-class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
+class _GameSuggestionsPageState extends State<GameSuggestionsPage>
+    with SingleTickerProviderStateMixin {
   static const int _numberOfUsualPlayers = 8;
   static const int _maxGuests = 10;
   static const List<int> _timeLimitsInMinutes = [30, 45, 60, 90, 120, 180, 240];
 
   final _searchController = TextEditingController();
   final _spinnerKey = GlobalKey<GameSpinnerState>();
+  late final _tabController = TabController(length: 2, vsync: this);
   late SuggestionCriteria _criteria = SuggestionCriteria(
     playerIds: {
       if (widget.playersStore.playersById.containsKey(widget.extrasStore.myPlayerId))
@@ -68,8 +71,18 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
   );
   SuggestionsSort _sort = SuggestionsSort.longestAgo;
 
+  /// Whether the wheel picks a game instead of the user.
+  bool get _isRandom => _tabController.index == 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController.addListener(() => setState(() {}));
+  }
+
   @override
   void dispose() {
+    _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -78,6 +91,10 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: const Text(AppText.suggestionsPageTitle, style: AppTheme.titleTextStyle),
+          bottom: SectionTabBar(
+            controller: _tabController,
+            titles: const [AppText.suggestionsTab, AppText.suggestionsRandomTab],
+          ),
         ),
         body: SafeArea(
           child: PageContainer(
@@ -113,7 +130,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                       ),
                     ),
                     SliverToBoxAdapter(child: _summary(suggestions)),
-                    if (suggestions.isNotEmpty)
+                    if (_isRandom && suggestions.isNotEmpty)
                       SliverToBoxAdapter(
                         child: GameSpinner(
                           key: _spinnerKey,
@@ -128,7 +145,8 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                           ),
                         ),
                       ),
-                    GamesSliver(
+                    if (!_isRandom)
+                      GamesSliver(
                       maxDetailLines: 6,
                       games: [
                         for (final suggestion in suggestions) _suggestion(context, suggestion),
@@ -244,13 +262,15 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
               isActive: _criteria.isOnlyOwned,
               toggled: () => _criteria.copyWith(isOnlyOwned: !_criteria.isOnlyOwned),
             ),
-            StatsFilterMenu<SuggestionsSort>(
+            if (!_isRandom) ...[
+              StatsFilterMenu<SuggestionsSort>(
               value: _sort,
               label: _sortLabel(_sort),
               options: {for (final sort in SuggestionsSort.values) sort: _sortLabel(sort)},
               onSelected: (sort) => setState(() => _sort = sort),
             ),
-            const GamesLayoutMenu(),
+              const GamesLayoutMenu(),
+            ],
           ],
         ),
       );
@@ -421,6 +441,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
 
   String _sortLabel(SuggestionsSort sort) => switch (sort) {
         SuggestionsSort.longestAgo => AppText.suggestionsSortLongestAgo,
+        SuggestionsSort.leastPlayedTogether => AppText.suggestionsSortLeastPlayed,
         SuggestionsSort.mostPlayedTogether => AppText.playerGamesSortByPlays,
         SuggestionsSort.shortest => AppText.suggestionsSortShortest,
         SuggestionsSort.longest => AppText.playsSortLongest,

@@ -711,7 +711,10 @@ class AppText {
   static const suggestionsMedium = 'Medium';
   static const suggestionsHeavy = 'Heavy';
   static const suggestionsOnlyOwned = 'Only owned';
+  static const suggestionsTab = 'Suggestions';
+  static const suggestionsRandomTab = 'Random';
   static const suggestionsSortLongestAgo = 'Not played lately';
+  static const suggestionsSortLeastPlayed = 'Least played';
   static const suggestionsSortShortest = 'Shortest';
   static const suggestionsSortBestRated = 'Best rated';
   static const suggestionsCountFormat = 'Games that fit: %i';
@@ -853,6 +856,15 @@ class AppText {
   static const ownersFormat = 'Owner: %s';
   static const ownersUnknown = 'No owner yet';
   static const ownersHint = 'Hold a game to say whose it is.';
+  static const ownersMaybeFormat = 'Maybe %s?';
+  static const ownersProposalsTitle = 'Is it theirs?';
+  static const ownersProposalsFormat = 'Owners to confirm: %i';
+  static const ownersProposalsHint = 'Your friends share these games in the community.';
+  static const ownersProposalsNone = 'Nothing left to confirm.';
+  static const ownersAcceptAll = 'Accept all';
+  static const ownersAcceptFormat = 'Yes, %s has %s';
+  static const ownersRefuseFormat = 'No, %s does not have %s';
+  static const ownersFromCommunity = 'Shares it in the community';
   static const ownersAnyone = 'All owners';
   static const ownersPick = 'Whose game is it?';
   static const ownersNoPlayers = 'Add your friends in All players first.';

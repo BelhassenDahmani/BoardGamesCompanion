@@ -1,3 +1,6 @@
+import 'package:board_games_companion/stores/game_owners_store.dart';
+import 'package:board_games_companion/pages/collections/owner_proposals_page.dart';
+import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/common/app_icons.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
@@ -599,6 +602,50 @@ void main() {
     server.answers['/rest/v1/friendships'] = Response('{}', 500);
     await pump(tester, profile());
     expect(find.byType(SnackBar), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN shared games WHEN they are games of friends THEN owners are only proposed',
+      (tester) async {
+    await signIn(tester);
+    await tester.runAsync(() => server.store.loadCommunity(FakeCommunityServer.communityId));
+    const brass = BoardGameDetails(id: 'x', name: 'brass', isFriends: true);
+    const azul = BoardGameDetails(id: 'y', name: 'Azul', isFriends: true);
+    const duel = BoardGameDetails(id: 'z', name: 'Duel', isFriends: true);
+    const games = [brass, azul, duel];
+    final extrasStore = server.data.extrasStore;
+    final ownersStore = GameOwnersStore(extrasStore, server.data.playersStore, server.store);
+    await pump(tester, OwnerProposalsPage(ownersStore: ownersStore, boardGames: games));
+    // Not my own one
+    expect(find.text('Maybe blake?'), findsNWidgets(2));
+    expect(find.text('Maybe casey?'), findsOneWidget);
+    expect(games.expand((game) => ownersStore.ownersOf(game)), isEmpty);
+
+    Future<void> tap(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await settle(tester);
+    }
+
+    await tap(find.byTooltip('No, blake does not have Azul'));
+    expect(find.text('Maybe blake?'), findsOneWidget);
+    await tap(find.text(AppText.ownersAcceptAll));
+    expect(find.text(AppText.ownersProposalsNone), findsOneWidget);
+    expect(ownersStore.ownersOf(azul), isEmpty);
+    expect(ownersStore.ownersOf(brass).single.name, 'blake');
+
+    // The name is still known without the community, and follows the player once linked
+    await tester.runAsync(() => server.store.signOut());
+    expect(ownersStore.ownersOf(brass).single.name, 'blake');
+    await tester.runAsync(
+      () => extrasStore.setCommunityPlayer(
+        FakeCommunityServer.blakeId,
+        PlayerStatisticsTestData.blake.id,
+      ),
+    );
+    expect(ownersStore.ownersOf(brass).single.id, PlayerStatisticsTestData.blake.id);
     expect(tester.takeException(), isNull);
   });
 

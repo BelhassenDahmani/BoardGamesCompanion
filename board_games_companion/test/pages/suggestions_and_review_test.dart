@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../mocks/app_fonts.dart';
 import '../mocks/player_statistics_test_data.dart';
+import 'package:board_games_companion/widgets/board_games/games_sliver.dart';
+import 'package:board_games_companion/widgets/board_games/game_spinner.dart';
 import 'package:board_games_companion/pages/game_suggestions/game_spinner_game_selected_dialog.dart';
 
 void main() {
@@ -58,6 +60,14 @@ void main() {
     await tester.tap(find.text(AppText.sharedGamesApart));
     await tester.pumpAndSettle();
     expect(find.text('Games that fit: 1'), findsOneWidget);
+    // Both ways of choosing follow the same filters
+    expect(find.byType(GamesSliver), findsOneWidget);
+    expect(find.byType(GameSpinner), findsNothing);
+    await tester.tap(find.text(AppText.suggestionsRandomTab));
+    await tester.pumpAndSettle();
+    expect(find.byType(GamesSliver), findsNothing);
+    expect(find.text('Games that fit: 1'), findsOneWidget);
+
     Future<void> waitForGame() async {
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 400));

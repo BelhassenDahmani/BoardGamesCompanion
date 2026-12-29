@@ -5,7 +5,15 @@ import '../models/hive/board_game_details.dart';
 import '../models/hive/playthrough.dart';
 import '../models/play_stats_filter.dart';
 
-enum SuggestionsSort { longestAgo, mostPlayedTogether, shortest, longest, bestRated, name }
+enum SuggestionsSort {
+  longestAgo,
+  leastPlayedTogether,
+  mostPlayedTogether,
+  shortest,
+  longest,
+  bestRated,
+  name,
+}
 
 enum GameComplexity { any, light, medium, heavy }
 
@@ -219,6 +227,8 @@ bool _matchesKind(BoardGameDetails boardGame, SuggestionCriteria criteria) {
 int _compare(GameSuggestion suggestion, GameSuggestion otherSuggestion, SuggestionsSort sort) {
   final comparison = switch (sort) {
     SuggestionsSort.longestAgo => _compareLongestAgo(suggestion, otherSuggestion),
+    SuggestionsSort.leastPlayedTogether =>
+      suggestion.playsTogether.compareTo(otherSuggestion.playsTogether),
     SuggestionsSort.mostPlayedTogether =>
       otherSuggestion.playsTogether.compareTo(suggestion.playsTogether),
     SuggestionsSort.shortest => _compareUnknownLast(suggestion.minutes, otherSuggestion.minutes),

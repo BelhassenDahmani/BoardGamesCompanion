@@ -5,9 +5,9 @@ import 'package:mobx/mobx.dart';
 import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/hive/board_game_details.dart';
-import '../models/hive/player.dart';
 import '../services/community_client.dart';
 import 'community_store.dart';
+import 'package:collection/collection.dart';
 import 'player_extras_store.dart';
 import 'players_store.dart';
 
@@ -26,8 +26,8 @@ class GameOwner {
   int get hashCode => id.hashCode;
 }
 
-/// Knows whose the games of friends are: what the user has said, and what friends share in the
-/// communities.
+/// Knows whose the games of friends are. Only the user decides that, what friends share in the
+/// communities is just proposed.
 @singleton
 class GameOwnersStore {
   GameOwnersStore(this._extrasStore, this._playersStore, this._communityStore);
@@ -46,29 +46,59 @@ class GameOwnersStore {
     return owners;
   });
 
-  /// Whoever can be picked as an owner.
-  List<Player> get players => _playersStore.activePlayers
-      .where((player) => player.id != _extrasStore.myPlayerId)
-      .toList()
-    ..sort((player, otherPlayer) =>
-        (player.name ?? '').toLowerCase().compareTo((otherPlayer.name ?? '').toLowerCase()));
+  /// Whoever can be picked as the owner of a game.
+  List<GameOwner> candidatesFor(BoardGameDetails boardGame) => {
+        ...ownersOf(boardGame),
+        ...proposedOwnersOf(boardGame),
+        for (final player in _playersStore.activePlayers)
+          if (player.id != _extrasStore.myPlayerId)
+            GameOwner(id: player.id, name: player.name ?? ''),
+      }.sortedBy((owner) => owner.name.toLowerCase());
 
-  List<GameOwner> ownersOf(BoardGameDetails boardGame) {
+  List<GameOwner> ownersOf(BoardGameDetails boardGame) => {
+        for (final id in _extrasStore.gameOwners[boardGame.id] ?? const <String>[])
+          if (_resolve(id, _extrasStore.ownerNames[id]) case final owner?) owner,
+      }.toList();
+
+  /// Friends who share the game in a community, and whom the user hasn't said anything about.
+  List<GameOwner> proposedOwnersOf(BoardGameDetails boardGame) {
     final myId = _communityStore.me?.id;
+    final owners = ownersOf(boardGame);
+    final refusedIds = _extrasStore.refusedOwners[boardGame.id] ?? const <String>[];
     return {
-      for (final playerId in pickedOwnerIds(boardGame.id))
-        if (_playersStore.playersById[playerId] case final player?)
-          GameOwner(id: playerId, name: player.name ?? ''),
       for (final user in _sharedOwners.value[normalizeName(boardGame.name)] ??
           const <CommunityUser>{})
-        if (user.id != myId) _ownerOf(user),
+        if (user.id != myId)
+          if (_resolve(user.id, user.name) case final owner?)
+            if (!owners.contains(owner) && !refusedIds.contains(owner.id)) owner,
     }.toList();
   }
 
-  List<String> pickedOwnerIds(String gameId) => _extrasStore.gameOwners[gameId] ?? const [];
+  Future<void> setOwners(BoardGameDetails boardGame, List<GameOwner> owners) =>
+      _save({boardGame.id: owners});
 
-  Future<void> setOwners(String gameId, List<String> playerIds) =>
-      _extrasStore.setGameOwners(gameId, playerIds);
+  Future<void> acceptAll(Iterable<BoardGameDetails> boardGames) => _save({
+        for (final boardGame in boardGames)
+          if (proposedOwnersOf(boardGame).isNotEmpty)
+            boardGame.id: [...ownersOf(boardGame), ...proposedOwnersOf(boardGame)],
+      });
+
+  Future<void> refuse(BoardGameDetails boardGame, GameOwner owner) =>
+      _extrasStore.setRefusedOwners(boardGame.id, [
+        ...?_extrasStore.refusedOwners[boardGame.id],
+        owner.id,
+      ]);
+
+  Future<void> _save(Map<String, List<GameOwner>> owners) => _extrasStore.setGameOwners(
+        {
+          for (final entry in owners.entries)
+            entry.key: [for (final owner in entry.value) owner.id],
+        },
+        names: {
+          for (final owner in owners.values.expand((gameOwners) => gameOwners))
+            if (!_playersStore.playersById.containsKey(owner.id)) owner.id: owner.name,
+        },
+      );
 
   /// Asks the communities once who owns what. Without internet there is just less to show.
   Future<void> load() async {
@@ -87,11 +117,14 @@ class GameOwnersStore {
     }
   }
 
-  GameOwner _ownerOf(CommunityUser user) {
-    final playerId = _extrasStore.communityPlayers[user.id];
-    final player = playerId == null ? null : _playersStore.playersById[playerId];
-    return player == null
-        ? GameOwner(id: user.id, name: user.name)
-        : GameOwner(id: player.id, name: player.name ?? user.name);
+  /// Accounts turn into players as soon as the user links them. Null when nobody knows them.
+  GameOwner? _resolve(String id, String? accountName) {
+    final playersById = _playersStore.playersById;
+    final player = playersById[id] ?? playersById[_extrasStore.communityPlayers[id]];
+    if (player != null) {
+      return GameOwner(id: player.id, name: player.name ?? '');
+    }
+
+    return accountName == null ? null : GameOwner(id: id, name: accountName);
   }
 }

@@ -42,10 +42,12 @@ import '../../widgets/common/import_collections_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../community/community_suggestion.dart';
 import '../playthroughs/playthroughs_page.dart';
 import 'collections_filter_panel.dart';
 import 'collections_view_model.dart';
+import 'owner_proposals_page.dart';
 import 'owners_dialog.dart';
 import 'package:collection/collection.dart';
 
@@ -132,6 +134,11 @@ class CollectionsPageState extends State<CollectionsPage>
                 if (_ownerId != _nobodyId && !owners.containsKey(_ownerId)) {
                   _ownerId = null;
                 }
+                final numberOfProposals = widget.viewModel.selectedTab == GamesTab.friends
+                    ? widget.viewModel.boardGamesInCollection
+                        .expand((boardGame) => widget.ownersStore.proposedOwnersOf(boardGame))
+                        .length
+                    : 0;
                 final playedIds = widget.viewModel.playedBoardGameIds;
                 final neverPlayedTotal = widget.viewModel.baseGamesInCollection
                     .where((boardGame) => !playedIds.contains(boardGame.id))
@@ -158,6 +165,7 @@ class CollectionsPageState extends State<CollectionsPage>
                   viewModel: widget.viewModel,
                   ownersStore: widget.ownersStore,
                   owners: owners,
+                  numberOfProposals: numberOfProposals,
                   ownerId: _ownerId,
                   onOwnerChanged: (id) => setState(() => _ownerId = id),
                   searchController: _searchController,
@@ -278,6 +286,7 @@ class _Collection extends StatelessWidget {
     required this.viewModel,
     required this.ownersStore,
     required this.owners,
+    required this.numberOfProposals,
     required this.ownerId,
     required this.onOwnerChanged,
     required this.searchController,
@@ -306,6 +315,9 @@ class _Collection extends StatelessWidget {
 
   /// Names by id, empty unless the games of friends are shown.
   final Map<String, String> owners;
+
+  /// Owners that the user can confirm.
+  final int numberOfProposals;
   final String? ownerId;
   final ValueChanged<String?> onOwnerChanged;
   final TextEditingController searchController;
@@ -406,6 +418,27 @@ class _Collection extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
                 child: Text(AppText.ownersHint, style: AppTheme.theme.textTheme.titleMedium),
+              ),
+            ),
+          if (numberOfProposals > 0)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+                child: PlayerStatisticsRow(
+                  leading: const AppIcon(AppIcons.friendsGames, color: AppColors.accentColor),
+                  title: sprintf(AppText.ownersProposalsFormat, [numberOfProposals]),
+                  subtitle: AppText.ownersProposalsHint,
+                  onTap: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: OwnerProposalsPage.pageRoute),
+                      builder: (_) => OwnerProposalsPage(
+                        ownersStore: ownersStore,
+                        boardGames: viewModel.boardGamesInCollection,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           if (!hasBaseGames && !hasExpansions)
@@ -654,22 +687,29 @@ class _Games extends StatelessWidget {
 
   String _owners(BoardGameDetails boardGame) {
     final owners = ownersStore.ownersOf(boardGame);
-    return owners.isEmpty
-        ? AppText.ownersUnknown
-        : sprintf(AppText.ownersFormat, [owners.map((owner) => owner.name).join(', ')]);
+    final proposedOwners = ownersStore.proposedOwnersOf(boardGame);
+    if (owners.isEmpty && proposedOwners.isEmpty) {
+      return AppText.ownersUnknown;
+    }
+
+    return sprintf(
+      owners.isEmpty ? AppText.ownersMaybeFormat : AppText.ownersFormat,
+      [(owners.isEmpty ? proposedOwners : owners).map((owner) => owner.name).join(', ')],
+    );
   }
 
   Future<void> _pickOwners(BuildContext context, BoardGameDetails boardGame) async {
-    final ownerIds = await showDialog<List<String>>(
+    final owners = await showDialog<List<GameOwner>>(
       context: context,
       builder: (_) => OwnersDialog(
         gameName: boardGame.name,
-        players: ownersStore.players,
-        ownerIds: ownersStore.pickedOwnerIds(boardGame.id),
+        candidates: ownersStore.candidatesFor(boardGame),
+        owners: ownersStore.ownersOf(boardGame),
+        proposedOwners: ownersStore.proposedOwnersOf(boardGame),
       ),
     );
-    if (ownerIds != null) {
-      await ownersStore.setOwners(boardGame.id, ownerIds);
+    if (owners != null) {
+      await ownersStore.setOwners(boardGame, owners);
     }
   }
 }

@@ -394,6 +394,16 @@ void main() {
           ),
       800
     ),
+    'suggestions_random': (
+      () => GameSuggestionsPage(
+            boardGamesStore: owned.boardGamesStore,
+            playthroughsStore: owned.playthroughsStore,
+            playersStore: owned.playersStore,
+            extrasStore: data.extrasStore,
+            expansionsService: owned.expansionsService,
+          ),
+      800
+    ),
     'review': (() => PeriodReviewPage(viewModel: data.viewModel), 1750),
     'plays_tab': (
       () => Scaffold(body: PageContainer(child: PlaysPage(viewModel: data.playsViewModel()))),
@@ -514,6 +524,11 @@ void main() {
               await tester.pump(const Duration(milliseconds: 400));
             }
           }
+        }
+        if (page.key == 'suggestions_random') {
+          await tester.tap(find.text(AppText.suggestionsRandomTab));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
         }
         if (page.key == 'friends_games') {
           await tester.tap(find.text(AppText.friendsCollectionToggleButtonText));

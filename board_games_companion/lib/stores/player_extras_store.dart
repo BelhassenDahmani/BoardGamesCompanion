@@ -34,6 +34,8 @@ class PlayerExtrasStore {
   final ObservableMap<String, String> _communityPlayers = ObservableMap.of({});
   final ObservableList<GameGuide> _guides = ObservableList();
   final ObservableMap<String, List<String>> _gameOwners = ObservableMap.of({});
+  final ObservableMap<String, String> _ownerNames = ObservableMap.of({});
+  final ObservableMap<String, List<String>> _refusedOwners = ObservableMap.of({});
 
   String? get myPlayerId => _myPlayerId.value;
 
@@ -59,8 +61,14 @@ class PlayerExtrasStore {
   /// Ids of the players who have an account, by the id of the account.
   Map<String, String> get communityPlayers => _communityPlayers;
 
-  /// Ids of the players who own a game of friends, by the id of the game.
+  /// Ids of the players or accounts that own a game of friends, by the id of the game.
   Map<String, List<String>> get gameOwners => _gameOwners;
+
+  /// Names of the owners who aren't players on this phone, by the id of their account.
+  Map<String, String> get ownerNames => _ownerNames;
+
+  /// Owners that the user has turned down, by the id of the game.
+  Map<String, List<String>> get refusedOwners => _refusedOwners;
 
   /// Links to videos that only the user sees.
   List<GameGuide> get guides => _guides;
@@ -99,10 +107,21 @@ class PlayerExtrasStore {
       final gameOwners = (json['gameOwners'] as Map<String, dynamic>? ?? {}).map(
         (gameId, ids) => MapEntry(gameId, (ids as List<dynamic>).cast<String>()),
       );
+      final ownerNames =
+          (json['ownerNames'] as Map<String, dynamic>? ?? {}).cast<String, String>();
+      final refusedOwners = (json['refusedOwners'] as Map<String, dynamic>? ?? {}).map(
+        (gameId, ids) => MapEntry(gameId, (ids as List<dynamic>).cast<String>()),
+      );
       runInAction(() {
         _gameOwners
           ..clear()
           ..addAll(gameOwners);
+        _ownerNames
+          ..clear()
+          ..addAll(ownerNames);
+        _refusedOwners
+          ..clear()
+          ..addAll(refusedOwners);
         _communityPlayers
           ..clear()
           ..addAll(communityPlayers);
@@ -194,14 +213,26 @@ class PlayerExtrasStore {
     await _save();
   }
 
-  Future<void> setGameOwners(String gameId, List<String> playerIds) async {
+  /// Changes the owners of several games at once. [names] are the ones of owners who aren't players.
+  Future<void> setGameOwners(
+    Map<String, List<String>> ownerIds, {
+    Map<String, String> names = const {},
+  }) async {
     runInAction(() {
-      if (playerIds.isEmpty) {
-        _gameOwners.remove(gameId);
-      } else {
-        _gameOwners[gameId] = playerIds;
+      for (final entry in ownerIds.entries) {
+        if (entry.value.isEmpty) {
+          _gameOwners.remove(entry.key);
+        } else {
+          _gameOwners[entry.key] = entry.value;
+        }
       }
+      _ownerNames.addAll(names);
     });
+    await _save();
+  }
+
+  Future<void> setRefusedOwners(String gameId, List<String> ownerIds) async {
+    runInAction(() => _refusedOwners[gameId] = ownerIds);
     await _save();
   }
 
@@ -227,6 +258,8 @@ class PlayerExtrasStore {
         'movedFrom': Map<String, String>.of(_movedFrom),
         'communityPlayers': Map<String, String>.of(_communityPlayers),
         'gameOwners': Map<String, List<String>>.of(_gameOwners),
+        'ownerNames': Map<String, String>.of(_ownerNames),
+        'refusedOwners': Map<String, List<String>>.of(_refusedOwners),
         'guides': _guides.map((guide) => guide.toJson()).toList(),
         'elsewherePlays': <String, dynamic>{
           for (final entry in _elsewherePlays.entries)
