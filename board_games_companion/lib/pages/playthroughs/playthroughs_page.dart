@@ -11,9 +11,12 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../injectable.dart';
 import '../../models/bgg/bgg_plays_import_raport.dart';
 import '../../models/hive/player.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
+import '../../stores/board_games_store.dart';
+import '../../stores/game_owners_store.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/bottom_tab_icon.dart';
 import '../../widgets/common/app_icon.dart';
@@ -21,6 +24,7 @@ import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
 import '../base_page_state.dart';
 import '../board_game_details/board_game_details_page.dart';
+import '../collections/game_owners_row.dart';
 import 'bgg_plays_import_report_dialog.dart';
 import 'playthroughs_game_settings_page.dart';
 import 'playthroughs_history_page.dart';
@@ -111,6 +115,11 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
               children: <Widget>[
                 PlaythroughStatistcsPage(
                   boardGameImageHeroId: widget.viewModel.boardGameImageHeroId,
+                  header: GameOwnersRow(
+                    ownersStore: getIt<GameOwnersStore>(),
+                    boardGamesStore: getIt<BoardGamesStore>(),
+                    boardGameId: widget.viewModel.boardGameId,
+                  ),
                 ),
                 const PlaythroughsHistoryPage(),
                 PlaythroughsLogGamePage(

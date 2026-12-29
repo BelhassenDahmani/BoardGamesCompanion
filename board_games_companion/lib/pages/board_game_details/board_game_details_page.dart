@@ -55,6 +55,7 @@ class BoardGamesDetailsPage extends StatefulWidget {
     this.expansionsService,
     this.communityStore,
     this.mediaStore,
+    this.owners,
   });
 
   final BoardGameDetailsViewModel viewModel;
@@ -63,6 +64,9 @@ class BoardGamesDetailsPage extends StatefulWidget {
   final ExpansionsService? expansionsService;
   final CommunityStore? communityStore;
   final CommunityMediaStore? mediaStore;
+
+  /// Who has the game.
+  final Widget? owners;
 
   static const String pageRoute = '/boardGameDetails';
 
@@ -99,6 +103,7 @@ class BoardGamesDetailsPageState extends BasePageState<BoardGamesDetailsPage> {
                     expansionsService: widget.expansionsService,
                     communityStore: widget.communityStore,
                     mediaStore: widget.mediaStore,
+                    owners: widget.owners,
                   ),
                   loadingFailed: () => _Error(
                     onRefresh: () => widget.viewModel.loadBoardGameDetails(),
@@ -167,6 +172,7 @@ class _BoardGameDetails extends StatelessWidget {
     required this.expansionsService,
     required this.communityStore,
     required this.mediaStore,
+    required this.owners,
   });
 
   final BoardGameDetailsViewModel viewModel;
@@ -174,6 +180,7 @@ class _BoardGameDetails extends StatelessWidget {
   final ExpansionsService? expansionsService;
   final CommunityStore? communityStore;
   final CommunityMediaStore? mediaStore;
+  final Widget? owners;
 
   @override
   Widget build(BuildContext context) {
@@ -199,6 +206,7 @@ class _BoardGameDetails extends StatelessWidget {
               expansionsService: expansionsService,
               communityStore: communityStore,
               mediaStore: mediaStore,
+              owners: owners,
             );
           }),
         ),
@@ -300,6 +308,7 @@ class _Body extends StatelessWidget {
     required this.expansionsService,
     required this.communityStore,
     required this.mediaStore,
+    required this.owners,
   });
 
   final BoardGameDetailsViewModel viewModel;
@@ -307,6 +316,7 @@ class _Body extends StatelessWidget {
   final ExpansionsService? expansionsService;
   final CommunityStore? communityStore;
   final CommunityMediaStore? mediaStore;
+  final Widget? owners;
 
   static const _spacingBetweenSecions = Dimensions.doubleStandardSpacing;
   static const _halfSpacingBetweenSecions = Dimensions.standardSpacing;
@@ -325,6 +335,7 @@ class _Body extends StatelessWidget {
             ),
             const SizedBox(height: _sectionTopSpacing),
             _GeneralAndCollections(viewModel: viewModel),
+            if (owners != null) owners!,
             if (expansionsService != null)
               Observer(
                 builder: (_) => ExpansionBaseGameCard(

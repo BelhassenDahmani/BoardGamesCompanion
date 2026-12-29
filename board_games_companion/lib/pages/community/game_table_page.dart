@@ -18,6 +18,7 @@ import '../../stores/board_games_store.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../stores/game_owners_store.dart';
 import '../../stores/players_store.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
@@ -32,6 +33,7 @@ import 'community_widgets.dart';
 import 'game_table_form_page.dart';
 import 'game_table_row.dart';
 import 'seats_view.dart';
+import 'table_owners_row.dart';
 import 'table_vote_card.dart';
 import 'table_vote_page.dart';
 
@@ -44,6 +46,7 @@ class GameTablePage extends StatefulWidget {
     required this.boardGamesStore,
     required this.playersStore,
     required this.tableId,
+    this.ownersStore,
     super.key,
   });
 
@@ -55,6 +58,7 @@ class GameTablePage extends StatefulWidget {
   final BoardGamesStore boardGamesStore;
   final PlayersStore playersStore;
   final String tableId;
+  final GameOwnersStore? ownersStore;
 
   @override
   State<GameTablePage> createState() => _GameTablePageState();
@@ -137,6 +141,14 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
         children: [
           _seats(table, joined, champion, canTake: !isOver && _canJoin(table)),
           if (champion != null) ChampionRow(champion: champion, playsStore: widget.playsStore),
+          if (widget.ownersStore != null && !isOver)
+            TableOwnersRow(
+              ownersStore: widget.ownersStore!,
+              communityId: table.communityId,
+              gameName: table.gameName,
+              gameId: table.gameId,
+              players: joined,
+            ),
           PlayerStatisticsRow(
             leading: const AppIcon(AppIcons.calendar),
             title: formatTableDate(table.startsAt),
@@ -177,7 +189,13 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
       if (!isOver)
         for (final kind in TableVoteKind.values)
           if (table.optionsFor(kind).isNotEmpty)
-            TableVoteCard(key: ValueKey(kind), store: _store, table: table, kind: kind),
+            TableVoteCard(
+              key: ValueKey(kind),
+              store: _store,
+              table: table,
+              kind: kind,
+              ownersStore: widget.ownersStore,
+            ),
       if (localGame != null && !table.isCancelled)
         Center(
           child: ElevatedIconButton(

@@ -20,6 +20,7 @@ import 'models/navigation/playthrough_migration_page_arguments.dart';
 import 'models/navigation/playthroughs_page_arguments.dart';
 import 'models/playthroughs/playthrough_players_selection_result.dart';
 import 'models/results/board_game_creation_result.dart';
+import 'pages/collections/game_owners_row.dart';
 import 'pages/about/about_page.dart';
 import 'pages/bgg_sync/bgg_export_page.dart';
 import 'pages/bgg_sync/bgg_import_page.dart';
@@ -145,6 +146,11 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 expansionsService: getIt<ExpansionsService>(),
                 communityStore: getIt<CommunityStore>(),
                 mediaStore: getIt<CommunityMediaStore>(),
+                owners: GameOwnersRow(
+                  ownersStore: getIt<GameOwnersStore>(),
+                  boardGamesStore: getIt<BoardGamesStore>(),
+                  boardGameId: arguments.boardGameId,
+                ),
               ),
             );
 
@@ -263,6 +269,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               builder: (_) => GameTableFormPage(
                 store: getIt<CommunityStore>(),
                 arguments: arguments,
+                ownersStore: getIt<GameOwnersStore>(),
               ),
             );
 
@@ -278,6 +285,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 boardGamesStore: getIt<BoardGamesStore>(),
                 playersStore: getIt<PlayersStore>(),
                 tableId: tableId,
+                ownersStore: getIt<GameOwnersStore>(),
               ),
             );
 

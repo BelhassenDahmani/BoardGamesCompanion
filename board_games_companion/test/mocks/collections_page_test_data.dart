@@ -54,6 +54,7 @@ CollectionsPage createCollectionsPage(
   final communityStore = _MockCommunityStore();
   when(() => communityStore.isSignedIn).thenReturn(false);
   when(() => communityStore.communities).thenReturn(ObservableList<Community>());
+  when(() => communityStore.friends).thenReturn(const []);
   when(() => data.boardGamesStore.loadBoardGames()).thenAnswer((_) async {});
   when(() => data.boardGamesStore.allBoardGamesInCollections).thenAnswer(
     (_) => data.boardGames.values.where((game) => game.isInAnyCollection).toList(),

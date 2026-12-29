@@ -96,6 +96,14 @@ class CommunityStore {
         ?.thumbnailUrl;
   }
 
+  /// Whether the user owns the game, shared or not.
+  bool isMyGame(String name, {String? gameId}) {
+    final searchedName = normalizeName(name);
+    return _boardGamesStore.allBoardGames.any((game) =>
+        (game.isOwned ?? false) &&
+        (game.id == gameId || normalizeName(game.name) == searchedName));
+  }
+
   GameTable? table(String id) =>
       tables.firstWhereOrNull((table) => table.id == id) ??
       _details.values

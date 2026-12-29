@@ -1,3 +1,7 @@
+import 'package:mobx/mobx.dart' show ObservableMap;
+import 'package:board_games_companion/stores/board_games_store.dart';
+import 'package:board_games_companion/pages/collections/game_owners_row.dart';
+import 'package:board_games_companion/injectable.dart';
 import 'package:board_games_companion/pages/collections/all_crowns.dart';
 import 'package:board_games_companion/pages/player_statistics/player_plays_page.dart';
 import 'package:board_games_companion/models/navigation/player_statistics_page_arguments.dart';
@@ -189,6 +193,7 @@ void main() {
           communityId: FakeCommunityServer.communityId,
           game: server.store.details(FakeCommunityServer.communityId)!.games.first,
         ),
+        ownersStore: server.ownersStore,
       ),
     );
     await tester.tap(find.text(AppText.tableClosed));
@@ -247,6 +252,7 @@ void main() {
         boardGamesStore: server.data.boardGamesStore,
         playersStore: server.data.playersStore,
         tableId: tableId,
+        ownersStore: server.ownersStore,
       );
 
   testWidgets('GIVEN my token WHEN sharing it THEN the community gets it', (tester) async {
@@ -787,6 +793,87 @@ void main() {
     await tester.tap(find.text(AppText.wishlistCollectionToggleButtonText));
     await settle(tester);
     expect(find.text(AppText.crownsLeaderboard), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN tables WHEN opening them THEN it says who can bring the game', (tester) async {
+    server.blakeName = 'NYX';
+    await signIn(tester);
+    await pump(tester, tablePage('open'));
+    expect(find.text('Can bring it: casey'), findsOneWidget);
+
+    await pump(tester, const SizedBox());
+    await pump(tester, tablePage('mine'));
+    expect(find.text('Can bring it: You'), findsOneWidget);
+    expect(find.text('Also has it: NYX'), findsOneWidget);
+    expect(find.textContaining('Who has it: casey'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a friend WHEN opening their games THEN the common ones can be filtered',
+      (tester) async {
+    server.blakeName = 'NYX';
+    await signIn(tester);
+    final boardGame = server.data.boardGamesStore.allBoardGames
+        .firstWhere((game) => game.name == 'Unplayed');
+    final nyx = server.ownersStore.ofUser(server.store.user(FakeCommunityServer.blakeId)!);
+    await tester.runAsync(() => server.ownersStore.setOwners(boardGame, [nyx]));
+    getIt
+      ..registerSingleton<GameOwnersStore>(server.ownersStore)
+      ..registerSingleton<BoardGamesStore>(server.data.boardGamesStore);
+    addTearDown(() async {
+      await getIt.unregister<GameOwnersStore>();
+      await getIt.unregister<BoardGamesStore>();
+    });
+    await pump(
+      tester,
+      MemberStatisticsPage(
+        playsStore: server.playsStore,
+        user: server.store.user(FakeCommunityServer.blakeId)!,
+        opensCollection: true,
+      ),
+    );
+    expect(find.text('NYX'), findsOneWidget);
+    expect(server.ownersStore
+        .gamesOf(nyx, server.data.boardGamesStore.allBoardGames)
+        .map((game) => (game.name, game.isMine)), [
+      ('Azul', false),
+      ('Brass', false),
+      ('Unplayed', true),
+    ]);
+    expect(find.textContaining('Games: 3, you both have: 1'), findsOneWidget);
+    await tester.tap(find.text(AppText.collectionAll));
+    await settle(tester);
+    await tester.tap(find.text(AppText.collectionCommon).last);
+    await settle(tester);
+    expect(find.textContaining('Games: 1, you both have: 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a game WHEN tapping its owners THEN they can be changed', (tester) async {
+    await signIn(tester);
+    final boardGamesStore = server.data.boardGamesStore;
+    final boardGame = boardGamesStore.allBoardGames.firstWhere((game) => game.name == 'Unplayed');
+    when(() => boardGamesStore.allBoardGamesMap)
+        .thenReturn(ObservableMap.of({boardGame.id: boardGame}));
+    await pump(
+      tester,
+      Scaffold(
+        body: GameOwnersRow(
+          ownersStore: server.ownersStore,
+          boardGamesStore: boardGamesStore,
+          boardGameId: boardGame.id,
+        ),
+      ),
+    );
+    expect(find.text('Owner: You'), findsOneWidget);
+    await tester.tap(find.text('Owner: You'));
+    await settle(tester);
+    await tester.tap(find.text('casey'));
+    await tester.tap(find.text(AppText.ok));
+    await settle(tester);
+    expect(find.text('Owner: You, casey'), findsOneWidget);
+    expect(find.text(AppText.ownersTapToChange), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

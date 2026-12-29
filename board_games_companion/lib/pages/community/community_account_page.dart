@@ -85,7 +85,9 @@ class _CommunityAccountPageState extends State<CommunityAccountPage> with Commun
                               context,
                               MaterialPageRoute<void>(
                                 settings: const RouteSettings(name: MemberStatisticsPage.pageRoute),
-                                builder: (_) => MemberStatisticsPage(playsStore: widget.playsStore, user: me),
+                                builder: (_) => MemberStatisticsPage(
+                                  hasCollection: false,
+                                  playsStore: widget.playsStore, user: me),
                               ),
                             ),
                           ),

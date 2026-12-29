@@ -16,6 +16,7 @@ import '../../widgets/common/page_container.dart';
 import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import '../collections/friend_collection_tab.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import 'champion_widgets.dart';
 import 'community_widgets.dart';
@@ -26,6 +27,8 @@ class MemberStatisticsPage extends StatelessWidget {
     required this.playsStore,
     required this.user,
     this.communityId,
+    this.hasCollection = true,
+    this.opensCollection = false,
     super.key,
   });
 
@@ -37,20 +40,29 @@ class MemberStatisticsPage extends StatelessWidget {
   /// All communities of the user when null.
   final String? communityId;
 
+  /// The user finds their own games elsewhere.
+  final bool hasCollection;
+  final bool opensCollection;
+
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: PlayerStatisticsPart.values.length,
+        length: PlayerStatisticsPart.values.length + (hasCollection ? 1 : 0),
+        initialIndex: hasCollection && !opensCollection ? 1 : 0,
         child: Scaffold(
           appBar: AppBar(
             title: Text(user.name, style: AppTheme.titleTextStyle),
             bottom: SectionTabBar(
-              titles: [for (final part in PlayerStatisticsPart.values) part.title],
+              titles: [
+                if (hasCollection) AppText.collectionTab,
+                for (final part in PlayerStatisticsPart.values) part.title,
+              ],
             ),
           ),
           body: SafeArea(
             child: PageContainer(
               child: TabBarView(
                 children: [
+                  if (hasCollection) KeptTab(child: FriendCollectionTab.ofUser(user)),
                   for (final part in PlayerStatisticsPart.values)
                     KeptTab(
                       child: ListView(

@@ -19,6 +19,7 @@ class PlayerStatisticsRow extends StatelessWidget {
     this.value = '',
     this.valueColor,
     this.subtitle,
+    this.footer,
     this.leading,
     this.onTap,
     this.hasSeparator = true,
@@ -32,6 +33,9 @@ class PlayerStatisticsRow extends StatelessWidget {
   final String value;
   final Color? valueColor;
   final String? subtitle;
+
+  /// Below the subtitle.
+  final Widget? footer;
   final Widget? leading;
   final VoidCallback? onTap;
   final bool hasSeparator;
@@ -75,6 +79,7 @@ class PlayerStatisticsRow extends StatelessWidget {
                         Text(title, style: AppTheme.theme.textTheme.bodyLarge),
                       if (subtitle != null)
                         Text(subtitle!, style: AppTheme.theme.textTheme.titleMedium),
+                      if (footer != null) footer!,
                     ],
                   ),
                 ),

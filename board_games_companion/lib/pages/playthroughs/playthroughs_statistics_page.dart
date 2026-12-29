@@ -41,10 +41,14 @@ import 'playthrough_statistics_view_model.dart';
 class PlaythroughStatistcsPage extends StatefulWidget {
   const PlaythroughStatistcsPage({
     required this.boardGameImageHeroId,
+    this.header,
     super.key,
   });
 
   final String boardGameImageHeroId;
+
+  /// Between the photo and the statistics.
+  final Widget? header;
 
   @override
   PlaythroughStatistcsPageState createState() => PlaythroughStatistcsPageState();
@@ -84,6 +88,7 @@ class PlaythroughStatistcsPageState extends State<PlaythroughStatistcsPage> {
                 ),
               ),
             ),
+            if (widget.header != null) SliverToBoxAdapter(child: widget.header),
             if (viewModel.futureLoadBoardGamesStatistics?.status == FutureStatus.fulfilled)
               Observer(builder: (_) {
                 return viewModel.boardGameStatistics.when(

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
@@ -9,8 +10,10 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../stores/community_store.dart';
+import '../../stores/game_owners_store.dart';
 import '../../utilities/seats_calculator.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/player/owner_widgets.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'community_widgets.dart';
@@ -26,12 +29,14 @@ class TableVoteCard extends StatefulWidget {
     required this.store,
     required this.table,
     required this.kind,
+    this.ownersStore,
     super.key,
   });
 
   final CommunityStore store;
   final GameTable table;
   final TableVoteKind kind;
+  final GameOwnersStore? ownersStore;
 
   @override
   State<TableVoteCard> createState() => _TableVoteCardState();
@@ -108,13 +113,27 @@ class _TableVoteCardState extends State<TableVoteCard> with CommunityActions {
           ? null
           : AppIcon(option.hasVoteOf(_myId) ? AppIcons.checked : AppIcons.unchecked),
       title: tableOptionLabel(option),
-      subtitle: votes == 0
-          ? AppText.tableVoteNobody
-          : option.voters.map((voter) => voter.name).join(', '),
+      subtitle: [
+        if (_ownersOf(option) case final owners when owners.isNotEmpty)
+          sprintf(AppText.tableOwnersFormat, [owners.names]),
+        if (votes == 0)
+          AppText.tableVoteNobody
+        else
+          option.voters.map((voter) => voter.name).join(', '),
+      ].join('\n'),
       value: '$votes',
       valueColor: votes > 0 && votes == mostVotes ? AppColors.greenColor : null,
     );
   }
+
+  List<GameOwner> _ownersOf(TableOption option) => option.gameName == null
+      ? const []
+      : widget.ownersStore?.ownersAround(
+            _table.communityId,
+            option.gameName!,
+            gameId: option.gameId,
+          ) ??
+          const [];
 
   Future<void> _choose(List<TableOption> options, int mostVotes) async {
     final now = DateTime.now();

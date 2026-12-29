@@ -1,3 +1,4 @@
+import 'package:board_games_companion/widgets/player/owner_widgets.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/expansions_visibility.dart';
@@ -99,7 +100,21 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await settle(tester);
-    expect(find.text('Owner: Sami'), findsOneWidget);
+    final line = find.byWidgetPredicate((widget) => widget is OwnersLine && widget.owners.isNotEmpty);
+    expect(find.descendant(of: line, matching: find.text('Sami')), findsOneWidget);
+    expect(find.descendant(of: line, matching: find.byType(OwnerAvatar)), findsOneWidget);
+
+    await choose(tester, AppText.ownersByGame, AppText.ownersByFriend);
+    expect(find.text('Sami (1)'), findsOneWidget);
+    expect(find.text('${AppText.ownersUnknown} (1)'), findsOneWidget);
+    for (final (from, to) in const [
+      (AppText.gamesLayoutPhotos, AppText.gamesLayoutSmallPhotos),
+      (AppText.gamesLayoutSmallPhotos, AppText.gamesLayoutPhotos),
+    ]) {
+      await choose(tester, from, to);
+      expect(find.byType(OwnerAvatar), findsOneWidget);
+    }
+    await choose(tester, AppText.ownersByFriend, AppText.ownersByGame);
     expect(data.extrasStore.gameOwners, {
       '1': ['sami'],
     });

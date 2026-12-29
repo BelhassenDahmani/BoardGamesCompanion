@@ -532,6 +532,13 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
               title: AppText.memberStats,
             ),
           ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, communities.length + 2),
+            child: const PlayerStatisticsRow(
+              leading: AppIcon(AppIcons.games),
+              title: AppText.collectionTab,
+            ),
+          ),
           for (final (index, community) in communities.indexed)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, index),
@@ -555,12 +562,16 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
       return;
     }
 
-    if (choice == communities.length + 1) {
+    if (choice > communities.length) {
       await Navigator.push<void>(
         context,
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: MemberStatisticsPage.pageRoute),
-          builder: (_) => MemberStatisticsPage(playsStore: widget.playsStore, user: friend),
+          builder: (_) => MemberStatisticsPage(
+            playsStore: widget.playsStore,
+            user: friend,
+            opensCollection: choice == communities.length + 2,
+          ),
         ),
       );
     } else if (choice == communities.length) {

@@ -9,6 +9,7 @@ import 'package:board_games_companion/stores/community_pictures_store.dart';
 import 'package:board_games_companion/stores/community_plays_store.dart';
 import 'package:board_games_companion/stores/community_store.dart';
 import 'package:board_games_companion/stores/community_token_store.dart';
+import 'package:board_games_companion/stores/game_owners_store.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
 
@@ -43,6 +44,9 @@ class FakeCommunityServer {
     mediaStore = CommunityMediaStore(client, store, data.extrasStore, fileService)
       ..webClient = MockClient((_) async => Response(jsonEncode({'title': 'How to play'}), 200));
   }
+
+  /// Knows whose the games are.
+  late final ownersStore = GameOwnersStore(data.extrasStore, data.playersStore, store);
 
   static const alexId = 'alex-id';
   static const blakeId = 'blake-id';

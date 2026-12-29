@@ -29,6 +29,7 @@ import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../stores/player_extras_store.dart';
 import '../base_page_state.dart';
 import '../bgg_sync/bgg_import_page.dart';
+import '../collections/friend_collection_tab.dart';
 import '../home/home_page.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import 'player_view_model.dart';
@@ -61,7 +62,13 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
   final imagePicker = ImagePicker();
   final statisticsScope = ValueNotifier<PlayerStatisticsScope?>(null);
   late final tabController =
-      TabController(length: PlayerStatisticsPart.values.length + 1, vsync: this);
+      TabController(length: _tabsBeforeStatistics + PlayerStatisticsPart.values.length, vsync: this);
+
+  /// The user finds their own games elsewhere.
+  late final bool _hasCollection =
+      widget.viewModel.playerWorkingCopy?.id != widget.extrasStore.myPlayerId;
+
+  int get _tabsBeforeStatistics => _hasCollection ? 2 : 1;
 
   @override
   void initState() {
@@ -134,6 +141,7 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
                             controller: tabController,
                             titles: [
                               AppText.playerTabProfile,
+                              if (_hasCollection) AppText.collectionTab,
                               for (final part in PlayerStatisticsPart.values) part.title,
                             ],
                           ),
@@ -149,6 +157,12 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
                           },
                           children: [
                             KeptTab(child: SingleChildScrollView(child: _details())),
+                            if (_hasCollection)
+                              KeptTab(
+                                child: FriendCollectionTab.ofPlayer(
+                                  widget.viewModel.playerWorkingCopy!,
+                                ),
+                              ),
                             for (final part in PlayerStatisticsPart.values)
                               KeptTab(
                                 child: SingleChildScrollView(

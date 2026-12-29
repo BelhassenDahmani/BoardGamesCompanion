@@ -10,6 +10,7 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../stores/community_store.dart';
+import '../../stores/game_owners_store.dart';
 import '../../utilities/seats_calculator.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
@@ -20,6 +21,7 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'community_widgets.dart';
 import 'seats_view.dart';
+import 'table_owners_row.dart';
 
 class GameTableFormArguments {
   const GameTableFormArguments({required this.communityId, this.game, this.table});
@@ -36,6 +38,7 @@ class GameTableFormPage extends StatefulWidget {
   const GameTableFormPage({
     required this.store,
     required this.arguments,
+    this.ownersStore,
     super.key,
   });
 
@@ -43,6 +46,7 @@ class GameTableFormPage extends StatefulWidget {
 
   final CommunityStore store;
   final GameTableFormArguments arguments;
+  final GameOwnersStore? ownersStore;
 
   @override
   State<GameTableFormPage> createState() => _GameTableFormPageState();
@@ -144,6 +148,18 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                       leading: const AppIcon(AppIcons.search),
                       hasSeparator: false,
                       onTap: () => _pickGame(details.games),
+                    ),
+                  if (widget.ownersStore != null && _gameController.text.trim().isNotEmpty)
+                    TableOwnersRow(
+                      ownersStore: widget.ownersStore!,
+                      communityId: widget.arguments.communityId,
+                      gameName: _gameController.text,
+                      gameId: _gameController.text.trim() == _pickedName ? _gameId : null,
+                      players: [
+                        ...?_table?.withStatus(TablePlayerStatus.joined),
+                        if (_table == null && widget.store.me != null) widget.store.me!,
+                        ...otherMembers.where((member) => _invitedIds.contains(member.id)),
+                      ],
                     ),
                 ],
               ),

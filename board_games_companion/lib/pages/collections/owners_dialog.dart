@@ -5,6 +5,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../extensions/string_extensions.dart';
 import '../../stores/game_owners_store.dart';
+import '../../widgets/player/owner_widgets.dart';
 import '../community/community_widgets.dart';
 
 /// Lets the user tell who owns a game. Returns null when cancelled.
@@ -28,6 +29,7 @@ class OwnersDialog extends StatefulWidget {
 
 class _OwnersDialogState extends State<OwnersDialog> {
   static const int _maxPlayersWithoutSearch = 8;
+  static const double _avatarSize = 36;
 
   late final Set<GameOwner> _owners = widget.owners.toSet();
   String _query = '';
@@ -54,6 +56,7 @@ class _OwnersDialogState extends State<OwnersDialog> {
                     contentPadding: EdgeInsets.zero,
                     activeColor: AppColors.accentColor,
                     checkColor: AppColors.onAccentColor,
+                    secondary: OwnerAvatar(owner: owner, size: _avatarSize),
                     title: Text(owner.name, style: AppTheme.theme.textTheme.bodyLarge),
                     subtitle: widget.proposedOwners.contains(owner)
                         ? Text(

@@ -1,29 +1,71 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
+import '../common/app_text.dart';
 import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/hive/board_game_details.dart';
+import '../models/hive/player.dart';
 import '../services/community_client.dart';
 import 'community_store.dart';
-import 'package:collection/collection.dart';
 import 'player_extras_store.dart';
 import 'players_store.dart';
 
 @immutable
 class GameOwner {
-  const GameOwner({required this.id, required this.name});
+  const GameOwner({required this.id, required this.name, this.player, this.pictureId});
 
   /// Of the player, or of the account when nobody has linked it to a player.
   final String id;
   final String name;
+
+  /// Null when the user has no player for this account.
+  final Player? player;
+
+  /// The photo of the account.
+  final String? pictureId;
 
   @override
   bool operator ==(Object other) => other is GameOwner && other.id == id;
 
   @override
   int get hashCode => id.hashCode;
+}
+
+/// A game that a friend has.
+@immutable
+class FriendGame {
+  const FriendGame({
+    required this.id,
+    required this.name,
+    this.imageUrl,
+    this.minPlayers,
+    this.maxPlayers,
+    this.minutes,
+    this.isExpansion = false,
+    this.boardGame,
+  });
+
+  final String id;
+  final String name;
+  final String? imageUrl;
+  final int? minPlayers;
+  final int? maxPlayers;
+  final int? minutes;
+  final bool isExpansion;
+
+  /// The same game on this phone.
+  final BoardGameDetails? boardGame;
+
+  bool get isMine => boardGame?.isOwned ?? false;
+
+  bool isFor(int numberOfPlayers) =>
+      minPlayers != null &&
+      maxPlayers != null &&
+      minPlayers! <= numberOfPlayers &&
+      maxPlayers! >= numberOfPlayers;
 }
 
 /// Knows whose the games of friends are. Only the user decides that, what friends share in the
@@ -50,7 +92,7 @@ class GameOwnersStore {
   List<GameOwner> get people => {
         for (final player in _playersStore.activePlayers)
           if (player.id != _extrasStore.myPlayerId)
-            GameOwner(id: player.id, name: player.name ?? ''),
+            _ofPlayer(player),
         for (final user in [
           ..._communityStore.friends,
           for (final community in _communityStore.communities) ...community.members,
@@ -67,13 +109,103 @@ class GameOwnersStore {
   List<GameOwner> candidatesFor(BoardGameDetails boardGame) => {
         ...ownersOf(boardGame),
         ...proposedOwnersOf(boardGame),
-        for (final player in _playersStore.activePlayers)
-          if (player.id != _extrasStore.myPlayerId)
-            GameOwner(id: player.id, name: player.name ?? ''),
+        ...people,
       }.sortedBy((owner) => owner.name.toLowerCase());
 
-  List<GameOwner> ownersOf(BoardGameDetails boardGame) => {
-        for (final id in _extrasStore.gameOwners[boardGame.id] ?? const <String>[])
+  /// The user, as the owner of their own games.
+  GameOwner get me {
+    final player = _playersStore.playersById[_extrasStore.myPlayerId];
+    final user = _communityStore.me;
+    return GameOwner(
+      id: player?.id ?? user?.id ?? '',
+      name: AppText.ownersYou,
+      player: player,
+      pictureId: user?.pictureId,
+    );
+  }
+
+  GameOwner ofUser(CommunityUser user) => user.id == _communityStore.me?.id
+      ? me
+      : _resolve(user.id, user.name)!;
+
+  GameOwner ofPlayer(Player player) =>
+      player.id == _extrasStore.myPlayerId ? me : _ofPlayer(player);
+
+  /// What the user noted and what the friend shares in the communities.
+  List<FriendGame> gamesOf(GameOwner owner, Iterable<BoardGameDetails> boardGames) {
+    final localGames = <String, BoardGameDetails>{};
+    final games = <String, FriendGame>{};
+    for (final boardGame in boardGames) {
+      final name = normalizeName(boardGame.name);
+      if (boardGame.isInAnyCollection || !localGames.containsKey(name)) {
+        localGames[name] = boardGame;
+      }
+      if (ownersOf(boardGame).contains(owner)) {
+        games[name] = _toFriendGame(boardGame);
+      }
+    }
+
+    for (final community in _communityStore.communities) {
+      for (final game in _communityStore.details(community.id)?.games ?? const <CommunityGame>[]) {
+        final name = normalizeName(game.name);
+        final boardGame = localGames[name];
+        final isRefused = _extrasStore.refusedOwners[boardGame?.id]?.contains(owner.id) ?? false;
+        if (!games.containsKey(name) &&
+            !isRefused &&
+            game.owners.any((user) => ofUser(user) == owner)) {
+          games[name] = FriendGame(
+            id: boardGame?.id ?? game.id,
+            name: game.name,
+            imageUrl: game.imageUrl ?? boardGame?.thumbnailUrl,
+            minPlayers: game.minPlayers,
+            maxPlayers: game.maxPlayers,
+            minutes: game.minutes,
+            isExpansion: game.isExpansion,
+            boardGame: boardGame,
+          );
+        }
+      }
+    }
+
+    return games.values.sortedBy((game) => game.name.toLowerCase());
+  }
+
+  FriendGame _toFriendGame(BoardGameDetails boardGame) => FriendGame(
+        id: boardGame.id,
+        name: boardGame.name,
+        imageUrl: boardGame.thumbnailUrl,
+        minPlayers: boardGame.minPlayers,
+        maxPlayers: boardGame.maxPlayers,
+        minutes: boardGame.maxPlaytime ?? boardGame.minPlaytime,
+        isExpansion: boardGame.isExpansion ?? false,
+        boardGame: boardGame,
+      );
+
+  /// Everybody who could bring the game to a table of the community, the user included.
+  List<GameOwner> ownersAround(String communityId, String gameName, {String? gameId}) {
+    final name = normalizeName(gameName);
+    if (name.isEmpty) {
+      return const [];
+    }
+
+    final games = (_communityStore.details(communityId)?.games ?? const <CommunityGame>[])
+        .where((game) =>
+            !game.isExpansion &&
+            (normalizeName(game.name) == name ||
+                (gameId != null && game.ids.contains(gameId))))
+        .toList();
+    return {
+      if (_communityStore.isMyGame(gameName, gameId: gameId)) me,
+      for (final user in games.expand((game) => game.owners)) ofUser(user),
+      for (final id in {if (gameId != null) gameId, ...games.expand((game) => game.ids)})
+        ..._ownersOf(id),
+    }.toList();
+  }
+
+  List<GameOwner> ownersOf(BoardGameDetails boardGame) => _ownersOf(boardGame.id);
+
+  List<GameOwner> _ownersOf(String boardGameId) => {
+        for (final id in _extrasStore.gameOwners[boardGameId] ?? const <String>[])
           if (_resolve(id, _extrasStore.ownerNames[id]) case final owner?) owner,
       }.toList();
 
@@ -139,9 +271,23 @@ class GameOwnersStore {
     final playersById = _playersStore.playersById;
     final player = playersById[id] ?? playersById[_extrasStore.communityPlayers[id]];
     if (player != null) {
-      return GameOwner(id: player.id, name: player.name ?? '');
+      return _ofPlayer(player);
     }
 
-    return accountName == null ? null : GameOwner(id: id, name: accountName);
+    final user = _communityStore.user(id);
+    final name = user?.name ?? accountName;
+    return name == null ? null : GameOwner(id: id, name: name, pictureId: user?.pictureId);
+  }
+
+  GameOwner _ofPlayer(Player player) {
+    final userId = _extrasStore.communityPlayers.entries
+        .firstWhereOrNull((entry) => entry.value == player.id)
+        ?.key;
+    return GameOwner(
+      id: player.id,
+      name: player.name ?? '',
+      player: player,
+      pictureId: userId == null ? null : _communityStore.user(userId)?.pictureId,
+    );
   }
 }

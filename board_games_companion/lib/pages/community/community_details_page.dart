@@ -846,6 +846,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                 playsStore: playsStore,
                 user: member,
                 communityId: _id,
+                hasCollection: member.id != _store.me?.id,
               ),
             ),
           ): AppText.memberStats,

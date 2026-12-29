@@ -1,3 +1,5 @@
+import 'package:board_games_companion/stores/game_owners_store.dart';
+import 'package:board_games_companion/pages/collections/game_owners_row.dart';
 // Renders the main statistics screens into build/screenshots, to review them without a phone.
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -112,6 +114,17 @@ void main() {
       ..blakeName = 'NYX'
       ..pictureId = 'picture';
     await signedInServer.store.signIn('alex@example.com', 'password');
+    await signedInServer.store.loadCommunity(FakeCommunityServer.communityId);
+    final nyx =
+        signedInServer.ownersStore.ofUser(signedInServer.store.user(FakeCommunityServer.blakeId)!);
+    await signedInServer.ownersStore.setOwners(ExpansionsTestData.settlers, [nyx]);
+    await friendsGames.extrasStore.setGameOwners({
+      '1': ['sami'],
+    });
+    getIt
+      ..allowReassignment = true
+      ..registerSingleton<GameOwnersStore>(signedInServer.ownersStore)
+      ..registerSingleton<BoardGamesStore>(friendsGames.boardGamesStore);
     await community.store.signIn('alex@example.com', 'password');
     await shelf.saveKeys();
     await community.store.loadCommunity(FakeCommunityServer.communityId);
@@ -357,8 +370,9 @@ void main() {
               communityId: FakeCommunityServer.communityId,
               game: community.store.details(FakeCommunityServer.communityId)!.games.first,
             ),
+            ownersStore: community.ownersStore,
           ),
-      1350
+      1420
     ),
     'community_table': (
       () => GameTablePage(
@@ -368,6 +382,7 @@ void main() {
             boardGamesStore: data.boardGamesStore,
             playersStore: data.playersStore,
             tableId: 'mine',
+            ownersStore: community.ownersStore,
           ),
       1500
     ),
@@ -379,6 +394,7 @@ void main() {
             boardGamesStore: data.boardGamesStore,
             playersStore: data.playersStore,
             tableId: 'open',
+            ownersStore: community.ownersStore,
           ),
       1000
     ),
@@ -422,6 +438,10 @@ void main() {
           ),
       500
     ),
+    'friends_games_by_owner': (
+      () => Scaffold(body: createCollectionsPage(friendsGames, players: const [Player(id: 'sami', name: 'Sami')])),
+      800
+    ),
     'games_crowns': (
       () => Scaffold(
             body: createCollectionsPage(
@@ -438,6 +458,26 @@ void main() {
             playsStore: crownsServer.playsStore,
           ),
       900
+    ),
+    'nyx_collection': (
+      () => MemberStatisticsPage(
+            playsStore: signedInServer.playsStore,
+            user: signedInServer.store.user(FakeCommunityServer.blakeId)!,
+            opensCollection: true,
+          ),
+      800
+    ),
+    'nyx_owners': (
+      () => Scaffold(
+            body: PageContainer(
+              child: GameOwnersRow(
+                ownersStore: signedInServer.ownersStore,
+                boardGamesStore: friendsGames.boardGamesStore,
+                boardGameId: '1',
+              ),
+            ),
+          ),
+      200
     ),
     'nyx_crowns': (
       () => CommunityDetailsPage(
@@ -724,8 +764,15 @@ void main() {
             await tester.pump(const Duration(milliseconds: 400));
           }
         }
-        if (page.key == 'friends_games') {
+        if (page.key.startsWith('friends_games')) {
           await tester.tap(find.text(AppText.friendsCollectionToggleButtonText));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
+        }
+        if (page.key == 'friends_games_by_owner') {
+          await tester.tap(find.text(AppText.ownersByGame));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.tap(find.text(AppText.ownersByFriend).last);
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
         }

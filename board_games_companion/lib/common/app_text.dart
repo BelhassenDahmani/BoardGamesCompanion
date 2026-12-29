@@ -963,6 +963,31 @@ class AppText {
   static const ownersFromCommunity = 'Shares it in the community';
   static const ownersAnyone = 'All owners';
   static const ownersPick = 'Whose game is it?';
+  static const ownersYou = 'You';
+  static const ownersTapToChange = 'Tap to change.';
+  static const ownersTapToAdd = 'Tap to say who has it.';
+  static const ownersByGame = 'All together';
+  static const ownersByFriend = 'By friend';
+  static const ownersGroupFormat = '%s (%i)';
+  static const tableBringFormat = 'Can bring it: %s';
+  static const tableAlsoFormat = 'Also has it: %s';
+  static const tableNobodyBrings = 'Nobody at the table has it yet';
+  static const tableOwnersFormat = 'Who has it: %s';
+  static const tableNoOwners = 'Nobody is known to have this game';
+  static const collectionTab = 'Collection';
+  static const collectionHint = 'What you noted, and what they share in your communities.';
+  static const collectionEmpty =
+      'Nothing yet. Open a game to say that they have it, scan their shelf, or join a community '
+      'where they show their games.';
+  static const collectionCountFormat = 'Games: %i, you both have: %i';
+  static const collectionAll = 'All games';
+  static const collectionCommon = 'You both have';
+  static const collectionOnlyTheirs = "You don't have";
+  static const collectionYouToo = 'You have it too';
+  static const collectionSortName = 'Name';
+  static const collectionSortPlayers = 'Most players';
+  static const collectionSortShortest = 'Shortest';
+  static const collectionSortLongest = 'Longest';
   static const ownersNoPlayers = 'Add your friends in All players first.';
   static const championCrowns = 'Crowns';
   static const championOneCrown = '1 crown';

@@ -18,6 +18,7 @@ class GameEntry {
     required this.name,
     required this.imageUrl,
     this.details,
+    this.footer,
     this.value = '',
     this.badge,
     this.rank,
@@ -29,6 +30,9 @@ class GameEntry {
   final String name;
   final String? imageUrl;
   final String? details;
+
+  /// Shown below everything else.
+  final Widget? footer;
   final String value;
 
   /// Shown in the corner of the photo.
@@ -64,12 +68,20 @@ class GamesLayoutMenu extends StatelessWidget {
 
 /// Shows games the way the user has chosen with the [GamesLayoutMenu].
 class GamesSliver extends StatelessWidget {
-  const GamesSliver({required this.games, this.maxDetailLines = 3, super.key});
+  const GamesSliver({
+    required this.games,
+    this.maxDetailLines = 3,
+    this.footerHeight = 0,
+    super.key,
+  });
 
   final List<GameEntry> games;
 
   /// How much of the details fits under a photo.
   final int maxDetailLines;
+
+  /// The room for [GameEntry.footer] under a photo.
+  final double footerHeight;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<GamesLayout>(
@@ -77,7 +89,11 @@ class GamesSliver extends StatelessWidget {
         builder: (_, layout, __) => SliverPadding(
           padding: const EdgeInsets.all(Dimensions.standardSpacing),
           sliver: layout == GamesLayout.photos
-              ? _GamesGrid(games: games, maxDetailLines: maxDetailLines)
+              ? _GamesGrid(
+                  games: games,
+                  maxDetailLines: maxDetailLines,
+                  footerHeight: footerHeight,
+                )
               : SliverList.builder(
                   itemCount: games.length,
                   itemBuilder: (_, index) => GestureDetector(
@@ -91,6 +107,7 @@ class GamesSliver extends StatelessWidget {
                         : games[index].badge,
                     title: games[index].name,
                     subtitle: games[index].details,
+                    footer: games[index].footer,
                     value: games[index].value,
                     onTap: games[index].onTap,
                   ),
@@ -180,12 +197,17 @@ class GamePhoto extends StatelessWidget {
 }
 
 class _GamesGrid extends StatelessWidget {
-  const _GamesGrid({required this.games, required this.maxDetailLines});
+  const _GamesGrid({
+    required this.games,
+    required this.maxDetailLines,
+    required this.footerHeight,
+  });
 
   static const double _lineHeight = 1.3;
 
   final List<GameEntry> games;
   final int maxDetailLines;
+  final double footerHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +232,7 @@ class _GamesGrid extends StatelessWidget {
             crossAxisCount: numberOfColumns,
             crossAxisSpacing: spacing,
             mainAxisSpacing: spacing,
-            mainAxisExtent: width + textHeight,
+            mainAxisExtent: width + textHeight + footerHeight,
           ),
           itemCount: games.length,
           itemBuilder: (_, index) => _tile(games[index], width, hasValues: hasValues),
@@ -247,6 +269,7 @@ class _GamesGrid extends StatelessWidget {
           if (hasValues) _text(game.value, 1, AppColors.accentColorLight),
           if (game.details?.isNotEmpty ?? false)
             Expanded(child: _text(game.details!, maxDetailLines, AppColors.secondaryTextColor)),
+          if (game.footer != null) SizedBox(height: footerHeight, child: game.footer),
         ],
       ),
     );
