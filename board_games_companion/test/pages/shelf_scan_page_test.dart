@@ -162,7 +162,7 @@ void main() {
     final numberOfPhotos = photoRequests();
     await tester.tap(find.text(AppText.shelfFriends));
     await settle(tester);
-    await tester.tap(find.text('Blake'));
+    await tester.tap(find.textContaining('Blake'));
     await settle(tester);
     expect(photoRequests(), numberOfPhotos);
     expect(find.textContaining('Not in the games of Blake'), findsWidgets);
