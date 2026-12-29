@@ -27,6 +27,9 @@ class ShelfComparer {
   final BoardGamesStore _boardGamesStore;
   final BggTokenService _tokenService;
 
+  /// What was found before, for comparing the same photos with the games of somebody else.
+  final Map<String, Map<String, int>> _foundRanks = {};
+
   static bool _isMine(BoardGameDetails game) => game.isOwned ?? false;
 
   BoardGameDetails? gameOf(String id) => _boardGamesStore.allBoardGamesMap[id];
@@ -55,7 +58,7 @@ class ShelfComparer {
       try {
         for (final (index, title) in titlesToFind.indexed) {
           onProgress?.call(index, titlesToFind.length);
-          ranksByTitle[title] = await _find(title.name);
+          ranksByTitle[title] = _foundRanks[title.name] ??= await _find(title.name);
         }
       } on Exception catch (e) {
         problem = _messageOf(e);

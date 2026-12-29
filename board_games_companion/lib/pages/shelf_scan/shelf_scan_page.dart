@@ -273,7 +273,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
               AppText.shelfFriends,
               AppIcons.friendsGames,
               isActive: _isOfFriend,
-              onTap: () => _changeOwner(isOfFriend: true, friend: _friend),
+              onTap: () => _pickFriend(),
             ),
             if (_isOfFriend)
               _choice(
@@ -311,8 +311,9 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         ),
       ),
     );
-    if (friend != null && mounted) {
-      await _changeOwner(isOfFriend: true, friend: friend);
+    if (mounted) {
+      // The owner can still be said later in Friends Games
+      await _changeOwner(isOfFriend: true, friend: friend ?? _friend);
     }
   }
 

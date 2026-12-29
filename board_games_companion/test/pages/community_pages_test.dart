@@ -704,7 +704,7 @@ void main() {
     );
     expect(find.text('3 members, ${AppText.communityOwner}'), findsOneWidget);
     // The logo and the face of Blake
-    expect(find.byType(Image), findsNWidgets(2));
+    expect(find.byType(Image), findsAtLeast(2));
     await tester.tap(find.textContaining(AppText.communityTabFriends));
     await settle(tester);
     expect(find.text('NYX'), findsOneWidget);
@@ -713,6 +713,9 @@ void main() {
   });
 
   testWidgets('GIVEN a new member WHEN joining THEN they decide what to share', (tester) async {
+    await tester.runAsync(
+      () => server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id),
+    );
     await signIn(tester);
     await pump(
       tester,

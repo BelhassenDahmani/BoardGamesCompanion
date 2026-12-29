@@ -162,8 +162,6 @@ void main() {
     final numberOfPhotos = photoRequests();
     await tester.tap(find.text(AppText.shelfFriends));
     await settle(tester);
-    await tester.tap(find.text(AppText.shelfPickFriend));
-    await settle(tester);
     await tester.tap(find.text('Blake'));
     await settle(tester);
     expect(photoRequests(), numberOfPhotos);
