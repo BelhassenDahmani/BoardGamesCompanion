@@ -125,8 +125,8 @@ void main() {
       'id': 'in.(${cat.pictureIds.join(',')})',
       'select': 'id,image',
     });
-    expect(smallPictures, hasLength(2));
-    expect(smallPictures.first['image'], smallPicture);
+    expect(pictures, hasLength(2));
+    expect(pictures.first['image'], smallPicture);
     await expectLater(
       cat.setPicture(smallPicture, communityId: id),
       throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_owner')),
