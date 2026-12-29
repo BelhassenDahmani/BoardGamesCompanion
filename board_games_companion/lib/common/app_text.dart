@@ -844,6 +844,10 @@ class AppText {
       'Members see your username, the games you own and the plays that members log with you. You can stop sharing them at any time.';
   static const communityFriends = 'Friends';
   static const communityAddFriend = 'Add a friend';
+  static const communityFriendsHint = 'Tap a friend to invite them to one of your communities.';
+  static const communityInviteToFormat = 'Invite to %s';
+  static const communityInviteSentFormat = '%s got an invitation.';
+  static const communityRemoveFriend = 'Remove from my friends';
   static const communityFriendPending = 'waiting for an answer';
   static const communityRemoveFriendFormat = 'Remove %s from your friends?';
   static const communityRemove = 'Remove';
@@ -860,7 +864,9 @@ class AppText {
 
   static const newsTitle = 'Notifications';
   static const newsHint =
-      'Checked every 15 minutes or so. If they come late, turn off battery saving for this app.';
+      'Checked every 15 minutes or so while the app is closed.';
+  static const newsDelayed = 'Notifications may come hours late';
+  static const newsDelayedHint = 'Tap and allow the app to run in the background.';
   static const newsOn = 'On';
   static const newsOff = 'Off';
   static const newsNewTables = 'New tables';

@@ -58,9 +58,12 @@ class CommunityWatcher with WidgetsBindingObserver {
           return;
         }
 
-        await _notifications.request();
+        final isAllowed = await _notifications.request();
         await scheduleCommunityNews();
         _watch();
+        if (isAllowed) {
+          await _notifier.preventDelaysOnce();
+        }
       });
 
   void _watch() {

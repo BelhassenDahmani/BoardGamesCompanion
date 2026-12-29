@@ -53,12 +53,18 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   final _usernameController = TextEditingController();
   bool _isNewAccount = true;
   bool? _hasNotifications;
+  bool _areNewsDelayed = false;
+
+  /// The answers are given in the settings of Android.
+  late final _lifecycleListener =
+      AppLifecycleListener(onResume: () => unawaited(_checkNotifications()));
 
   CommunityStore get _store => widget.store;
 
   @override
   void initState() {
     super.initState();
+    _lifecycleListener;
     if (_store.isSignedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
     }
@@ -66,6 +72,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _usernameController.dispose();
@@ -310,6 +317,11 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
             title: AppText.communityFriends,
             count: _store.friends.length,
             children: [
+              if (_store.friends.isNotEmpty && _store.communities.isNotEmpty)
+                Text(
+                  AppText.communityFriendsHint,
+                  style: AppTheme.theme.textTheme.titleMedium,
+                ),
               for (final friendship in friendships)
                 PlayerStatisticsRow(
                   leading: CommunityUserAvatar(user: friendship.user),
@@ -318,7 +330,9 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                     if (friendship.user.hasDisplayName) '@${friendship.user.username}',
                     if (!friendship.isAccepted) AppText.communityFriendPending,
                   ].join(', '),
-                  onTap: () => _removeFriend(friendship.user),
+                  onTap: () => friendship.isAccepted
+                      ? _showFriend(friendship.user)
+                      : _removeFriend(friendship.user),
                 ),
               PlayerStatisticsRow(
                 title: AppText.communityAddFriend,
@@ -353,6 +367,13 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
                   value: _hasNotifications! ? AppText.newsOn : AppText.newsOff,
                   onTap: () => _changeNotifications(),
                 ),
+              if (_areNewsDelayed && (_hasNotifications ?? false))
+                PlayerStatisticsRow(
+                  leading: const AppIcon(AppIcons.error),
+                  title: AppText.newsDelayed,
+                  subtitle: AppText.newsDelayedHint,
+                  onTap: () => widget.notifications!.preventDelays(),
+                ),
               PlayerStatisticsRow(
                 title: AppText.communityChangePassword,
                 onTap: () => _changePassword(),
@@ -375,8 +396,12 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
 
   Future<void> _checkNotifications() async {
     final isEnabled = await widget.notifications?.areEnabled();
+    final areDelayed = await widget.notifications?.areDelayed() ?? false;
     if (mounted) {
-      setState(() => _hasNotifications = isEnabled);
+      setState(() {
+        _hasNotifications = isEnabled;
+        _areNewsDelayed = areDelayed;
+      });
     }
   }
 
@@ -407,6 +432,47 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
     final text = await askForText(title, label, notice: notice);
     if (text != null && mounted) {
       await run(() => action(text));
+    }
+  }
+
+  Future<void> _showFriend(CommunityUser friend) async {
+    final communities = _store.communities.toList();
+    // An index of a community, or the one after the last to remove the friend
+    final choice = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(friend.name, style: AppTheme.titleTextStyle),
+        children: [
+          for (final (index, community) in communities.indexed)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, index),
+              child: PlayerStatisticsRow(
+                leading: const AppIcon(AppIcons.inviteFriend),
+                title: sprintf(AppText.communityInviteToFormat, [community.name]),
+              ),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, communities.length),
+            child: const PlayerStatisticsRow(
+              leading: AppIcon(AppIcons.remove),
+              title: AppText.communityRemoveFriend,
+              hasSeparator: false,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) {
+      return;
+    }
+
+    if (choice == communities.length) {
+      await _removeFriend(friend);
+    } else {
+      await run(
+        () => _store.inviteToCommunity(communities[choice].id, friend.username),
+        successMessage: sprintf(AppText.communityInviteSentFormat, [friend.name]),
+      );
     }
   }
 

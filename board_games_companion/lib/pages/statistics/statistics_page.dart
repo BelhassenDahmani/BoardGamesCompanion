@@ -7,6 +7,7 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../models/community/shared_play.dart';
 import '../../models/hive/player.dart';
 import '../../models/play_stats_filter.dart';
 import '../../services/community_client.dart';

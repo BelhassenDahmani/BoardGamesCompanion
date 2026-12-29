@@ -27,12 +27,19 @@ OWNER=$(adb shell stat -c %u:%g $DATA | tr -d '\r')
 echo '{"userId":"alex","accessToken":"a","refreshToken":"r","expiresAt":"2099-01-01T00:00:00.000"}' > /tmp/session.txt
 adb push /tmp/session.txt $DATA/community_session.txt
 adb shell chown "$OWNER" $DATA/community_session.txt
+# With access to BGG and a community there is nothing left to guide a new user to
+echo token > /tmp/token.txt
+adb push /tmp/token.txt $DATA/bgg_token.txt
+adb shell chown "$OWNER" $DATA/bgg_token.txt
 adb shell restorecon -R $DATA
 
 echo "--- open, without news"
 adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 30
 echo "requests: $(requests)"; [ "$(requests)" -gt 0 ] || fail "the app has not asked the server"
 picture open
+# The question about running in the background is asked once
+adb shell dumpsys activity activities | grep -iq RequestIgnoreBatteryOptimizations || fail "no question about the battery"
+adb shell input keyevent BACK; sleep 3
 adb shell ls -la $DATA | grep community_news || fail "no state was stored"
 adb shell dumpsys notification --noredact | grep "pkg=$APP" && fail "news too early"
 

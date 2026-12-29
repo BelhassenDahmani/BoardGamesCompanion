@@ -18,11 +18,24 @@ class CommunityNotifier {
   // Text files are left out of the backups
   static const String _fileName = 'community_news.txt';
 
+  static const String _delaysFileName = 'community_delays.txt';
+
   final CommunityClient _client;
   final FileService _fileService;
   final CommunityNotifications _notifications;
 
   Future<int>? _checking;
+
+  /// Asks only once, afterwards the question is still on the page of the communities.
+  Future<void> preventDelaysOnce() async {
+    final file = File(await _fileService.createDocumentsFilePath(_delaysFileName));
+    if (file.existsSync() || !await _notifications.areDelayed()) {
+      return;
+    }
+
+    await file.writeAsString('asked', flush: true);
+    await _notifications.preventDelays();
+  }
 
   /// Returns how many news there are. Throws a [CommunityException] without an answer.
   Future<int> check() => _checking ??= _check().whenComplete(() => _checking = null);

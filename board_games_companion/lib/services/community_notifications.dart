@@ -49,6 +49,13 @@ class CommunityNotifications {
 
   Future<void> openSettings() => _settingsChannel.invokeMethod('openSettings');
 
+  /// Whether Android may hold back the checks for news to save battery, for hours in the worst case.
+  Future<bool> areDelayed() async =>
+      await _settingsChannel.invokeMethod<bool>('isDelayed') ?? false;
+
+  /// Android asks the user to let the app check for news anytime.
+  Future<void> preventDelays() => _settingsChannel.invokeMethod('preventDelays');
+
   Future<void> show(NewsItem item) => _plugin.show(
         _idOf(item.key),
         item.title,

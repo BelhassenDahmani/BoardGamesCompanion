@@ -220,7 +220,10 @@ class PlayerStatisticsViewModel {
             (
               boardGame: boardGame,
               plays: plays.value.length,
-              playtimeInSeconds: plays.value.map((play) => play.duration.inSeconds).sum,
+              playtimeInSeconds: plays.value
+                  .map((play) =>
+                      (play.endDate ?? play.startDate).difference(play.startDate).inSeconds)
+                  .sum,
               lastTimePlayed: plays.value.map((play) => play.startDate).max,
             ),
       ];

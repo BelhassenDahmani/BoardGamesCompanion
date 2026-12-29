@@ -1,8 +1,11 @@
 package com.progrunning.boardgamescompanion
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -16,11 +19,17 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.belhassen.boardgamescompanion/notifications",
         ).setMethodCallHandler { call, result ->
-            if (call.method == "openSettings") {
-                openNotificationSettings()
-                result.success(null)
-            } else {
-                result.notImplemented()
+            when (call.method) {
+                "openSettings" -> {
+                    openNotificationSettings()
+                    result.success(null)
+                }
+                "isDelayed" -> result.success(isBatteryOptimized())
+                "preventDelays" -> {
+                    askToIgnoreBatteryOptimizations()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tndice/screen")
@@ -36,6 +45,33 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    private fun isBatteryOptimized(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            !(getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .isIgnoringBatteryOptimizations(packageName)
+
+    private fun askToIgnoreBatteryOptimizations() {
+        if (!isBatteryOptimized()) {
+            return
+        }
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.fromParts("package", packageName, null),
+                ),
+            )
+        } catch (e: ActivityNotFoundException) {
+            // Some phones have left this question out
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                ),
+            )
+        }
     }
 
     private fun openNotificationSettings() {

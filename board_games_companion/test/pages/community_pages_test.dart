@@ -649,6 +649,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('GIVEN a friend WHEN tapping on them THEN they can be invited without a code',
+      (tester) async {
+    await signIn(tester);
+    await pump(
+      tester,
+      CommunityPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+      ),
+    );
+    await tester.tap(find.text('blake').last);
+    await settle(tester);
+    await tester.tap(find.text('Invite to TNDice'));
+    await settle(tester);
+    expect(server.parametersOf('invite_to_community'), {
+      'p_community': FakeCommunityServer.communityId,
+      'p_username': 'blake',
+    });
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('GIVEN tables WHEN looking at them THEN every seat has a chair', (tester) async {
     await signIn(tester);
     await pump(tester, details());
