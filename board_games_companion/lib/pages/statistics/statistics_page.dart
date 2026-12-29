@@ -7,6 +7,7 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../models/community/game_champion.dart';
 import '../../models/community/shared_play.dart';
 import '../../models/hive/player.dart';
 import '../../models/play_stats_filter.dart';
@@ -21,7 +22,7 @@ import '../../widgets/player/player_statistics_tabs.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
-import '../community/crowns_tab.dart';
+import '../community/champion_widgets.dart';
 import '../period_review/period_review_tab.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import '../player_statistics/players_comparison_page.dart';
@@ -56,7 +57,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
   /// Whose plays are ranked, null for the ones on this phone.
   String? _communityId;
-  String? _crownsCommunityId;
   CommunityPlays? _convertedPlays;
   PlayerStatisticsViewModel? _communityViewModel;
 
@@ -95,7 +95,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 for (final part in PlayerStatisticsPart.values) part.title,
                 AppText.statisticsByGameTab,
                 AppText.playersRankingPageTitle,
-                AppText.championCrowns,
+                AppText.crownsMine,
                 AppText.playersComparisonPageTitle,
               ],
             ),
@@ -109,7 +109,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     KeptTab(child: Observer(builder: (_) => _playerTab(part))),
                   KeptTab(child: PlayedGamesTab(viewModel: widget.viewModel)),
                   KeptTab(child: Observer(builder: (_) => _ranking())),
-                  KeptTab(child: Observer(builder: (_) => _crowns())),
+                  KeptTab(child: Observer(builder: (_) => _myCrowns())),
                   KeptTab(
                     child: PlayersComparisonPage(
                       viewModel: widget.viewModel,
@@ -207,50 +207,23 @@ class _StatisticsPageState extends State<StatisticsPage> {
     );
   }
 
-  /// Crowns are only won against other members.
-  Widget _crowns() {
-    final communities = widget.communityStore.communities.toList();
-    if (communities.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
-        child: Text(AppText.crownsJoin),
-      );
-    }
-
-    final community = communities.firstWhere(
-      (community) => community.id == _crownsCommunityId,
-      orElse: () => communities.first,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// The ones of everybody are with the games.
+  Widget _myCrowns() {
+    final me = widget.communityStore.me;
+    final crowns =
+        me == null ? const <GameChampion>[] : widget.playsStore.allCrownsOf(me.id);
+    return ListView(
       children: [
-        if (communities.length > 1)
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.standardSpacing),
-            child: Wrap(
-              spacing: Dimensions.standardSpacing,
-              runSpacing: Dimensions.standardSpacing,
-              children: [
-                for (final other in communities)
-                  InkWell(
-                    onTap: () => setState(() => _crownsCommunityId = other.id),
-                    child: StatsFilterChip(
-                      label: other.name,
-                      icon: AppIcons.community,
-                      isActive: other.id == community.id,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: CrownsTab(
-            key: ValueKey(community.id),
-            store: widget.communityStore,
-            playsStore: widget.playsStore,
-            communityId: community.id,
-            isBusy: false,
-            onRefresh: () => _loadCommunities(),
+        if (crowns.isNotEmpty) CrownsCard(crowns: crowns, playsStore: widget.playsStore),
+        Padding(
+          padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
+          child: Text(
+            switch (crowns.isEmpty) {
+              _ when widget.communityStore.communities.isEmpty => AppText.crownsJoin,
+              true => '${AppText.crownsNoneMine}\n\n${AppText.championHint}',
+              false => AppText.crownsAllHint,
+            },
+            style: AppTheme.theme.textTheme.titleMedium,
           ),
         ),
       ],

@@ -154,6 +154,8 @@ abstract class _CollectionsViewModel with Store {
         return filteredBoardGames.where((boardGame) => boardGame.isFriends ?? false).toList();
       case GamesTab.wishlist:
         return filteredBoardGames.where((boardGame) => boardGame.isOnWishlist ?? false).toList();
+      case GamesTab.crowns:
+        return const [];
     }
   }
 

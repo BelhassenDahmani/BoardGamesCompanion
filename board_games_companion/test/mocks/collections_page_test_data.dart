@@ -4,6 +4,7 @@ import 'package:board_games_companion/pages/collections/collections_page.dart';
 import 'package:board_games_companion/pages/collections/collections_view_model.dart';
 import 'package:board_games_companion/stores/user_store.dart';
 import 'package:board_games_companion/utilities/screenshot_generator.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mobx/mobx.dart' show ObservableFuture, ObservableList;
 import 'package:mocktail/mocktail.dart';
 import 'package:screenshot/screenshot.dart';
@@ -26,6 +27,7 @@ class _MockCommunityStore extends Mock implements CommunityStore {}
 CollectionsPage createCollectionsPage(
   ExpansionsTestData data, {
   List<Player> players = const [],
+  Widget crowns = const SizedBox(),
 }) {
   final analyticsService = MockAnalyticsService();
   final rateAndReviewService = MockRateAndReviewService();
@@ -74,5 +76,6 @@ CollectionsPage createCollectionsPage(
     analyticsService,
     rateAndReviewService,
     ownersStore: GameOwnersStore(data.extrasStore, playersStore, communityStore),
+    crowns: crowns,
   );
 }

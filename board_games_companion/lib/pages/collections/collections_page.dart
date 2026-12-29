@@ -68,6 +68,7 @@ class CollectionsPage extends StatefulWidget {
     this.analyticsService,
     this.rateAndReviewService, {
     required this.ownersStore,
+    required this.crowns,
     super.key,
   });
 
@@ -76,6 +77,9 @@ class CollectionsPage extends StatefulWidget {
   final AnalyticsService analyticsService;
   final RateAndReviewService rateAndReviewService;
   final GameOwnersStore ownersStore;
+
+  /// The tab with the best player of each game.
+  final Widget crowns;
 
   @override
   CollectionsPageState createState() => CollectionsPageState();
@@ -109,7 +113,7 @@ class CollectionsPageState extends State<CollectionsPage>
     });
 
     _topTabController = TabController(
-      length: 3,
+      length: GamesTab.values.length,
       vsync: this,
       initialIndex: widget.viewModel.selectedTab.index,
     );
@@ -135,6 +139,20 @@ class CollectionsPageState extends State<CollectionsPage>
 
             return Observer(
               builder: (_) {
+                if (widget.viewModel.selectedTab == GamesTab.crowns) {
+                  return NestedScrollView(
+                    headerSliverBuilder: (_, __) => [
+                      _AppBar(
+                        viewModel: widget.viewModel,
+                        topTabController: _topTabController,
+                        analyticsService: widget.analyticsService,
+                        rateAndReviewService: widget.rateAndReviewService,
+                      ),
+                    ],
+                    body: widget.crowns,
+                  );
+                }
+
                 final owners = _owners();
                 if (_ownerId != _nobodyId && !owners.containsKey(_ownerId)) {
                   _ownerId = null;
@@ -579,7 +597,8 @@ class _AppBarState extends State<_AppBar> {
                 icon: widget.viewModel.anyFiltersApplied
                     ? const AppIcon(AppIcons.filterActive, color: AppColors.accentColor)
                     : const AppIcon(AppIcons.filter, color: AppColors.accentColor),
-                onPressed: widget.viewModel.anyBoardGames
+                onPressed: widget.viewModel.anyBoardGames &&
+                        widget.viewModel.selectedTab != GamesTab.crowns
                     ? () async {
                         await _openFiltersPanel(context);
                         await widget.analyticsService.logEvent(name: Analytics.filterCollection);
@@ -611,6 +630,11 @@ class _AppBarState extends State<_AppBar> {
                   AppText.wishlistCollectionToggleButtonText,
                   AppIcons.wishlist,
                   isSelected: widget.viewModel.selectedTab == GamesTab.wishlist,
+                ),
+                AppBarBottomTab(
+                  AppText.championCrowns,
+                  AppIcons.crown,
+                  isSelected: widget.viewModel.selectedTab == GamesTab.crowns,
                 ),
               ],
             );

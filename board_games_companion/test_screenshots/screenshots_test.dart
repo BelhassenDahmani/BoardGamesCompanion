@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:board_games_companion/pages/collections/all_crowns.dart';
 import 'package:board_games_companion/pages/community/create_community_dialog.dart';
 import 'package:board_games_companion/pages/community/community_account_page.dart';
 import 'package:board_games_companion/stores/board_games_store.dart';
@@ -421,6 +422,23 @@ void main() {
           ),
       500
     ),
+    'games_crowns': (
+      () => Scaffold(
+            body: createCollectionsPage(
+              ExpansionsTestData(),
+              crowns: AllCrowns(store: crownsServer.store, playsStore: crownsServer.playsStore),
+            ),
+          ),
+      900
+    ),
+    'statistics_my_crowns': (
+      () => StatisticsPage(
+            viewModel: data.viewModel,
+            communityStore: crownsServer.store,
+            playsStore: crownsServer.playsStore,
+          ),
+      900
+    ),
     'nyx_crowns': (
       () => CommunityDetailsPage(
             store: crownsServer.store,
@@ -682,6 +700,7 @@ void main() {
           'statistics_stats': AppText.playerTabStats,
           'statistics_by_game': AppText.statisticsByGameTab,
           'statistics_ranking': AppText.playersRankingPageTitle,
+          'statistics_my_crowns': AppText.crownsMine,
           'statistics_compare': AppText.playersComparisonPageTitle,
         };
         if (newTabs[page.key] case final title?) {
@@ -697,6 +716,13 @@ void main() {
           await tester.tap(find.text(AppText.suggestionsRandomTab));
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
+        }
+        if (page.key == 'games_crowns') {
+          await tester.tap(find.text(AppText.championCrowns));
+          for (var i = 0; i < 10; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+            await tester.pump(const Duration(milliseconds: 400));
+          }
         }
         if (page.key == 'friends_games') {
           await tester.tap(find.text(AppText.friendsCollectionToggleButtonText));

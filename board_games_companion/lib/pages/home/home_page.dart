@@ -35,6 +35,7 @@ import '../../widgets/search/collections_search.dart';
 import '../base_page_state.dart';
 import '../bgg/bgg_page.dart';
 import '../board_game_details/board_game_details_page.dart';
+import '../collections/all_crowns.dart';
 import '../collections/collections_page.dart';
 import '../community/community_details_page.dart';
 import '../create_board_game/create_board_game_page.dart';
@@ -141,6 +142,10 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                         widget.viewModel.analyticsService,
                         widget.viewModel.rateAndReviewService,
                         ownersStore: getIt<GameOwnersStore>(),
+                        crowns: AllCrowns(
+                          store: getIt<CommunityStore>(),
+                          playsStore: getIt<CommunityPlaysStore>(),
+                        ),
                       ),
                       PlaysPage(viewModel: widget.viewModel.playsViewModel),
                       PlayersPage(viewModel: widget.viewModel.playersViewModel),

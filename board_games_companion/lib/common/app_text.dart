@@ -936,6 +936,9 @@ class AppText {
   static const crownsToTake = 'To take';
   static const crownsCountFormat = 'Games: %i, crowns: %i';
   static const crownsNone = 'No competitive plays in this community yet.';
+  static const crownsNoneMine =
+      'No crown yet. All kings and queens are in Games, under Crowns.';
+  static const crownsAllHint = 'All kings and queens are in Games, under Crowns.';
   static const crownsJoin = 'Join a community to see who is the king or queen of each game.';
   static const crownsKingFormat = '%s, %s';
   static const crownsClosestFormat = '%s is the closest: %i wins in a row to go';

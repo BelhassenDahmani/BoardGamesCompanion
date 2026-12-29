@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/collections/all_crowns.dart';
 import 'package:board_games_companion/pages/player_statistics/player_plays_page.dart';
 import 'package:board_games_companion/models/navigation/player_statistics_page_arguments.dart';
 import 'package:board_games_companion/stores/game_owners_store.dart';
@@ -31,6 +32,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response;
 import 'package:mocktail/mocktail.dart';
 
+import '../mocks/expansions_test_data.dart';
+import '../mocks/collections_page_test_data.dart';
 import '../mocks/app_fonts.dart';
 import '../mocks/fake_community_server.dart';
 import '../mocks/player_statistics_test_data.dart';
@@ -763,6 +766,27 @@ void main() {
     await tester.tap(find.text('Brass').last);
     await settle(tester);
     expect(pushedRoutes.last.name, PlayerPlaysPage.pageRoute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN the games WHEN opening the crowns THEN all kings are there', (tester) async {
+    await signIn(tester);
+    await pump(
+      tester,
+      Scaffold(
+        body: createCollectionsPage(
+          ExpansionsTestData(),
+          crowns: AllCrowns(store: server.store, playsStore: server.playsStore),
+        ),
+      ),
+    );
+    await tester.tap(find.text(AppText.championCrowns));
+    await settle(tester);
+    expect(find.text(AppText.crownsLeaderboard), findsOneWidget);
+    expect(find.textContaining('Games: 2, crowns: 2'), findsOneWidget);
+    await tester.tap(find.text(AppText.wishlistCollectionToggleButtonText));
+    await settle(tester);
+    expect(find.text(AppText.crownsLeaderboard), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
