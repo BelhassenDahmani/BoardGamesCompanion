@@ -135,6 +135,12 @@ class CommunityPlaysStore {
     await load(communityId);
   }
 
+  /// Whether the user shows all of their plays, or only the ones with other members.
+  Future<void> setAllShared(String communityId, {required bool isShared}) async {
+    await _communityStore.setSharesAllPlays(communityId, isShared: isShared);
+    await load(communityId);
+  }
+
   // ------------------------------------------------------------------ who is who
 
   Player? playerOf(CommunityUser user) => _playersStore.playersById[_playerIds[user.id]];
@@ -200,10 +206,16 @@ class CommunityPlaysStore {
       return;
     }
 
+    if (!_communityStore.isLoaded) {
+      // It isn't known yet which plays to share
+      await _communityStore.refresh();
+    }
+    final isEverything =
+        _communityStore.communities.any((community) => community.sharesAllPlays ?? false);
     final file = File(await _fileService.createDocumentsFilePath(_fileName));
     final lastShared = file.existsSync() ? await file.readAsString() : '';
     final hasSharedBefore = lastShared.startsWith(userId);
-    if (_extrasStore.communityPlayers.isEmpty && !hasSharedBefore) {
+    if (_extrasStore.communityPlayers.isEmpty && !hasSharedBefore && !isEverything) {
       return;
     }
 
@@ -214,6 +226,7 @@ class CommunityPlaysStore {
       scores: _scoresStore.scores,
       boardGamesById: _boardGamesStore.allBoardGamesMap,
       firstPlayerIds: _extrasStore.firstPlayerIds,
+      isEverything: isEverything,
     );
     final fingerprint = '$userId ${_fingerprintOf(jsonEncode(plays))}';
     if (fingerprint != lastShared) {

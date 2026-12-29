@@ -32,11 +32,13 @@ import '../../widgets/player_statistics/statistics_card.dart';
 import 'champion_widgets.dart';
 import 'community_statistics_card.dart';
 import 'community_widgets.dart';
+import 'crowns_tab.dart';
 import 'game_table_form_page.dart';
 import 'game_table_row.dart';
 import 'guides_tab.dart';
 import 'member_statistics_page.dart';
 import 'photos_tab.dart';
+import 'share_all_plays.dart';
 
 enum _GamesSort { name, owners, shortest }
 
@@ -71,6 +73,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   static const int _maxNumberOfPlayers = 12;
   static const String _noChampion = '-';
   static const double _smallCrownSize = 14;
+  static const double _logoSize = 36;
   static const List<int> _timeLimits = [30, 60, 90, 120, 180];
 
   final _tablesSearchController = TextEditingController();
@@ -115,6 +118,23 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
         // The crowns of the games
         await widget.playsStore.load(_id);
       });
+      await _askAboutPlays();
+    }
+  }
+
+  /// Members from before the question existed get it here.
+  Future<void> _askAboutPlays() async {
+    final community = _store.community(_id);
+    if (!mounted ||
+        community == null ||
+        !needsPlaysQuestion(community) ||
+        !(ModalRoute.of(context)?.isCurrent ?? false)) {
+      return;
+    }
+
+    final isShared = await askToShareAllPlays(context, community);
+    if (isShared != null && mounted) {
+      await run(() => widget.playsStore.setAllShared(_id, isShared: isShared));
     }
   }
 
@@ -124,10 +144,24 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           final community = _store.community(_id);
           final details = _store.details(_id);
           return DefaultTabController(
-            length: 5,
+            length: 6,
             child: Scaffold(
               appBar: AppBar(
-                title: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
+                title: Row(
+                  spacing: Dimensions.standardSpacing,
+                  children: [
+                    if (community?.pictureId != null)
+                      CommunityPicture(
+                        pictureId: community!.pictureId,
+                        name: community.name,
+                        size: _logoSize,
+                        isRound: false,
+                      ),
+                    Flexible(
+                      child: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
+                    ),
+                  ],
+                ),
                 leading: widget.isHome
                     ? IconButton(
                         icon: const AppIcon(AppIcons.menu),
@@ -139,6 +173,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                   titles: [
                     AppText.communityGames,
                     AppText.communityTables,
+                    AppText.championCrowns,
                     AppText.communityPhotos,
                     AppText.communityGuides,
                     AppText.communityMembers,
@@ -155,6 +190,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                               children: [
                                 _games(context, details),
                                 _list(_tables(context, details)),
+                                CrownsTab(
+                                  store: _store,
+                                  playsStore: widget.playsStore,
+                                  communityId: _id,
+                                  isBusy: isBusy,
+                                  onRefresh: () => _refresh(),
+                                ),
                                 PhotosTab(
                                   store: _store,
                                   mediaStore: widget.mediaStore,
@@ -626,6 +668,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
       ),
       CommunityStatisticsCard(
         playsStore: widget.playsStore,
+        store: _store,
         communityId: _id,
         members: details.members,
         myId: myId,
@@ -695,6 +738,19 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           if (isMine) ...[
             PlayerStatisticsRow(title: AppText.communityRename, onTap: () => _rename(community)),
             PlayerStatisticsRow(
+              title: community.pictureId == null
+                  ? AppText.communityAddLogo
+                  : AppText.communityChangeLogo,
+              onTap: isBusy ? null : () => _changeLogo(),
+            ),
+            if (community.pictureId != null)
+              PlayerStatisticsRow(
+                title: AppText.communityRemoveLogo,
+                onTap: isBusy
+                    ? null
+                    : () => run(() => _store.setPicture(null, communityId: _id)),
+              ),
+            PlayerStatisticsRow(
               title: AppText.communityDelete,
               hasSeparator: false,
               onTap: () => _confirmAndRun(
@@ -728,6 +784,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   ) async {
     if (await confirm(title, content) && mounted) {
       await run(action);
+    }
+  }
+
+  Future<void> _changeLogo() async {
+    final logo = await pickCommunityPicture(context);
+    if (logo != null && mounted) {
+      await run(() => _store.setPicture(logo, communityId: _id));
     }
   }
 

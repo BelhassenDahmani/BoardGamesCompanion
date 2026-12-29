@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
@@ -7,6 +9,8 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../services/community_client.dart';
+import '../../stores/community_pictures_store.dart';
+import '../../utilities/picture_shrinker.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 
@@ -187,18 +191,89 @@ class CommunityFilters extends StatelessWidget {
       );
 }
 
-class CommunityUserAvatar extends StatelessWidget {
-  const CommunityUserAvatar({required this.user, super.key});
+/// A picture from the server, or the first letter of the name without one.
+class CommunityPicture extends StatelessWidget {
+  const CommunityPicture({
+    required this.pictureId,
+    required this.name,
+    required this.size,
+    this.isRound = true,
+    super.key,
+  });
 
-  final CommunityUser user;
+  final String? pictureId;
+  final String name;
+  final double size;
+  final bool isRound;
 
   @override
-  Widget build(BuildContext context) => CircleAvatar(
-        backgroundColor: AppColors.accentColor,
-        foregroundColor: AppColors.onAccentColor,
-        child: Text(user.name.substring(0, 1).toUpperCase()),
+  Widget build(BuildContext context) => Observer(
+        builder: (_) {
+          final bytes = communityPictures[pictureId];
+          return Container(
+            width: size,
+            height: size,
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.accentColor,
+              shape: isRound ? BoxShape.circle : BoxShape.rectangle,
+              borderRadius: isRound ? null : AppTheme.defaultBorderRadius,
+            ),
+            child: bytes == null
+                ? Text(
+                    name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                    style: TextStyle(
+                      color: AppColors.onAccentColor,
+                      fontSize: size * 0.45,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                : Image.memory(
+                    bytes,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                  ),
+          );
+        },
       );
 }
+
+class CommunityUserAvatar extends StatelessWidget {
+  const CommunityUserAvatar({required this.user, this.size = 40, super.key});
+
+  final CommunityUser user;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CommunityPicture(pictureId: user.pictureId, name: user.name, size: size);
+}
+
+/// Lets the user pick a picture from the phone and makes it small enough for the server.
+/// Returns null when they go back.
+Future<String?> pickCommunityPicture(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final file = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: _maxPixels,
+    maxHeight: _maxPixels,
+  );
+  if (file == null) {
+    return null;
+  }
+
+  final picture = await shrinkPicture(await file.readAsBytes());
+  if (picture == null) {
+    messenger.showSnackBar(const SnackBar(content: Text(AppText.communityBadPicture)));
+  }
+
+  return picture;
+}
+
+const double _maxPixels = 1024;
 
 /// A list that can be pulled down to load it again.
 class CommunityScrollView extends StatelessWidget {

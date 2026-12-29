@@ -5,6 +5,7 @@ import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/services/bgg_token_service.dart';
 import 'package:board_games_companion/services/community_client.dart';
 import 'package:board_games_companion/stores/community_media_store.dart';
+import 'package:board_games_companion/stores/community_pictures_store.dart';
 import 'package:board_games_companion/stores/community_plays_store.dart';
 import 'package:board_games_companion/stores/community_store.dart';
 import 'package:board_games_companion/stores/community_token_store.dart';
@@ -32,6 +33,13 @@ class FakeCommunityServer {
       data.extrasStore,
       fileService,
     );
+    picturesStore = CommunityPicturesStore(
+      client,
+      store,
+      data.playersStore,
+      data.extrasStore,
+      fileService,
+    )..shrink = (_) async => 'small picture';
     mediaStore = CommunityMediaStore(client, store, data.extrasStore, fileService)
       ..webClient = MockClient((_) async => Response(jsonEncode({'title': 'How to play'}), 200));
   }
@@ -41,6 +49,9 @@ class FakeCommunityServer {
   static const caseyId = 'casey-id';
   static const communityId = 'community-id';
 
+  /// What Blake wants to be called.
+  String? blakeName;
+
   final fileService = TemporaryFileService();
   final List<({String path, Json body, Map<String, String> headers})> requests = [];
   late final CommunityClient client;
@@ -48,12 +59,19 @@ class FakeCommunityServer {
   late final PlayerStatisticsTestData data;
   late final CommunityPlaysStore playsStore;
   late final CommunityMediaStore mediaStore;
+  late final CommunityPicturesStore picturesStore;
   late final BggTokenService tokenService;
   late final CommunityTokenStore tokenStore;
 
   /// What the community shares, null for nothing.
   String? sharedToken;
   bool hasProfile;
+
+  /// Whether the database already knows about sharing all plays.
+  bool asksAboutPlays = false;
+
+  /// The logo of the community and the photo of Blake.
+  String? pictureId;
 
   /// Overrides the answer of a path, for example to make it fail.
   final Map<String, Response> answers = {};
@@ -93,6 +111,12 @@ class FakeCommunityServer {
     final Object? json = switch (request.url.pathSegments.last) {
       'signup' || 'token' || 'verify' => session(),
       'recover' => <String, dynamic>{},
+      'pictures' => [
+          {
+            'id': pictureId,
+            'image': base64Encode(File('assets/icons/eagle.png').readAsBytesSync()),
+          },
+        ],
       'profiles' => [
           if (hasProfile)
             {
@@ -105,11 +129,18 @@ class FakeCommunityServer {
           _friendship(blakeId, 'blake', isAccepted: true),
           _friendship(caseyId, 'casey', isAccepted: false),
         ],
-      'community_members' => request.url.queryParameters['select']!.contains('shares_games')
+      'community_members' => request.url.queryParameters['select']!.contains('community:')
           ? [
               {
                 'shares_games': true,
-                'community': {'id': communityId, 'name': 'TNDice', 'owner_id': alexId},
+                if (asksAboutPlays)
+                  'shares_all_plays': parametersOf('set_shares_all_plays')?['p_shares'],
+                'community': {
+                  'id': communityId,
+                  'name': 'TNDice',
+                  'owner_id': alexId,
+                  'picture_id': pictureId,
+                },
               },
             ]
           : [
@@ -188,7 +219,11 @@ class FakeCommunityServer {
   Json _friendship(String id, String username, {required bool isAccepted}) => {
         'requester_id': id,
         'is_accepted': isAccepted,
-        'requester': {'id': id, 'username': username},
+        'requester': {
+          'id': id,
+          'username': username,
+          if (username == 'blake') ...{'display_name': blakeName, 'picture_id': pictureId},
+        },
         'addressee': {'id': alexId, 'username': 'alex'},
       };
 
@@ -234,7 +269,12 @@ class FakeCommunityServer {
       };
 
   Json _user(String id, String username) => {
-        'user': {'id': id, 'username': username},
+        'community_id': communityId,
+        'user': {
+          'id': id,
+          'username': username,
+          if (username == 'blake') ...{'display_name': blakeName, 'picture_id': pictureId},
+        },
       };
 
   Json _game(

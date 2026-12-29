@@ -2,6 +2,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:board_games_companion/pages/community/create_community_dialog.dart';
+import 'package:board_games_companion/pages/community/community_account_page.dart';
 import 'package:board_games_companion/stores/board_games_store.dart';
 import 'package:board_games_companion/stores/community_store.dart';
 import 'package:board_games_companion/injectable.dart';
@@ -96,10 +98,15 @@ void main() {
     BggTokenService(TemporaryFileService()),
     PlayerStatisticsTestData().boardGamesStore,
   );
+  final signedInServer = FakeCommunityServer();
   final shelf = FakeShelfServer();
   final shelfWithoutKey = FakeShelfServer();
   setUpAll(() async {
     community.sharedToken = 'token';
+signedInServer
+      ..blakeName = 'NYX'
+      ..pictureId = 'picture';
+    await signedInServer.store.signIn('alex@example.com', 'password');
     await community.store.signIn('alex@example.com', 'password');
     await shelf.saveKeys();
     await community.store.loadCommunity(FakeCommunityServer.communityId);
@@ -185,13 +192,18 @@ void main() {
       300
     ),
     'shelf_key': (
-      () => ShelfScanPage(reader: shelfWithoutKey.reader, comparer: shelf.comparer),
+      () => ShelfScanPage(
+            reader: shelfWithoutKey.reader,
+            comparer: shelf.comparer,
+            ownersStore: shelf.ownersStore,
+          ),
       600
     ),
     'shelf': (
       () => ShelfScanPage(
             reader: shelf.reader,
             comparer: shelf.comparer,
+            ownersStore: shelf.ownersStore,
             imagePicker: _ShelfPicker(),
           ),
       1450
@@ -383,6 +395,36 @@ void main() {
             ),
           ),
       1000
+    ),
+    for (final name in const ['nyx_communities', 'nyx_friends', 'nyx_question'])
+      name: (
+        () {
+          final server = signedInServer;
+          return CommunityPage(
+            store: server.store,
+            playsStore: server.playsStore,
+            mediaStore: server.mediaStore,
+          );
+        },
+        900
+      ),
+    'nyx_create': (() => const Scaffold(body: CreateCommunityDialog()), 700),
+    'nyx_account': (
+      () => CommunityAccountPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            mediaStore: signedInServer.mediaStore,
+          ),
+      500
+    ),
+    'nyx_crowns': (
+      () => CommunityDetailsPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            mediaStore: signedInServer.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      900
     ),
     'password_reset': (
       () => PasswordResetPage(store: FakeCommunityServer().store, email: 'alex@example.com'),
@@ -580,6 +622,30 @@ void main() {
         final tab = tabs[page.key];
         if (tab != null) {
           await tester.tap(find.widgetWithText(Tab, tab));
+        }
+        if (page.key.startsWith('nyx_')) {
+          for (var i = 0; i < 10; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+            await tester.pump(const Duration(milliseconds: 400));
+          }
+          final target = switch (page.key) {
+            'nyx_friends' => find.textContaining(AppText.communityTabFriends),
+            'nyx_crowns' => find.widgetWithText(Tab, AppText.championCrowns),
+            'nyx_question' => find.text(AppText.communityAccept),
+            _ => null,
+          };
+          if (target != null) {
+            if (page.key == 'nyx_question') {
+              signedInServer.asksAboutPlays = true;
+            }
+            await tester.ensureVisible(target.first);
+            await tester.pump(const Duration(seconds: 1));
+            await tester.tap(target.first);
+            for (var i = 0; i < 10; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+              await tester.pump(const Duration(milliseconds: 400));
+            }
+          }
         }
         if (page.key.startsWith('community_') ||
             const {'seats', 'member_statistics', 'profile', 'profile_activity'}.contains(page.key)) {

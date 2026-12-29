@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:board_games_companion/stores/game_owners_store.dart';
+import 'package:board_games_companion/stores/community_store.dart';
+import 'package:board_games_companion/services/community_client.dart';
 import 'package:board_games_companion/services/bgg_token_service.dart';
 import 'package:board_games_companion/services/board_games_search_service.dart';
 import 'package:board_games_companion/services/environment_service.dart';
@@ -29,6 +32,12 @@ class FakeShelfServer {
 
   static const key = 'right-key';
 
+  /// Nobody is signed in here.
+  late final ownersStore = GameOwnersStore(
+    data.extrasStore,
+    data.playersStore,
+    CommunityStore(CommunityClient(fileService), data.boardGamesStore, data.extrasStore),
+  );
   final fileService = TemporaryFileService();
   final data = PlayerStatisticsTestData();
   final List<Request> requests = [];

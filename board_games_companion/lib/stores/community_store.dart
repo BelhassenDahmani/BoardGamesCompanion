@@ -32,6 +32,9 @@ class CommunityStore {
   /// For whoever loads something else that comes with the communities.
   final List<Future<void> Function()> onRefreshed = [];
 
+  /// For whoever needs the members of a community that was just loaded.
+  final List<Future<void> Function()> onCommunityLoaded = [];
+
   final Observable<bool> _isSignedIn = Observable(false);
   final Observable<bool> _isLoaded = Observable(false);
   final Observable<CommunityUser?> _me = Observable(null);
@@ -53,6 +56,27 @@ class CommunityStore {
       .where((friendship) => friendship.isAccepted)
       .map((friendship) => friendship.user)
       .toList();
+
+  /// Somebody that the user has seen before, with their photo.
+  CommunityUser? user(String id) => [
+        if (me != null) me!,
+        ...friendships.map((friendship) => friendship.user),
+        for (final community in communities) ...community.members,
+        for (final details in _details.values) ...details.members,
+      ].firstWhereOrNull((user) => user.id == id);
+
+  /// Everybody and everything that may have a picture.
+  Set<String> get pictureIds => {
+        me?.pictureId,
+        for (final friendship in friendships) friendship.user.pictureId,
+        for (final invite in invites) invite.pictureId,
+        for (final community in communities) ...[
+          community.pictureId,
+          for (final member in community.members) member.pictureId,
+        ],
+        for (final details in _details.values)
+          for (final user in [...details.members, ...details.invited]) user.pictureId,
+      }.nonNulls.toSet();
 
   Community? community(String id) => communities.firstWhereOrNull((c) => c.id == id);
   CommunityDetails? details(String communityId) => _details[communityId];
@@ -179,7 +203,7 @@ class CommunityStore {
       return;
     }
 
-    final [friendshipRows, memberRows, inviteRows, tableRows] = await Future.wait([
+    final [friendshipRows, memberRows, everyMemberRows, inviteRows, tableRows] = await Future.wait([
       _client.select('friendships', {
         'select': 'requester_id,is_accepted,'
             'requester:profiles!friendships_requester_id_fkey(*),'
@@ -187,11 +211,13 @@ class CommunityStore {
       }),
       _client.select('community_members', {
         'user_id': 'eq.$userId',
-        'select': 'shares_games,community:communities(id,name,owner_id)',
+        // Older servers don't know all of the columns
+        'select': '*,community:communities(*)',
       }),
+      _client.select('community_members', {'select': 'community_id,user:profiles(*)'}),
       _client.select('community_invites', {
         'user_id': 'eq.$userId',
-        'select': 'community:communities(id,name),'
+        'select': 'community:communities(*),'
             'inviter:profiles!community_invites_invited_by_fkey(*)',
       }),
       _client.selectTables({
@@ -221,6 +247,14 @@ class CommunityStore {
             name: (row['community'] as Json)['name'] as String,
             ownerId: (row['community'] as Json)['owner_id'] as String,
             sharesGames: row['shares_games'] as bool,
+            canShareAllPlays: row.containsKey('shares_all_plays'),
+            sharesAllPlays: row['shares_all_plays'] as bool?,
+            pictureId: (row['community'] as Json)['picture_id'] as String?,
+            members: [
+              for (final memberRow in everyMemberRows)
+                if (memberRow['community_id'] == (row['community'] as Json)['id'])
+                  CommunityUser.fromJson(memberRow['user'] as Json),
+            ]..sort((user, otherUser) => _compareNames(user, otherUser)),
           ),
       ]..sort((community, other) =>
           community.name.toLowerCase().compareTo(other.name.toLowerCase())));
@@ -230,6 +264,7 @@ class CommunityStore {
             communityId: (row['community'] as Json)['id'] as String,
             communityName: (row['community'] as Json)['name'] as String,
             invitedBy: CommunityUser.fromJson(row['inviter'] as Json?, id: '').name,
+            pictureId: (row['community'] as Json)['picture_id'] as String?,
           ),
       ]);
       _replace(tables, tableRows.map((row) => GameTable.fromJson(row)).toList());
@@ -284,6 +319,9 @@ class CommunityStore {
           tables: tableRows.map((row) => GameTable.fromJson(row)).toList(),
           code: codeRows.firstOrNull?['code'] as String?,
         ));
+    for (final load in onCommunityLoaded) {
+      await load();
+    }
   }
 
   Future<void> sendFriendRequest(String username) =>
@@ -291,7 +329,27 @@ class CommunityStore {
   Future<void> acceptFriend(String userId) => _change('accept_friend', {'p_user': userId});
   Future<void> removeFriend(String userId) => _change('remove_friend', {'p_user': userId});
 
-  Future<void> createCommunity(String name) => _change('create_community', {'p_name': name});
+  /// The [logo] is a small JPEG in base64.
+  Future<void> createCommunity(String name, {String? logo}) async {
+    final id = await _client.call('create_community', {'p_name': name}) as String?;
+    try {
+      if (logo != null) {
+        await setPicture(logo, communityId: id);
+      }
+    } finally {
+      // The community exists either way
+      await refresh();
+    }
+  }
+
+  /// Changes the logo of a community, or without a [communityId] the photo of the user.
+  /// Null takes the picture away.
+  Future<void> setPicture(String? picture, {String? communityId}) =>
+      _change('set_picture', {'p_community': communityId, 'p_image': picture});
+
+  Future<void> setSharesAllPlays(String communityId, {required bool isShared}) =>
+      _change('set_shares_all_plays', {'p_community': communityId, 'p_shares': isShared});
+
   Future<void> joinWithCode(String code) => _change('join_with_code', {'p_code': code});
   Future<void> answerInvite(String communityId, {required bool isAccepted}) =>
       _change('answer_invite', {'p_community': communityId, 'p_accept': isAccepted});

@@ -72,6 +72,7 @@ import 'stores/community_media_store.dart';
 import 'stores/community_plays_store.dart';
 import 'stores/community_store.dart';
 import 'stores/community_token_store.dart';
+import 'stores/game_owners_store.dart';
 import 'stores/player_extras_store.dart';
 import 'stores/players_store.dart';
 import 'stores/playthroughs_store.dart';
@@ -418,6 +419,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               builder: (_) => ShelfScanPage(
                 reader: getIt<ShelfReader>(),
                 comparer: getIt<ShelfComparer>(),
+                ownersStore: getIt<GameOwnersStore>(),
               ),
             );
 

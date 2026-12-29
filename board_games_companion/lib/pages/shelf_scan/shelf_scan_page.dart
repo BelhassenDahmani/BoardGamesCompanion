@@ -13,12 +13,15 @@ import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../common/enums/collection_type.dart';
 import '../../extensions/string_extensions.dart';
 import '../../models/api/board_game_type.dart';
 import '../../models/api/search/board_game_search_dto.dart';
+import '../../models/hive/board_game_details.dart';
 import '../../models/shelf_scan.dart';
 import '../../services/shelf_comparer.dart';
 import '../../services/shelf_reader.dart';
+import '../../stores/game_owners_store.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../utilities/screen_keeper.dart';
 import '../../widgets/board_games/games_sliver.dart';
@@ -40,6 +43,7 @@ class ShelfScanPage extends StatefulWidget {
   const ShelfScanPage({
     required this.reader,
     required this.comparer,
+    required this.ownersStore,
     this.imagePicker,
     super.key,
   });
@@ -48,6 +52,7 @@ class ShelfScanPage extends StatefulWidget {
 
   final ShelfReader reader;
   final ShelfComparer comparer;
+  final GameOwnersStore ownersStore;
   final ImagePicker? imagePicker;
 
   @override
@@ -76,6 +81,13 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
   final Map<String, ShelfTitle> _unknown = {};
   final Set<String> _ownedNames = {};
   bool _hasResults = false;
+
+  /// Everything that was read, to compare it with the games of somebody else.
+  final List<ShelfTitle> _titles = [];
+  bool _isOfFriend = false;
+
+  /// Whose games they are, null when they are the user's or nobody was picked.
+  GameOwner? _friend;
   bool _isOnlyUnsure = false;
   _Sort _sort = _Sort.name;
 
@@ -206,6 +218,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         title: AppText.shelfPhotos,
         count: _photos.isEmpty ? null : _photos.length,
         children: [
+          ..._whose(),
           Text(
             '${AppText.shelfPhotosHint}\n\n${AppText.shelfPrivacy}',
             style: AppTheme.theme.textTheme.titleMedium,
@@ -242,6 +255,100 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
             ),
         ],
       );
+
+  List<Widget> _whose() => [
+        Text(AppText.shelfWhose, style: AppTheme.theme.textTheme.bodyLarge),
+        const SizedBox(height: Dimensions.standardSpacing),
+        Wrap(
+          spacing: Dimensions.standardSpacing,
+          runSpacing: Dimensions.standardSpacing,
+          children: [
+            _choice(
+              AppText.shelfMine,
+              AppIcons.gameShelf,
+              isActive: !_isOfFriend,
+              onTap: () => _changeOwner(isOfFriend: false),
+            ),
+            _choice(
+              AppText.shelfFriends,
+              AppIcons.friendsGames,
+              isActive: _isOfFriend,
+              onTap: () => _changeOwner(isOfFriend: true, friend: _friend),
+            ),
+            if (_isOfFriend)
+              _choice(
+                _friend?.name ?? AppText.shelfPickFriend,
+                AppIcons.edit,
+                isActive: _friend != null,
+                onTap: () => _pickFriend(),
+              ),
+          ],
+        ),
+        const SizedBox(height: Dimensions.standardSpacing),
+      ];
+
+  Widget _choice(
+    String label,
+    IconData icon, {
+    required bool isActive,
+    required VoidCallback onTap,
+  }) =>
+      InkWell(
+        onTap: _isBusy ? null : onTap,
+        child: StatsFilterChip(label: label, icon: icon, isActive: isActive),
+      );
+
+  Future<void> _pickFriend() async {
+    final friend = await Navigator.push<GameOwner>(
+      context,
+      MaterialPageRoute<GameOwner>(
+        settings: const RouteSettings(name: SearchSelectionPage.playersPageRoute),
+        builder: (_) => SearchSelectionPage<GameOwner>(
+          title: AppText.shelfPickFriend,
+          searchHint: AppText.playerPageSearchHintText,
+          items: widget.ownersStore.people,
+          nameOf: (owner) => owner.name,
+        ),
+      ),
+    );
+    if (friend != null && mounted) {
+      await _changeOwner(isOfFriend: true, friend: friend);
+    }
+  }
+
+  /// What is missing depends on whose games they are. The photos don't have to be read again.
+  Future<void> _changeOwner({required bool isOfFriend, GameOwner? friend}) async {
+    if (isOfFriend == _isOfFriend && friend == _friend) {
+      return;
+    }
+
+    setState(() {
+      _isOfFriend = isOfFriend;
+      _friend = friend;
+      _missing.clear();
+      _pickedIds.clear();
+      _unknown.clear();
+      _ownedNames.clear();
+    });
+    if (_titles.isNotEmpty) {
+      await _run(AppText.shelfReading, () => _compare(_titles.toList()));
+    }
+  }
+
+  bool _isThere(BoardGameDetails game) {
+    if (!_isOfFriend) {
+      return game.isOwned ?? false;
+    }
+
+    return (game.isFriends ?? false) &&
+        (_friend == null || widget.ownersStore.ownersOf(game).contains(_friend));
+  }
+
+  String get _place => switch ((_isOfFriend, _friend)) {
+        (false, _) => AppText.shelfPlaceMine,
+        (true, null) => AppText.shelfPlaceFriends,
+        (true, final friend?) => sprintf(AppText.shelfPlaceFriendFormat, [friend.name]),
+      };
 
   Widget _preview(int index) => Stack(
         children: [
@@ -314,6 +421,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
           setState(() => _photos.removeAt(0));
         }
         if (titles.isNotEmpty) {
+          _titles.addAll(titles);
           await _compare(titles);
         } else if (problem == null) {
           _setOutcome(AppText.shelfFailedTitle, AppText.shelfNothing);
@@ -326,6 +434,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
   Future<void> _compare(List<ShelfTitle> titles) async {
     final comparison = await widget.comparer.compare(
       titles,
+      isThere: _isThere,
       onProgress: (done, total) => _setStatus(
         sprintf(AppText.shelfLookingUpFormat, [done + 1, total]),
         done / total,
@@ -401,7 +510,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         ],
       ),
       StatisticsCard(
-        title: AppText.shelfMissing,
+        title: sprintf(AppText.shelfMissingFormat, [_place]),
         count: _missing.length,
         children: [
           if (_missing.isEmpty)
@@ -438,7 +547,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         ),
       if (ownedNames.isNotEmpty)
         StatisticsCard(
-          title: AppText.shelfOwned,
+          title: sprintf(AppText.shelfOwnedFormat, [_place]),
           count: _ownedNames.length,
           children: [
             for (final name in ownedNames)
@@ -539,7 +648,8 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
   void _replace(ShelfMatch match, BoardGameSearchResultDto game) => setState(() {
         _missing.remove(match.game!.id);
         _pickedIds.remove(match.game!.id);
-        if (widget.comparer.isOwned(game.id)) {
+        final knownGame = widget.comparer.gameOf(game.id);
+        if (knownGame != null && _isThere(knownGame)) {
           _ownedNames.add(game.name);
         } else {
           _missing[game.id] = ShelfMatch(
@@ -561,7 +671,11 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
     }
 
     setState(onCorrected);
-    await _run(AppText.shelfReading, () => _compare([ShelfTitle(name: correctName.trim())]));
+    final title = ShelfTitle(name: correctName.trim());
+    _titles
+      ..removeWhere((title) => title.name == name)
+      ..add(title);
+    await _run(AppText.shelfReading, () => _compare([title]));
   }
 
   Widget _addButton() {
@@ -583,10 +697,19 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
   }
 
   Future<void> _add(List<BoardGameSearchResultDto> games) => _run(AppText.shelfAdding, () async {
-        final numberOfAdded = await widget.comparer.add(
+        final friend = _friend;
+        await widget.comparer.add(
           games,
+          collection: _isOfFriend ? CollectionType.friends : CollectionType.owned,
           onProgress: (done, total) => _setStatus(AppText.shelfAdding, done / total),
         );
+        if (_isOfFriend && friend != null) {
+          for (final game in games) {
+            if (widget.comparer.gameOf(game.id) case final boardGame?) {
+              await widget.ownersStore.addOwner(boardGame, friend);
+            }
+          }
+        }
         if (!mounted) {
           return;
         }
@@ -598,7 +721,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
             _ownedNames.add(game.name);
           }
         });
-        _show(sprintf(AppText.shelfAddedFormat, [numberOfAdded]));
+        _show(sprintf(AppText.shelfAddedFormat, [_place, games.length]));
       });
 
   // ------------------------------------------------------------------ helpers

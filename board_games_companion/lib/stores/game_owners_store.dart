@@ -46,6 +46,23 @@ class GameOwnersStore {
     return owners;
   });
 
+  /// Everybody but the user: the players of this phone, friends and members of the communities.
+  List<GameOwner> get people => {
+        for (final player in _playersStore.activePlayers)
+          if (player.id != _extrasStore.myPlayerId)
+            GameOwner(id: player.id, name: player.name ?? ''),
+        for (final user in [
+          ..._communityStore.friends,
+          for (final community in _communityStore.communities) ...community.members,
+        ])
+          if (user.id != _communityStore.me?.id)
+            if (_resolve(user.id, user.name) case final owner?) owner,
+      }.sortedBy((owner) => owner.name.toLowerCase());
+
+  /// Adds an owner to the ones that the game already has.
+  Future<void> addOwner(BoardGameDetails boardGame, GameOwner owner) =>
+      setOwners(boardGame, {...ownersOf(boardGame), owner}.toList());
+
   /// Whoever can be picked as the owner of a game.
   List<GameOwner> candidatesFor(BoardGameDetails boardGame) => {
         ...ownersOf(boardGame),

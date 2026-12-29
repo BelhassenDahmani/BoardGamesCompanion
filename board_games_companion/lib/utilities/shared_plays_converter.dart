@@ -15,7 +15,8 @@ import '../models/hive/score_game_results.dart';
 import '../models/play_stats_filter.dart';
 import '../stores/community_store.dart';
 
-/// The plays of this phone that another member took part in, as they are sent to the server.
+/// The plays of this phone that another member took part in, or all of the ones with the user when
+/// [isEverything], as they are sent to the server.
 ///
 /// Nobody else is named: whoever isn't in [userIdsByPlayerId] is only sent as a score.
 List<Json> createSharedPlays({
@@ -25,12 +26,15 @@ List<Json> createSharedPlays({
   required Iterable<Score> scores,
   required Map<String, BoardGameDetails> boardGamesById,
   required Map<String, String> firstPlayerIds,
+  bool isEverything = false,
 }) {
   final scoresByPlaythroughId = groupBy(scores, (Score score) => score.playthroughId);
   return [
     for (final playthrough in playthroughs)
       if (boardGamesById[playthrough.boardGameId] != null &&
-          playthrough.playerIds.any((id) => (userIdsByPlayerId[id] ?? myUserId) != myUserId))
+          playthrough.playerIds.any((id) =>
+              (userIdsByPlayerId[id] ?? myUserId) != myUserId ||
+              (isEverything && userIdsByPlayerId[id] == myUserId)))
         _createSharedPlay(
           playthrough,
           boardGamesById[playthrough.boardGameId]!,

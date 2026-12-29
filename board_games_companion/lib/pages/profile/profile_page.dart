@@ -58,6 +58,7 @@ class _ProfilePageState extends State<ProfilePage>
     with CommunityActions, AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   static const double _avatarSize = 96;
   static const double _editIconSize = 18;
+  static const double _logoSize = 40;
 
   final _scope = ValueNotifier<PlayerStatisticsScope?>(null);
   late final _tabController =
@@ -208,7 +209,10 @@ class _ProfilePageState extends State<ProfilePage>
       padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
       child: Column(
         children: [
-          if (me != null) PlayerStatisticsAvatar(player: me, size: _avatarSize),
+          if (me != null)
+            PlayerStatisticsAvatar(player: me, size: _avatarSize)
+          else if (_store.me != null)
+            CommunityUserAvatar(user: _store.me!, size: _avatarSize),
           const SizedBox(height: Dimensions.standardSpacing),
           InkWell(
             onTap: isBusy ? null : () => _rename(name),
@@ -239,6 +243,12 @@ class _ProfilePageState extends State<ProfilePage>
             Text(
               sprintf(AppText.profileBggFormat, [me!.bggName]),
               style: AppTheme.theme.textTheme.titleMedium,
+            ),
+          if (me != null && _store.me != null)
+            Text(
+              AppText.profileSeenHint,
+              style: AppTheme.theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
             ),
           if (me != null)
             CommunityTextButton(
@@ -360,7 +370,12 @@ class _ProfilePageState extends State<ProfilePage>
         children: [
           for (final community in _store.communities)
             PlayerStatisticsRow(
-              leading: const AppIcon(AppIcons.community),
+              leading: CommunityPicture(
+                pictureId: community.pictureId,
+                name: community.name,
+                size: _logoSize,
+                isRound: false,
+              ),
               title: community.name,
               onTap: () => Navigator.pushNamed(
                 context,

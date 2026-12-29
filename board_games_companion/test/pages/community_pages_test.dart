@@ -399,7 +399,7 @@ void main() {
       server.requests.firstWhere((request) => request.path == '/auth/v1/user').body,
       {'password': 'new password'},
     );
-    expect(find.text(AppText.communityMine), findsOneWidget);
+    expect(find.text('TNDice'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -675,7 +675,9 @@ void main() {
         mediaStore: server.mediaStore,
       ),
     );
-    await tester.tap(find.text('blake').last);
+    await tester.tap(find.textContaining(AppText.communityTabFriends));
+    await settle(tester);
+    await tester.tap(find.text('blake'));
     await settle(tester);
     await tester.tap(find.text('Invite to TNDice'));
     await settle(tester);
@@ -683,6 +685,81 @@ void main() {
       'p_community': FakeCommunityServer.communityId,
       'p_username': 'blake',
     });
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a friend with another name WHEN opening the friends THEN both names are there',
+      (tester) async {
+    server
+      ..blakeName = 'NYX'
+      ..pictureId = 'picture';
+    await signIn(tester);
+    await pump(
+      tester,
+      CommunityPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+      ),
+    );
+    expect(find.text('3 members, ${AppText.communityOwner}'), findsOneWidget);
+    // The logo and the face of Blake
+    expect(find.byType(Image), findsNWidgets(2));
+    await tester.tap(find.textContaining(AppText.communityTabFriends));
+    await settle(tester);
+    expect(find.text('NYX'), findsOneWidget);
+    expect(find.text('@blake'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a new member WHEN joining THEN they decide what to share', (tester) async {
+    await signIn(tester);
+    await pump(
+      tester,
+      CommunityPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        mediaStore: server.mediaStore,
+      ),
+    );
+    server.asksAboutPlays = true;
+    await tester.tap(find.text(AppText.communityAccept).first);
+    await settle(tester);
+    expect(find.text('Show all your plays to TNDice?'), findsOneWidget);
+    await tester.tap(find.text(AppText.shareAllYes));
+    await settle(tester);
+    expect(server.parametersOf('set_shares_all_plays'), {
+      'p_community': FakeCommunityServer.communityId,
+      'p_shares': true,
+    });
+    expect(server.store.communities.single.sharesAllPlays, isTrue);
+    // Everything of the user is sent now
+    final plays = server.parametersOf('share_plays')!['p_plays'] as List<dynamic>;
+    expect(plays, isNotEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN plays WHEN opening the crowns THEN every game has a king or somebody close',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    await tester.ensureVisible(find.widgetWithText(Tab, AppText.championCrowns));
+    await tester.tap(find.widgetWithText(Tab, AppText.championCrowns));
+    await settle(tester);
+    expect(find.text(AppText.crownsLeaderboard), findsOneWidget);
+    expect(find.textContaining('Games: 2, crowns: 2'), findsOneWidget);
+    await tester.tap(find.text(AppText.crownsAll));
+    await settle(tester);
+    await tester.tap(find.text(AppText.crownsToTake).last);
+    await settle(tester);
+    expect(find.textContaining('Games: 0, crowns: 0'), findsOneWidget);
+    await tester.tap(find.text(AppText.crownsToTake));
+    await settle(tester);
+    await tester.tap(find.text(AppText.crownsMine).last);
+    await settle(tester);
+    await tester.tap(find.text('Brass').last);
+    await settle(tester);
+    expect(pushedRoutes.last.name, PlayerPlaysPage.pageRoute);
     expect(tester.takeException(), isNull);
   });
 

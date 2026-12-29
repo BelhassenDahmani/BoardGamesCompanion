@@ -55,11 +55,15 @@ void main() {
       home: ShelfScanPage(
         reader: server.reader,
         comparer: server.comparer,
+        ownersStore: server.ownersStore,
         imagePicker: imagePicker,
       ),
     ));
     await settle(tester);
   }
+
+  int photoRequests() =>
+      server.requests.where((request) => request.url.path.contains('generateContent')).length;
 
   testWidgets('GIVEN no key WHEN pasting one THEN photos can be picked', (tester) async {
     await pump(tester);
@@ -141,6 +145,37 @@ void main() {
         .cast<BoardGameDetails>();
     expect(added.map((game) => game.id), unorderedEquals(['10', '21', '30']));
     expect(find.text(AppText.shelfNothingMissing), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN the shelf of a friend WHEN adding games THEN they are theirs',
+      (tester) async {
+    await tester.runAsync(() => server.saveKeys());
+    await pump(tester);
+    await tester.tap(find.text(AppText.photosFromGallery));
+    await settle(tester);
+    await tester.tap(find.text(AppText.shelfRead));
+    await settle(tester);
+    expect(find.text('Add 2 games'), findsOneWidget);
+
+    // Without reading the photo again
+    final numberOfPhotos = photoRequests();
+    await tester.tap(find.text(AppText.shelfFriends));
+    await settle(tester);
+    await tester.tap(find.text(AppText.shelfPickFriend));
+    await settle(tester);
+    await tester.tap(find.text('Blake'));
+    await settle(tester);
+    expect(photoRequests(), numberOfPhotos);
+    expect(find.textContaining('Not in the games of Blake'), findsWidgets);
+
+    await tester.tap(find.textContaining(RegExp(r'^Add \d+ games$')));
+    await settle(tester);
+    final added = verify(() => server.data.boardGamesStore.addOrUpdateBoardGame(captureAny()))
+        .captured
+        .cast<BoardGameDetails>();
+    expect(added, isNotEmpty);
+    expect(added.every((game) => game.isFriends ?? false), isTrue);
     expect(tester.takeException(), isNull);
   });
 }

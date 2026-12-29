@@ -27,18 +27,20 @@ class ShelfComparer {
   final BoardGamesStore _boardGamesStore;
   final BggTokenService _tokenService;
 
-  Iterable<BoardGameDetails> get _ownedGames =>
-      _boardGamesStore.allBoardGames.where((game) => game.isOwned ?? false);
+  static bool _isMine(BoardGameDetails game) => game.isOwned ?? false;
 
-  bool isOwned(String id) => _boardGamesStore.allBoardGamesMap[id]?.isOwned ?? false;
+  BoardGameDetails? gameOf(String id) => _boardGamesStore.allBoardGamesMap[id];
 
   Future<ShelfComparison> compare(
     List<ShelfTitle> titles, {
+    bool Function(BoardGameDetails game) isThere = _isMine,
     void Function(int done, int total)? onProgress,
   }) async {
+    final ownedGames = _boardGamesStore.allBoardGames.where(isThere).toList();
+    final ownedIds = {for (final game in ownedGames) game.id};
     final ownedNames = <String>{};
     final titlesToFind = <ShelfTitle>[];
-    final ownedByTitle = {for (final game in _ownedGames) simplifyTitle(game.name): game.name};
+    final ownedByTitle = {for (final game in ownedGames) simplifyTitle(game.name): game.name};
     for (final title in titles) {
       final ownedName = ownedByTitle[simplifyTitle(title.name)];
       ownedName == null ? titlesToFind.add(title) : ownedNames.add(ownedName);
@@ -76,7 +78,7 @@ class ShelfComparer {
       // Another edition with the same name is still the same game
       final bestRank = candidates.isEmpty ? null : ranks[candidates.first.id];
       final owned = candidates
-          .firstWhereOrNull((game) => ranks[game.id] == bestRank && isOwned(game.id));
+          .firstWhereOrNull((game) => ranks[game.id] == bestRank && ownedIds.contains(game.id));
       if (owned != null) {
         ownedNames.add(owned.name);
       } else if (candidates.isNotEmpty) {
@@ -94,7 +96,7 @@ class ShelfComparer {
         );
       } else {
         final ownedGame =
-            _ownedGames.firstWhereOrNull((game) => isSameOrLongerTitle(game.name, title.name));
+            ownedGames.firstWhereOrNull((game) => isSameOrLongerTitle(game.name, title.name));
         ownedGame == null ? unknown.add(title) : ownedNames.add(ownedGame.name);
       }
     }
@@ -107,10 +109,11 @@ class ShelfComparer {
     );
   }
 
-  /// Adds the games to the collection of the user, returns how many. What BGG knows about their
+  /// Adds the games to a collection, returns how many are new in it. What BGG knows about their
   /// expansions follows, it links the ones on the shelf to their base games.
   Future<int> add(
     List<BoardGameSearchResultDto> games, {
+    CollectionType collection = CollectionType.owned,
     void Function(int done, int total)? onProgress,
   }) async {
     final addedIds = <String>[];
@@ -118,11 +121,13 @@ class ShelfComparer {
       onProgress?.call(index, 2 * games.length);
       final boardGame =
           _boardGamesStore.allBoardGamesMap[game.id] ?? BoardGameDetails.fromSearchResult(game);
-      if (boardGame.isOwned ?? false) {
+      final isThere =
+          collection == CollectionType.friends ? boardGame.isFriends : boardGame.isOwned;
+      if (isThere ?? false) {
         continue;
       }
 
-      await _boardGamesStore.addOrUpdateBoardGame(boardGame.toggleCollection(CollectionType.owned));
+      await _boardGamesStore.addOrUpdateBoardGame(boardGame.toggleCollection(collection));
       addedIds.add(game.id);
     }
     for (final (index, id) in addedIds.indexed) {

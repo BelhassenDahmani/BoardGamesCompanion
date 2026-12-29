@@ -40,6 +40,7 @@ import 'stores/community_plays_store.dart' as _i748;
 import 'stores/community_store.dart' as _i747;
 import 'stores/community_token_store.dart' as _i755;
 import 'stores/bgg_ranking_store.dart' as _i757;
+import 'stores/community_pictures_store.dart' as _i758;
 import 'stores/game_owners_store.dart' as _i756;
 import 'stores/player_extras_store.dart' as _i743;
 import 'pages/players/players_view_model.dart' as _i441;
@@ -227,6 +228,13 @@ _i174.GetIt $initGetIt(
         gh<_i748.CommunityPlaysStore>(),
         gh<_i751.CommunityNotifier>(),
         gh<_i750.CommunityNotifications>(),
+      ));
+  gh.singleton<_i758.CommunityPicturesStore>(() => _i758.CommunityPicturesStore(
+        gh<_i746.CommunityClient>(),
+        gh<_i747.CommunityStore>(),
+        gh<_i182.PlayersStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+        gh<_i207.FileService>(),
       ));
   gh.singleton<_i749.CommunityMediaStore>(() => _i749.CommunityMediaStore(
         gh<_i746.CommunityClient>(),

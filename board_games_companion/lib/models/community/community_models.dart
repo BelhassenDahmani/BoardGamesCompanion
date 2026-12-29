@@ -4,13 +4,19 @@ typedef Json = Map<String, dynamic>;
 
 @immutable
 class CommunityUser {
-  const CommunityUser({required this.id, required this.username, this.displayName});
+  const CommunityUser({
+    required this.id,
+    required this.username,
+    this.displayName,
+    this.pictureId,
+  });
 
   /// The profile comes without an id when the row around it already has it.
   factory CommunityUser.fromJson(Json? json, {String? id}) => CommunityUser(
         id: id ?? json!['id'] as String,
         username: json?['username'] as String? ?? '?',
         displayName: json?['display_name'] as String?,
+        pictureId: json?['picture_id'] as String?,
       );
 
   final String id;
@@ -20,6 +26,9 @@ class CommunityUser {
 
   /// What the user wants to be called, null until they have chosen.
   final String? displayName;
+
+  /// Changes together with the photo, null without one.
+  final String? pictureId;
 
   bool get hasDisplayName => displayName != null && displayName != username;
 
@@ -52,6 +61,10 @@ class Community {
     required this.name,
     required this.ownerId,
     required this.sharesGames,
+    this.canShareAllPlays = false,
+    this.sharesAllPlays,
+    this.pictureId,
+    this.members = const [],
   });
 
   final String id;
@@ -60,6 +73,16 @@ class Community {
 
   /// Whether the user shows their own games to this community.
   final bool sharesGames;
+
+  /// Whether the server knows about it already.
+  final bool canShareAllPlays;
+
+  /// Whether the user also shows the plays without other members. Null until they were asked.
+  final bool? sharesAllPlays;
+
+  /// The logo, null without one.
+  final String? pictureId;
+  final List<CommunityUser> members;
 }
 
 @immutable
@@ -68,11 +91,13 @@ class CommunityInvite {
     required this.communityId,
     required this.communityName,
     required this.invitedBy,
+    this.pictureId,
   });
 
   final String communityId;
   final String communityName;
   final String invitedBy;
+  final String? pictureId;
 }
 
 /// A game with everyone in the community who owns it.

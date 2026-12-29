@@ -9,6 +9,7 @@ import '../../common/app_theme.dart';
 import '../../models/community/community_models.dart';
 import '../../models/hive/player.dart';
 import '../../stores/community_plays_store.dart';
+import '../../stores/community_store.dart';
 import '../../utilities/shared_plays_converter.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -21,6 +22,7 @@ import 'community_widgets.dart';
 /// Shares the plays with the other members: who is who on this phone, and the ranking.
 class CommunityStatisticsCard extends StatefulWidget {
   const CommunityStatisticsCard({
+    required this.store,
     required this.playsStore,
     required this.communityId,
     required this.members,
@@ -28,6 +30,7 @@ class CommunityStatisticsCard extends StatefulWidget {
     super.key,
   });
 
+  final CommunityStore store;
   final CommunityPlaysStore playsStore;
   final String communityId;
   final List<CommunityUser> members;
@@ -55,6 +58,7 @@ class _CommunityStatisticsCardState extends State<CommunityStatisticsCard>
   Widget build(BuildContext context) => Observer(
         builder: (context) {
           final plays = _store.of(widget.communityId);
+          final community = widget.store.community(widget.communityId);
           final unknownMembers =
               widget.members.where((member) => _store.playerOf(member) == null).toList();
           return StatisticsCard(
@@ -78,6 +82,24 @@ class _CommunityStatisticsCardState extends State<CommunityStatisticsCard>
                     : (isShared) =>
                         run(() => _store.setShared(widget.communityId, isShared: isShared)),
               ),
+              if (community?.canShareAllPlays ?? false)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: AppColors.accentColor,
+                  title: Text(
+                    AppText.shareAllSwitch,
+                    style: AppTheme.theme.textTheme.bodyLarge,
+                  ),
+                  subtitle: Text(
+                    AppText.shareAllSwitchHint,
+                    style: AppTheme.theme.textTheme.titleMedium,
+                  ),
+                  value: (plays?.isShared ?? false) && (community!.sharesAllPlays ?? false),
+                  onChanged: isBusy || !(plays?.isShared ?? false)
+                      ? null
+                      : (isShared) =>
+                          run(() => _store.setAllShared(widget.communityId, isShared: isShared)),
+                ),
               for (final member in unknownMembers) _question(member),
               PlayerStatisticsRow(
                 leading: const AppIcon(AppIcons.ranking),

@@ -910,9 +910,41 @@ class AppText {
   static const memberStatsPlaysFormat = '%i shared plays';
   static const championFormat = '%s is the one to beat';
   static const championWinRateFormat = '%s %i%%';
+  static const communityTabMine = 'My communities';
+  static const communityTabFriends = 'My friends';
+  static const communityMembersFormat = '%i members';
+  static const communityOneMember = '1 member';
+  static const communityNone =
+      'You are in no community yet. Join one with the code of a friend, or create your own.';
+  static const communityNoFriends = 'No friends yet. Add them by their username.';
+  static const communitySearchFriends = 'Search for a friend';
+  static const communityLogo = 'Logo';
+  static const communityAddLogo = 'Add a logo';
+  static const communityChangeLogo = 'Change the logo';
+  static const communityRemoveLogo = 'Remove the logo';
+  static const communityBadPicture = 'This file is not a picture that can be used.';
+  static const profileSeenHint = 'Your friends and communities see this photo and this name.';
+  static const shareAllTitleFormat = 'Show all your plays to %s?';
+  static const shareAllText =
+      'The members already see the plays that you log with one of them.\n\nIf you share all your plays, they also see your solo games and the ones with family or other friends, and so your full statistics. People outside the community stay anonymous.\n\nYou can change this at any time in the members of the community.';
+  static const shareAllYes = 'Share all my plays';
+  static const shareAllNo = 'Only plays with members';
+  static const shareAllSwitch = 'Share all my plays';
+  static const shareAllSwitchHint = 'Also solo and with people outside the community.';
+  static const crownsAll = 'All games';
+  static const crownsMine = 'My crowns';
+  static const crownsToTake = 'To take';
+  static const crownsCountFormat = 'Games: %i, crowns: %i';
+  static const crownsNone = 'No competitive plays in this community yet.';
+  static const crownsJoin = 'Join a community to see who is the king or queen of each game.';
+  static const crownsKingFormat = '%s, %s';
+  static const crownsClosestFormat = '%s is the closest: %i wins in a row to go';
+  static const crownsClosestOneFormat = '%s is the closest: 1 win to go';
+  static const crownsLeaderboard = 'Kings and queens';
   static const crownsHint = 'Tap a game to see its plays.';
   static const crownsSortName = 'Name';
   static const crownsSortWinRate = 'Win rate';
+  static const crownsSortClosest = 'Closest to the crown';
   static const crownsSortPlays = 'Plays';
   static const ownersFormat = 'Owner: %s';
   static const ownersUnknown = 'No owner yet';
@@ -971,12 +1003,19 @@ class AppText {
       'This can take up to 3 minutes per photo. Keep the app open until it is done.';
   static const shelfFailedTitle = 'It did not work';
   static const shelfDoneTitle = 'Done';
-  static const shelfSummaryFormat = 'Read: %i. Not in your games: %i. Already there: %i.';
+  static const shelfSummaryFormat = 'Read: %i. Missing: %i. Already there: %i.';
   static const shelfErrorUnexpected = 'Something went wrong';
   static const shelfLookingUpFormat = 'Looking up game %i of %i...';
   static const shelfNothing =
       'No games found on the photo. Try again from closer by, with more light.';
-  static const shelfMissing = 'Not in my games';
+  static const shelfWhose = 'Whose games are these?';
+  static const shelfMine = 'Mine';
+  static const shelfFriends = 'A friend\'s';
+  static const shelfPickFriend = 'Which friend?';
+  static const shelfPlaceMine = 'my games';
+  static const shelfPlaceFriends = 'Friends Games';
+  static const shelfPlaceFriendFormat = 'the games of %s';
+  static const shelfMissingFormat = 'Not in %s';
   static const shelfMissingHint =
       'Tick the ones to add. Tap a game when it is the wrong one or another edition.';
   static const shelfNothingMissing = 'All games that were recognised are in your list.';
@@ -984,7 +1023,7 @@ class AppText {
   static const shelfPickNone = 'Tick none';
   static const shelfUnknown = 'Not found on BGG';
   static const shelfUnknownHint = 'Tap a name to correct it and search again.';
-  static const shelfOwned = 'Already in my games';
+  static const shelfOwnedFormat = 'Already in %s';
   static const shelfOnlyUnsure = 'Only unsure';
   static const shelfUnsureFormat = 'Not sure, read as "%s"';
   static const shelfExpansion = 'expansion';
@@ -996,7 +1035,7 @@ class AppText {
   static const shelfAddOne = 'Add 1 game';
   static const shelfAddFormat = 'Add %i games';
   static const shelfAdding = 'Adding...';
-  static const shelfAddedFormat = 'Added to your games: %i';
+  static const shelfAddedFormat = 'Added to %s: %i';
   static const shelfErrorPhoto = 'This photo can not be read.';
   static const shelfErrorKey = 'Google does not accept this key. Copy it again, or create another.';
   static const shelfErrorCountry = 'Google does not offer free keys in your country.';
@@ -1176,6 +1215,7 @@ class AppText {
     'user_not_found': 'Nobody has this username.',
     'that_is_you': 'This is you.',
     'invalid_name': 'The name needs 2 to 40 characters.',
+    'invalid_picture': 'This picture cannot be used.',
     'too_many': 'That is too many.',
     'wrong_code': 'This code does not work.',
     'already_member': 'Already a member.',

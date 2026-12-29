@@ -119,6 +119,21 @@ create table if not exists public.photos (
 );
 create index if not exists photos_community on public.photos (community_id);
 
+-- Whether the user also shows the plays without any other member. Null until they were asked.
+alter table public.community_members add column if not exists shares_all_plays boolean;
+
+-- The photo of a user or the logo of a community, small enough to live in the database. A new
+-- picture gets a new id, so the phones know when to load it again.
+create table if not exists public.pictures (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid unique references public.profiles (id) on delete cascade,
+  community_id uuid unique references public.communities (id) on delete cascade,
+  image text not null check (char_length(image) between 100 and 150000),
+  check ((user_id is null) <> (community_id is null))
+);
+alter table public.profiles add column if not exists picture_id uuid;
+alter table public.communities add column if not exists picture_id uuid;
+
 -- Links to videos about a game.
 create table if not exists public.guides (
   id uuid primary key default gen_random_uuid(),
@@ -251,7 +266,7 @@ begin
   foreach v_table in array array[
     'profiles', 'friendships', 'communities', 'community_codes', 'community_members',
     'community_invites', 'shared_games', 'shared_plays', 'photos', 'guides', 'game_tables',
-    'table_players', 'table_options', 'table_votes', 'community_tokens'
+    'table_players', 'table_options', 'table_votes', 'community_tokens', 'pictures'
   ] loop
     execute format('alter table public.%I enable row level security', v_table);
     execute format('drop policy if exists "read" on public.%I', v_table);
@@ -267,6 +282,8 @@ create policy "read" on public.friendships for select to authenticated
   using (auth.uid() in (requester_id, addressee_id));
 create policy "read" on public.communities for select to authenticated
   using (private.can_see_community(id));
+create policy "read" on public.pictures for select to authenticated
+  using (private.can_see_profile(user_id) or private.can_see_community(community_id));
 create policy "read" on public.community_codes for select to authenticated
   using (exists (
     select 1 from public.communities c where c.id = community_id and c.owner_id = auth.uid()
@@ -426,6 +443,33 @@ begin
   if not found then
     raise exception 'no_profile';
   end if;
+end;
+$$;
+
+-- The photo of the user, or the logo of a community of theirs. No image takes it away.
+create or replace function public.set_picture(p_community uuid, p_image text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_id uuid;
+begin
+  if p_community is not null then
+    perform private.require_owner(p_community);
+    v_me := null;
+  end if;
+  -- Only JPEG
+  if p_image is not null and (
+    p_image !~ '^/9j/[A-Za-z0-9+/]+={0,2}$' or char_length(p_image) not between 100 and 150000
+  ) then
+    raise exception 'invalid_picture';
+  end if;
+  delete from public.pictures where user_id = v_me or community_id = p_community;
+  if p_image is not null then
+    insert into public.pictures (user_id, community_id, image)
+    values (v_me, p_community, p_image) returning id into v_id;
+  end if;
+  update public.profiles set picture_id = v_id where id = v_me;
+  update public.communities set picture_id = v_id where id = p_community;
 end;
 $$;
 
@@ -688,6 +732,12 @@ returns void language sql security definer set search_path = '' as $$
   where community_id = p_community and user_id = auth.uid();
 $$;
 
+create or replace function public.set_shares_all_plays(p_community uuid, p_shares boolean)
+returns void language sql security definer set search_path = '' as $$
+  update public.community_members set shares_all_plays = p_shares
+  where community_id = p_community and user_id = auth.uid();
+$$;
+
 -- Replaces everything that was shared before.
 create or replace function public.share_plays(p_plays jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -721,7 +771,8 @@ end;
 $$;
 
 -- The plays recorded by members who share theirs. Whoever doesn't share, or isn't a member, has
--- no name in them, except for themselves.
+-- no name in them, except for themselves. Plays without another user of the app are only there when
+-- their recorder wants to show all of them.
 create or replace function public.community_plays(p_community uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -755,7 +806,12 @@ begin
           and m.user_id::text = x.e ->> 'user_id' and (m.shares_plays or m.user_id = v_me)
         left join public.profiles u on u.id = m.user_id
       ) q
-      where q.members > 0
+      where q.members > 0 and (
+        coalesce(r.shares_all_plays, false) or exists (
+          select 1 from jsonb_array_elements(p.players) e
+          where e ->> 'user_id' <> p.recorder_id::text
+        )
+      )
     ), '[]'::jsonb)
   );
 end;
@@ -1177,7 +1233,7 @@ begin
   for v_function in
     select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in (
-      'create_profile', 'set_display_name', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
+      'create_profile', 'set_display_name', 'set_picture', 'set_shares_all_plays', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
       'create_community', 'rename_community', 'delete_community', 'give_community', 'renew_code', 'share_token',
       'join_with_code', 'invite_to_community', 'answer_invite', 'remove_member',
       'set_shares_games', 'share_games', 'community_games', 'set_shares_plays', 'share_plays',

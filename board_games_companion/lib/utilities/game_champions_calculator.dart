@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../models/community/community_models.dart';
 import '../models/community/game_champion.dart';
 import '../models/community/shared_play.dart';
+import '../models/hive/playthrough.dart';
 import '../models/hive/score.dart';
 import '../models/play_stats_filter.dart';
 import '../models/player_profile_statistics.dart';
@@ -21,28 +22,7 @@ String championKeyOf(String gameName) => gameName.trim().toLowerCase();
 /// Who wears the crown of each game, by [championKeyOf]. Co-op games have none.
 Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays) {
   final converted = ConvertedSharedPlays(plays);
-  final scoresByPlayId = groupBy(converted.scores, (Score score) => score.playthroughId);
-  final recordsByGameId = <String, Map<String, WinRecord>>{};
-  for (final playthrough in converted.playthroughs) {
-    final boardGame = converted.boardGamesById[playthrough.boardGameId];
-    if (isCoopGame(boardGame)) {
-      continue;
-    }
-
-    final records = recordsByGameId.putIfAbsent(playthrough.boardGameId, () => {});
-    for (final playerId in playthrough.playerIds.where(converted.playersById.containsKey)) {
-      final result = calculatePlayResult(
-        playerId,
-        scoresByPlayId[playthrough.id] ?? const [],
-        boardGame,
-      );
-      if (result != null) {
-        records[playerId] =
-            (records[playerId] ?? const WinRecord()).add(isWin: result.isWin);
-      }
-    }
-  }
-
+  final recordsByGameId = _recordsByGameId(converted);
   final champions = <String, GameChampion>{};
   for (final MapEntry(key: gameId, value: records) in recordsByGameId.entries) {
     final best = records.entries
@@ -76,6 +56,89 @@ Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays) {
   }
 
   return champions;
+}
+
+/// Every competitive game that was played, sorted by name, with its champion or whoever is the
+/// closest to the crown.
+List<GameStanding> calculateGameStandings(Iterable<SharedPlay> plays) {
+  final converted = ConvertedSharedPlays(plays);
+  final playsByGameId = groupBy(converted.playthroughs, (Playthrough play) => play.boardGameId);
+  return [
+    for (final MapEntry(key: gameId, value: records) in _recordsByGameId(converted).entries)
+      if (records.isNotEmpty)
+        _createStanding(
+          converted,
+          gameId,
+          playsByGameId[gameId]!.length,
+          records.entries.sorted((entry, otherEntry) {
+            final comparison =
+                missingWinsOf(entry.value).compareTo(missingWinsOf(otherEntry.value));
+            return comparison != 0 ? comparison : _compareRecords(entry, otherEntry);
+          }).first,
+        ),
+  ].sortedBy((standing) => championKeyOf(standing.gameName));
+}
+
+GameStanding _createStanding(
+  ConvertedSharedPlays converted,
+  String gameId,
+  int plays,
+  MapEntry<String, WinRecord> best,
+) {
+  final boardGame = converted.boardGamesById[gameId]!;
+  return GameStanding(
+    gameId: gameId,
+    gameName: boardGame.name,
+    imageUrl: boardGame.thumbnailUrl,
+    plays: plays,
+    best: GameChampion(
+      user: CommunityUser(
+        id: best.key,
+        username: converted.playersById[best.key]!.name ?? '',
+      ),
+      gameName: boardGame.name,
+      record: best.value,
+    ),
+    missingWins: missingWinsOf(best.value),
+  );
+}
+
+/// How many wins in a row it takes to wear the crown.
+int missingWinsOf(WinRecord record) {
+  var missingWins = 0;
+  while (record.plays + missingWins < minimumChampionPlays ||
+      (record.wins + missingWins) / (record.plays + missingWins) <= minimumChampionWinRate) {
+    missingWins++;
+  }
+
+  return missingWins;
+}
+
+/// How often the members have won each competitive game, by its id.
+Map<String, Map<String, WinRecord>> _recordsByGameId(ConvertedSharedPlays converted) {
+  final scoresByPlayId = groupBy(converted.scores, (Score score) => score.playthroughId);
+  final recordsByGameId = <String, Map<String, WinRecord>>{};
+  for (final playthrough in converted.playthroughs) {
+    final boardGame = converted.boardGamesById[playthrough.boardGameId];
+    if (isCoopGame(boardGame)) {
+      continue;
+    }
+
+    final records = recordsByGameId.putIfAbsent(playthrough.boardGameId, () => {});
+    for (final playerId in playthrough.playerIds.where(converted.playersById.containsKey)) {
+      final result = calculatePlayResult(
+        playerId,
+        scoresByPlayId[playthrough.id] ?? const [],
+        boardGame,
+      );
+      if (result != null) {
+        records[playerId] =
+            (records[playerId] ?? const WinRecord()).add(isWin: result.isWin);
+      }
+    }
+  }
+
+  return recordsByGameId;
 }
 
 /// The best win rate first, then whoever has proven it more often.

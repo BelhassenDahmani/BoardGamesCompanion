@@ -7,6 +7,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/community/game_champion.dart';
+import '../../models/community/shared_play.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
 import '../../stores/community_plays_store.dart';
@@ -42,9 +43,16 @@ Future<void> showChampionPlays(
   BuildContext context,
   CommunityPlaysStore playsStore,
   GameChampion champion,
+) =>
+    showPlaysOf(context, playsStore.playsAround(champion), champion);
+
+/// The [plays] of a game that the one with the crown, or closest to it, took part in.
+Future<void> showPlaysOf(
+  BuildContext context,
+  List<SharedPlay> plays,
+  GameChampion champion,
 ) async {
-  final viewModel =
-      PlayerStatisticsViewModel.shared(ConvertedSharedPlays(playsStore.playsAround(champion)));
+  final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(plays));
   final player = viewModel.player(champion.user.id);
   final boardGame = viewModel.playedGames.firstWhereOrNull(
     (boardGame) => championKeyOf(boardGame.name) == championKeyOf(champion.gameName),
