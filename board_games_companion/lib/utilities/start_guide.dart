@@ -1,0 +1,27 @@
+import '../services/bgg_token_service.dart';
+import '../stores/board_games_store.dart';
+import '../stores/community_store.dart';
+
+/// What a new user has to do before the app gets interesting.
+///
+/// It has no state of its own, needs to be read from within an Observer.
+class StartGuide {
+  const StartGuide(this._communityStore, this._tokenService, this._boardGamesStore);
+
+  final CommunityStore _communityStore;
+  final BggTokenService _tokenService;
+  final BoardGamesStore _boardGamesStore;
+
+  /// Whoever is signed in gets the benefit of the doubt until the communities are loaded.
+  bool get hasCommunity =>
+      _communityStore.isSignedIn &&
+      (!_communityStore.isLoaded || _communityStore.communities.isNotEmpty);
+
+  /// The token may also come from a community.
+  bool get hasBgg => _tokenService.hasToken;
+
+  /// Whoever has games already knows the way.
+  bool get isNeeded =>
+      (!hasCommunity || !hasBgg) &&
+      !_boardGamesStore.allBoardGames.any((game) => game.isInAnyCollection);
+}

@@ -2,7 +2,7 @@ import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/navigation/play_now_arguments.dart';
 import 'package:board_games_companion/pages/game_suggestions/game_suggestions_page.dart';
-import 'package:board_games_companion/pages/period_review/period_review_page.dart';
+import 'package:board_games_companion/pages/period_review/period_review_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -91,7 +91,7 @@ void main() {
 
   testWidgets('GIVEN plays WHEN opening the recap THEN it fits everyone and one player',
       (tester) async {
-    await pump(tester, PeriodReviewPage(viewModel: data.viewModel));
+    await pump(tester, Scaffold(body: PeriodReviewTab(viewModel: data.viewModel)));
     expect(find.text(AppText.reviewHighlights), findsOneWidget);
     expect(find.text(AppText.reviewPlayers), findsOneWidget);
     await tester.tap(find.text(AppText.reviewEveryone).first);

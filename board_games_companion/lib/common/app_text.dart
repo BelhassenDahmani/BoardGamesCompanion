@@ -36,7 +36,7 @@ class AppText {
   static const homeCommunityShowFormat = 'Show %s here';
   static const homeCommunityJoin = 'Go to the communities';
   static const homePageCollectionsTabTitle = 'Games';
-  static const homePageHotBoardGamesTabTitle = 'Hot';
+  static const homePageBggTabTitle = 'BGG';
   static const profilePageTitle = 'Profile';
   static const profileEdit = 'Photo and BoardGameGeek name';
   static const profileRename = 'Change my name';
@@ -51,7 +51,7 @@ class AppText {
   static const profileNewPlayerHint = 'Then come back here to pick it';
   static const profileSignIn = 'Sign in or create an account';
   static const profileAccount = 'Friends and account';
-  static const profileReviewHint = 'Your year or month of games';
+  static const profileReviewHint = 'Recap, games, rivals, ranking and comparison';
   static const homePagePlaysTabTitle = 'Plays';
   static const homePageGamesPlayersTabTitle = 'All players';
   static const homePageSearchCollectionsDialOptionText = 'Search my games';
@@ -82,7 +82,52 @@ class AppText {
   static const boardGameDetailsPaboutGameNoComments = 'No comments';
   static const boardGameDetailsPaboutGameCommentsFormat = '%s comments';
 
-  static const hotBoardGamesPageTitle = 'Hot board games';
+  static const bggPageTitle = 'BGG';
+  static const bggRankingTab = 'Ranking';
+  static const bggHotTab = 'Hot';
+  static const bggRankingHint = 'The 100 best games on BoardGameGeek.';
+  static const bggHotHint = 'What people look at the most on BoardGameGeek today.';
+  static const bggCountFormat = 'Games: %i (%i in your games, %i played)';
+  static const bggUpdatedFormat = 'Updated %s';
+  static const bggRankingUnknownFormat = 'New among the best and not known here yet: %i';
+  static const bggRankingFailed =
+      'The ranking could not be updated. Check the internet connection and the BGG access in the settings.';
+  static const bggNoGames = 'No game matches these filters.';
+  static const bggAllGames = 'All games';
+  static const bggMine = 'In my games';
+  static const bggNotMine = 'Not in my games';
+  static const bggPlayed = 'Already played';
+  static const bggNeverPlayed = 'Never played';
+  static const bggSortRank = 'Rank';
+  static const bggSortNewest = 'Newest';
+  static const bggSortLightest = 'Simplest';
+  static const bggSortHeaviest = 'Most complex';
+  static const bggRefresh = 'Update the ranking';
+  static const bggPoweredBy = 'Powered by BoardGameGeek';
+
+  static const statisticsPageTitle = 'Statistics';
+  static const statisticsAll = 'All statistics';
+  static const statisticsByGameTab = 'By game';
+  static const statisticsPickPlayer = 'Pick a player to see their statistics.';
+  static const statisticsMe = 'Me';
+  static const statisticsByGameHint = 'Tap a game for its own statistics.';
+  static const statisticsLastPlayedFormat = '%s, last %s';
+
+  static const startHere = 'Start here';
+  static const startHereHint = 'Open the menu and follow the marked steps.';
+  static const startHereMenu = 'Open the menu';
+  static const startCommunityTitle = '1. Join a community';
+  static const startCommunity =
+      'Create your account, then type the code that a friend gave you. Or create a community and invite them.';
+  static const startCommunityShort = 'See the games, tables and statistics of your friends';
+  static const startBggTitle = '2. Get access to BGG';
+  static const startBgg =
+      'It brings the photos, the search and the rankings. Your community may already share it: then there is nothing to do.';
+  static const startBggShort = 'Photos, search and rankings of games';
+
+  static const communitySendCode = 'Send the invitation';
+  static const communityInvitationFormat =
+      'Join "%s" on TN Dice Companion: install the app, open the menu, then Community, create an account and choose "Join with a code". The code: %s';
 
   static const playthroughsStatisticsPageNoStatsTitle = "You haven't logged any games yet";
   static const playthroughsStatisticsPageNoStatsSubtitle =

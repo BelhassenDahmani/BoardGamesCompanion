@@ -40,7 +40,7 @@ class HomeTabBar extends StatelessWidget {
             _tab(AppText.homePageCollectionsTabTitle, AppIcons.gameShelf),
             _tab(AppText.homePagePlaysTabTitle, AppIcons.plays),
             _tab(AppText.homePageGamesPlayersTabTitle, AppIcons.allPlayers),
-            _tab(AppText.homePageHotBoardGamesTabTitle, AppIcons.hot),
+            _tab(AppText.homePageBggTabTitle, AppIcons.trophy),
             _tab(AppText.profilePageTitle, AppIcons.profile),
           ],
           initialActiveIndex: initialIndex,

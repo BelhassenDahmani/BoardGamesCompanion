@@ -40,7 +40,6 @@ import 'pages/finger_picker/finger_picker_page.dart';
 import 'pages/game_suggestions/game_suggestions_page.dart';
 import 'pages/home/home_page.dart';
 import 'pages/home/home_view_model.dart';
-import 'pages/period_review/period_review_page.dart';
 import 'pages/player/player_page.dart';
 import 'pages/player/player_view_model.dart';
 import 'pages/player_statistics/player_games_page.dart';
@@ -58,6 +57,7 @@ import 'pages/playthroughs/playthroughs_view_model.dart';
 import 'pages/settings/settings_page.dart';
 import 'pages/settings/settings_view_model.dart';
 import 'pages/shelf_scan/shelf_scan_page.dart';
+import 'pages/statistics/statistics_page.dart';
 import 'services/bgg_import_service.dart';
 import 'services/bgg_sync_service.dart';
 import 'services/bgg_token_service.dart';
@@ -220,10 +220,14 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
               ),
             );
 
-          case PeriodReviewPage.pageRoute:
+          case StatisticsPage.pageRoute:
             return MaterialPageRoute<dynamic>(
               settings: routeSettings,
-              builder: (_) => PeriodReviewPage(viewModel: getIt<PlayerStatisticsViewModel>()),
+              builder: (_) => StatisticsPage(
+                viewModel: getIt<PlayerStatisticsViewModel>(),
+                communityStore: getIt<CommunityStore>(),
+                playsStore: getIt<CommunityPlaysStore>(),
+              ),
             );
 
           case CommunityPage.pageRoute:
@@ -325,6 +329,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 viewModel: viewModel,
                 player: arguments.player,
                 opponent: arguments.opponent,
+                initialFilter: arguments.filter,
               ),
             );
 
@@ -350,6 +355,7 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 viewModel: viewModel,
                 initialPlayer: arguments.player,
                 initialOpponent: arguments.opponent,
+                initialFilter: arguments.filter,
               ),
             );
 

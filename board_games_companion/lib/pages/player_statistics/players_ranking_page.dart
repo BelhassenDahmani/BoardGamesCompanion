@@ -23,12 +23,16 @@ class PlayersRankingPage extends StatefulWidget {
   const PlayersRankingPage({
     required this.viewModel,
     this.initialFilter = const PlayStatsFilter(),
+    this.isTab = false,
     super.key,
   });
 
   static const String pageRoute = '/playersRanking';
 
   final PlayerStatisticsViewModel viewModel;
+
+  /// Whether another page already has the title.
+  final bool isTab;
   final PlayStatsFilter initialFilter;
 
   @override
@@ -46,52 +50,52 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
       _metric == RankingMetric.winRate || _metric == RankingMetric.averageScore;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text(AppText.playersRankingPageTitle, style: AppTheme.titleTextStyle),
-        ),
-        body: SafeArea(
-          child: PageContainer(
-            child: Observer(
-              builder: (context) {
-                final rankings = widget.viewModel.ranking(
-                  _filter,
-                  _metric,
-                  minimumPlays: _minimumPlays,
-                );
-                return ListView(
-                  children: [
-                    _metrics(),
-                    PlayStatsFilterBar(
-                      filter: _filter,
-                      playedGames: widget.viewModel.playedGames,
-                      firstYear: widget.viewModel.firstYear,
-                      onChanged: (filter) => _updateFilter(filter),
-                      additionalFilters: [if (_usesMinimumPlays) _minimumPlaysMenu()],
-                    ),
-                    if (_filter.boardGameId == null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                        child: Text(
-                          AppText.playersRankingScoresHint,
-                          style: AppTheme.theme.textTheme.titleMedium,
-                        ),
-                      ),
-                    StatisticsCard(
-                      title: _metricLabel(_metric),
-                      count: rankings.length,
-                      children: [
-                        if (rankings.isEmpty) const Text(AppText.playStatsNoResults),
-                        for (final ranking in rankings) _ranking(context, ranking),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            ),
+  Widget build(BuildContext context) => widget.isTab
+      ? _content()
+      : Scaffold(
+          appBar: AppBar(
+            title: const Text(AppText.playersRankingPageTitle, style: AppTheme.titleTextStyle),
           ),
-        ),
-      );
+          body: SafeArea(child: PageContainer(child: _content())),
+        );
+
+  Widget _content() => Observer(
+      builder: (context) {
+        final rankings = widget.viewModel.ranking(
+          _filter,
+          _metric,
+          minimumPlays: _minimumPlays,
+        );
+        return ListView(
+          children: [
+            _metrics(),
+            PlayStatsFilterBar(
+              filter: _filter,
+              playedGames: widget.viewModel.playedGames,
+              firstYear: widget.viewModel.firstYear,
+              onChanged: (filter) => _updateFilter(filter),
+              additionalFilters: [if (_usesMinimumPlays) _minimumPlaysMenu()],
+            ),
+            if (_filter.boardGameId == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+                child: Text(
+                  AppText.playersRankingScoresHint,
+                  style: AppTheme.theme.textTheme.titleMedium,
+                ),
+              ),
+            StatisticsCard(
+              title: _metricLabel(_metric),
+              count: rankings.length,
+              children: [
+                if (rankings.isEmpty) const Text(AppText.playStatsNoResults),
+                for (final ranking in rankings) _ranking(context, ranking),
+              ],
+            ),
+          ],
+        );
+      },
+    );
 
   Widget _metrics() => Padding(
         padding: const EdgeInsets.fromLTRB(

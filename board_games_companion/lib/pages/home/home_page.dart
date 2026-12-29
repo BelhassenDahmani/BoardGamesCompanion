@@ -16,23 +16,28 @@ import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../models/navigation/create_board_game_page_arguments.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../models/results/board_game_creation_result.dart';
+import '../../services/bgg_token_service.dart';
+import '../../stores/bgg_ranking_store.dart';
+import '../../stores/board_games_store.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/game_owners_store.dart';
 import '../../stores/player_extras_store.dart';
+import '../../stores/playthroughs_store.dart';
 import '../../utilities/screenshot_generator.dart';
+import '../../utilities/start_guide.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/search/bgg_search.dart';
 import '../../widgets/search/collections_search.dart';
 import '../base_page_state.dart';
+import '../bgg/bgg_page.dart';
 import '../board_game_details/board_game_details_page.dart';
 import '../collections/collections_page.dart';
 import '../community/community_details_page.dart';
 import '../create_board_game/create_board_game_page.dart';
-import '../hot_board_games/hot_board_games_page.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import '../players/players_page.dart';
 import '../plays/plays_page.dart';
@@ -116,7 +121,13 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
           ScaffoldMessenger(
             key: HomePage.homePageGlobalKey,
             child: Scaffold(
-              drawer: const HomePageDrawer(),
+              drawer: HomePageDrawer(
+                guide: StartGuide(
+                  getIt<CommunityStore>(),
+                  getIt<BggTokenService>(),
+                  getIt<BoardGamesStore>(),
+                ),
+              ),
               body: SafeArea(
                 child: PageContainer(
                   child: TabBarView(
@@ -133,7 +144,12 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                       ),
                       PlaysPage(viewModel: widget.viewModel.playsViewModel),
                       PlayersPage(viewModel: widget.viewModel.playersViewModel),
-                      HotBoardGamesPage(viewModel: widget.viewModel.hotBoardGamesViewModel),
+                      BggPage(
+                        hotViewModel: widget.viewModel.hotBoardGamesViewModel,
+                        rankingStore: getIt<BggRankingStore>(),
+                        boardGamesStore: getIt<BoardGamesStore>(),
+                        playthroughsStore: getIt<PlaythroughsStore>(),
+                      ),
                       ProfilePage(
                         store: getIt<CommunityStore>(),
                         playsStore: getIt<CommunityPlaysStore>(),

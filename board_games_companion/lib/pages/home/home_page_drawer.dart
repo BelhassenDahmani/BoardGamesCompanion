@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sprintf/sprintf.dart';
 
@@ -7,19 +8,24 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../utilities/start_guide.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/start_guide/start_here.dart';
 import '../about/about_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
 import '../community/community_page.dart';
 import '../expansions/expansions_page.dart';
 import '../finger_picker/finger_picker_page.dart';
 import '../game_suggestions/game_suggestions_page.dart';
-import '../period_review/period_review_page.dart';
 import '../settings/settings_page.dart';
 import '../shelf_scan/shelf_scan_page.dart';
+import '../statistics/statistics_page.dart';
 
 class HomePageDrawer extends StatelessWidget {
-  const HomePageDrawer({super.key});
+  const HomePageDrawer({this.guide, super.key});
+
+  /// Marks the first steps of new users.
+  final StartGuide? guide;
 
   @override
   Widget build(BuildContext context) {
@@ -53,10 +59,32 @@ class HomePageDrawer extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   const SizedBox(height: Dimensions.standardSpacing),
-                  _MenuItem(
-                    icon: AppIcons.community,
-                    title: AppText.communityPageTitle,
-                    onTap: () async => Navigator.pushNamed(context, CommunityPage.pageRoute),
+                  Observer(
+                    builder: (context) {
+                      final guide = this.guide;
+                      final isGuided = guide?.isNeeded ?? false;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (isGuided) const _StartHereTitle(),
+                          _MenuItem(
+                            icon: AppIcons.community,
+                            title: AppText.communityPageTitle,
+                            step: isGuided && !guide!.hasCommunity ? 1 : null,
+                            hint: AppText.startCommunityShort,
+                            onTap: () async =>
+                                Navigator.pushNamed(context, CommunityPage.pageRoute),
+                          ),
+                          _MenuItem(
+                            icon: AppIcons.online,
+                            title: AppText.settingsBggTitle,
+                            step: isGuided && !guide!.hasBgg ? 2 : null,
+                            hint: AppText.startBggShort,
+                            onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   _MenuItem(
                     icon: AppIcons.whatToPlay,
@@ -64,9 +92,9 @@ class HomePageDrawer extends StatelessWidget {
                     onTap: () async => Navigator.pushNamed(context, GameSuggestionsPage.pageRoute),
                   ),
                   _MenuItem(
-                    icon: AppIcons.recap,
-                    title: AppText.reviewPageTitle,
-                    onTap: () async => Navigator.pushNamed(context, PeriodReviewPage.pageRoute),
+                    icon: AppIcons.statistics,
+                    title: AppText.statisticsPageTitle,
+                    onTap: () async => Navigator.pushNamed(context, StatisticsPage.pageRoute),
                   ),
                   _MenuItem(
                     icon: AppIcons.whoStarts,
@@ -118,23 +146,81 @@ class _MenuItem extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
+    this.step,
+    this.hint,
   });
 
   final IconData icon;
   final String title;
   final VoidCallback onTap;
 
+  /// Marks the item as one of the first steps when set.
+  final int? step;
+
+  /// Only shown for a step.
+  final String? hint;
+
   @override
   Widget build(BuildContext context) {
-    return ListTile(
+    final step = this.step;
+    final tile = ListTile(
       leading: AppIcon(icon, color: AppColors.accentColor),
       title: Text(
         title,
         style: AppTheme.theme.textTheme.bodyLarge!,
       ),
+      subtitle: step == null || hint == null
+          ? null
+          : Text(hint!, style: AppTheme.theme.textTheme.titleMedium),
+      trailing: step == null
+          ? null
+          : CircleAvatar(
+              radius: Dimensions.oneAndHalfStandardSpacing,
+              backgroundColor: AppColors.accentColor,
+              child: Text(
+                '$step',
+                style: const TextStyle(
+                  color: AppColors.onAccentColor,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
       onTap: onTap,
     );
+    if (step == null) {
+      return tile;
+    }
+
+    return Pulse(
+      builder: (value) => Container(
+        margin: const EdgeInsets.symmetric(
+          horizontal: Dimensions.standardSpacing,
+          vertical: Dimensions.halfStandardSpacing,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: AppTheme.defaultBorderRadius,
+          border: Border.all(
+            color: AppColors.accentColor.withValues(alpha: 0.4 + 0.6 * value),
+            width: 2,
+          ),
+        ),
+        child: Material(type: MaterialType.transparency, child: tile),
+      ),
+    );
   }
+}
+
+class _StartHereTitle extends StatelessWidget {
+  const _StartHereTitle();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.doubleStandardSpacing),
+        child: Text(
+          AppText.startHere.toUpperCase(),
+          style: AppTheme.titleTextStyle.copyWith(color: AppColors.accentColor),
+        ),
+      );
 }
 
 class _Footer extends StatelessWidget {

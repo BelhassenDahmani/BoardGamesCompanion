@@ -82,7 +82,7 @@ abstract class _HomeViewModelBase with Store {
     0: Tuple2<String, String>('Collections', 'CollectionsPage'),
     1: Tuple2<String, String>('Plays', 'PlaysPage'),
     2: Tuple2<String, String>('Players', 'PlayersPage'),
-    3: Tuple2<String, String>('Hot', 'HotBoardGamesPage'),
+    3: Tuple2<String, String>('BGG', 'BggPage'),
     4: Tuple2<String, String>('Profile', 'ProfilePage'),
   };
 

@@ -28,6 +28,7 @@ class PlayerGamesPage extends StatefulWidget {
     required this.viewModel,
     required this.player,
     this.opponent,
+    this.initialFilter = const PlayStatsFilter(),
     super.key,
   });
 
@@ -38,6 +39,7 @@ class PlayerGamesPage extends StatefulWidget {
 
   /// When set, only the games that both players played together are listed.
   final Player? opponent;
+  final PlayStatsFilter initialFilter;
 
   @override
   State<PlayerGamesPage> createState() => _PlayerGamesPageState();
@@ -46,7 +48,7 @@ class PlayerGamesPage extends StatefulWidget {
 class _PlayerGamesPageState extends State<PlayerGamesPage> {
   final _searchController = TextEditingController();
   _GamesSort _sort = _GamesSort.plays;
-  PlayStatsFilter _filter = const PlayStatsFilter();
+  late PlayStatsFilter _filter = widget.initialFilter;
 
   @override
   void dispose() {

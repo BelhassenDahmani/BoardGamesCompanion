@@ -30,14 +30,20 @@ class PlayersComparisonPage extends StatefulWidget {
     required this.viewModel,
     this.initialPlayer,
     this.initialOpponent,
+    this.initialFilter = const PlayStatsFilter(),
+    this.isTab = false,
     super.key,
   });
 
   static const String pageRoute = '/playersComparison';
 
   final PlayerStatisticsViewModel viewModel;
+
+  /// Whether another page already has the title.
+  final bool isTab;
   final Player? initialPlayer;
   final Player? initialOpponent;
+  final PlayStatsFilter initialFilter;
 
   @override
   State<PlayersComparisonPage> createState() => _PlayersComparisonPageState();
@@ -46,74 +52,74 @@ class PlayersComparisonPage extends StatefulWidget {
 class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
   late Player? _player = widget.initialPlayer;
   late Player? _opponent = widget.initialOpponent;
-  PlayStatsFilter _filter = const PlayStatsFilter();
+  late PlayStatsFilter _filter = widget.initialFilter;
   bool _isOnlyTogether = false;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text(AppText.playersComparisonPageTitle, style: AppTheme.titleTextStyle),
-        ),
-        body: SafeArea(
-          child: PageContainer(
-            child: Observer(
-              builder: (context) => ListView(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(Dimensions.standardSpacing),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _PlayerPicker(
-                            player: _player,
-                            onTap: () async => _pickPlayer(
-                              excluding: _opponent,
-                              onPicked: (player) => _player = player,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: _PlayerPicker(
-                            player: _opponent,
-                            onTap: () async => _pickPlayer(
-                              excluding: _player,
-                              onPicked: (player) => _opponent = player,
-                            ),
-                          ),
-                        ),
-                      ],
+  Widget build(BuildContext context) => widget.isTab
+      ? _content()
+      : Scaffold(
+          appBar: AppBar(
+            title: const Text(AppText.playersComparisonPageTitle, style: AppTheme.titleTextStyle),
+          ),
+          body: SafeArea(child: PageContainer(child: _content())),
+        );
+
+  Widget _content() => Observer(
+      builder: (context) => ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(Dimensions.standardSpacing),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _PlayerPicker(
+                    player: _player,
+                    onTap: () async => _pickPlayer(
+                      excluding: _opponent,
+                      onPicked: (player) => _player = player,
                     ),
                   ),
-                  PlayStatsFilterBar(
-                    filter: _filter,
-                    playedGames: widget.viewModel.playedGames,
-                    firstYear: widget.viewModel.firstYear,
-                    onChanged: (filter) => setState(() => _filter = filter),
-                    additionalFilters: [
-                      InkWell(
-                        onTap: () => setState(() => _isOnlyTogether = !_isOnlyTogether),
-                        child: StatsFilterChip(
-                          label: AppText.playersComparisonOnlyTogether,
-                          isActive: _isOnlyTogether,
-                          icon: _isOnlyTogether ? AppIcons.checked : AppIcons.unchecked,
-                        ),
-                      ),
-                    ],
+                ),
+                Expanded(
+                  child: _PlayerPicker(
+                    player: _opponent,
+                    onTap: () async => _pickPlayer(
+                      excluding: _player,
+                      onPicked: (player) => _opponent = player,
+                    ),
                   ),
-                  if (_player == null || _opponent == null)
-                    const Padding(
-                      padding: EdgeInsets.all(Dimensions.standardSpacing),
-                      child: Text(AppText.playersComparisonInstructions),
-                    )
-                  else
-                    ..._comparison(context, _player!, _opponent!),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ),
-      );
+          PlayStatsFilterBar(
+            filter: _filter,
+            playedGames: widget.viewModel.playedGames,
+            firstYear: widget.viewModel.firstYear,
+            onChanged: (filter) => setState(() => _filter = filter),
+            additionalFilters: [
+              InkWell(
+                onTap: () => setState(() => _isOnlyTogether = !_isOnlyTogether),
+                child: StatsFilterChip(
+                  label: AppText.playersComparisonOnlyTogether,
+                  isActive: _isOnlyTogether,
+                  icon: _isOnlyTogether ? AppIcons.checked : AppIcons.unchecked,
+                ),
+              ),
+            ],
+          ),
+          if (_player == null || _opponent == null)
+            const Padding(
+              padding: EdgeInsets.all(Dimensions.standardSpacing),
+              child: Text(AppText.playersComparisonInstructions),
+            )
+          else
+            ..._comparison(context, _player!, _opponent!),
+        ],
+      ),
+    );
 
   List<Widget> _comparison(BuildContext context, Player player, Player opponent) {
     final viewModel = widget.viewModel;

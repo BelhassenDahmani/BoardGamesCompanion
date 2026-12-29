@@ -48,6 +48,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
     this.isElsewhere = false,
     this.source,
     this.part,
+    this.filter = const PlayStatsFilter(),
     super.key,
   });
 
@@ -68,6 +69,9 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
   /// What to show, everything when null.
   final PlayerStatisticsPart? part;
 
+  /// Which plays the statistics cover. Whatever is opened from here covers the same ones.
+  final PlayStatsFilter filter;
+
   /// Null when the player hasn't finished any game yet.
   final PlayerProfileStatistics? statistics;
 
@@ -75,9 +79,11 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final statistics = this.statistics;
     if (statistics == null) {
-      return const StatisticsCard(
+      return StatisticsCard(
         title: AppText.playerStatsOverallSectionTitle,
-        children: [Text(AppText.playerStatsNoPlays)],
+        children: [
+          Text(filter.isActive ? AppText.playStatsNoResults : AppText.playerStatsNoPlays),
+        ],
       );
     }
 
@@ -96,7 +102,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
             children: [
               _OverallStatistics(
                 statistics: statistics,
-                onPlaysTap: () => _showPlays(context, const PlayStatsFilter()),
+                onPlaysTap: () => _showPlays(context, filter),
                 onGamesTap: () => _showGames(context),
               ),
               if (!isElsewhere) ...[
@@ -121,7 +127,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
                     record: statistics.competitiveRecord,
                     onTap: () => _showPlays(
                       context,
-                      const PlayStatsFilter(playType: PlayType.competitive),
+                      filter.withPlayType(PlayType.competitive),
                     ),
                   ),
                 if (statistics.coopRecord.hasPlays)
@@ -130,7 +136,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
                     isCoop: true,
                     record: statistics.coopRecord,
                     onTap: () =>
-                        _showPlays(context, const PlayStatsFilter(playType: PlayType.coop)),
+                        _showPlays(context, filter.withPlayType(PlayType.coop)),
                   ),
                 if (statistics.startingRecord.hasPlays)
                   PlayerStatisticsRow(
@@ -159,7 +165,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
                           value: game.record.hasPlays ? formatWinRate(game.record) : '',
                           onTap: () => _showPlays(
                             context,
-                            PlayStatsFilter(boardGameId: game.boardGame.id),
+                            filter.withBoardGameId(game.boardGame.id),
                           ),
                         ),
                     ],
@@ -172,7 +178,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
                       value: game.record.hasPlays ? formatWinRate(game.record) : '',
                       onTap: () => _showPlays(
                         context,
-                        PlayStatsFilter(boardGameId: game.boardGame.id),
+                        filter.withBoardGameId(game.boardGame.id),
                       ),
                     ),
                 PlayerStatisticsRow(
@@ -219,7 +225,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
                 playsPerMonth: statistics.playsPerMonth,
                 onTap: (month) => _showPlays(
                   context,
-                  PlayStatsFilter.between(month, DateTime(month.year, month.month + 1, 0)),
+                  _between(month, DateTime(month.year, month.month + 1, 0)),
                 ),
               ),
             ],
@@ -233,7 +239,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
                   value: formatPlays(year.plays),
                   onTap: () => _showPlays(
                     context,
-                    PlayStatsFilter.between(year.start, DateTime(year.start.year, 12, 31)),
+                    _between(year.start, DateTime(year.start.year, 12, 31)),
                   ),
                 ),
             ],
@@ -244,6 +250,11 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
   }
 
   bool _shows(PlayerStatisticsPart section) => part == null || part == section;
+
+  PlayStatsFilter _between(DateTime start, DateTime end) => filter.withPeriod(
+        PlayStatsPeriod.custom,
+        customPeriod: DateTimeRange(start: start, end: end),
+      );
 
   void _showPlays(BuildContext context, PlayStatsFilter filter) => Navigator.pushNamed(
         context,
@@ -265,6 +276,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
           opponent: opponent,
           isElsewhere: isElsewhere,
           source: source,
+          filter: filter,
         ),
       );
 
@@ -278,6 +290,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
           opponent: otherPlayer,
           isElsewhere: true,
           source: source,
+          filter: filter,
         ),
       );
       return;
@@ -286,7 +299,11 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
     Navigator.pushNamed(
       context,
       PlayersComparisonPage.pageRoute,
-      arguments: PlayersComparisonPageArguments(player: player, opponent: otherPlayer),
+      arguments: PlayersComparisonPageArguments(
+        player: player,
+        opponent: otherPlayer,
+        filter: filter,
+      ),
     );
   }
 }

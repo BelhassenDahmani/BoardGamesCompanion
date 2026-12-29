@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/pages/board_game_details/board_game_details_page.dart';
 import 'package:board_games_companion/pages/board_game_details/board_game_details_view_model.dart';
-import 'package:board_games_companion/pages/hot_board_games/hot_board_games_page.dart';
+import 'package:board_games_companion/pages/bgg/bgg_page.dart';
 import 'package:board_games_companion/services/rate_and_review_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +22,7 @@ void main() {
   final MockPreferencesService mockPreferencesService = MockPreferencesService();
   final MockRateAndReviewService mockRateAndReviewService = MockRateAndReviewService();
 
-  const Type mockNavigationType = HotBoardGamesPage;
+  const Type mockNavigationType = BggPage;
   const String mockBoardGameId = '1';
   const BoardGameDetails mockBoardGame = BoardGameDetails(id: mockBoardGameId, name: 'Scythe');
 

@@ -24,6 +24,7 @@ class PlayerStatisticsTabs extends StatefulWidget {
     this.playsStore,
     this.part,
     this.scope,
+    this.filter = const PlayStatsFilter(),
     super.key,
   });
 
@@ -36,6 +37,7 @@ class PlayerStatisticsTabs extends StatefulWidget {
 
   /// Which plays are picked, shared by the tabs of a page.
   final ValueNotifier<PlayerStatisticsScope?>? scope;
+  final PlayStatsFilter filter;
 
   @override
   State<PlayerStatisticsTabs> createState() => _PlayerStatisticsTabsState();
@@ -102,12 +104,13 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
   Widget _statistics(PlayerStatisticsScope scope, Player? me) {
     final viewModel = widget.viewModel;
     final player = widget.player;
-    const filter = PlayStatsFilter();
+    final filter = widget.filter;
 
     switch (scope) {
       case PlayerStatisticsScope.withMe:
         return PlayerProfileStatisticsSection(
           part: widget.part,
+          filter: filter,
           player: player,
           opponent: me,
           statistics: viewModel.statistics(player, filter, opponent: me),
@@ -115,6 +118,7 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
       case PlayerStatisticsScope.onThisPhone:
         return PlayerProfileStatisticsSection(
           part: widget.part,
+          filter: filter,
           player: player,
           statistics: viewModel.statistics(player, filter),
         );
@@ -128,6 +132,7 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
 
         return PlayerProfileStatisticsSection(
           part: widget.part,
+          filter: filter,
           player: player,
           isElsewhere: true,
           statistics: viewModel.elsewhere(player).statistics(player, filter),
@@ -137,6 +142,7 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
           playsStore: widget.playsStore!,
           userId: _userId!,
           part: widget.part,
+          filter: filter,
         );
     }
   }

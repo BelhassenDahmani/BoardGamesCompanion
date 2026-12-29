@@ -25,11 +25,14 @@ import '../../models/expansions_visibility.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../services/analytics_service.dart';
+import '../../services/bgg_token_service.dart';
 import '../../services/rate_and_review_service.dart';
 import '../../stores/board_games_filters_store.dart';
+import '../../stores/board_games_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/game_owners_store.dart';
 import '../../utilities/screenshot_generator.dart';
+import '../../utilities/start_guide.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
 import '../../widgets/common/app_icon.dart';
@@ -43,8 +46,10 @@ import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
+import '../../widgets/start_guide/start_here.dart';
 import '../community/community_suggestion.dart';
 import '../playthroughs/playthroughs_page.dart';
+import '../statistics/statistics_page.dart';
 import 'collections_filter_panel.dart';
 import 'collections_view_model.dart';
 import 'owner_proposals_page.dart';
@@ -563,6 +568,11 @@ class _AppBarState extends State<_AppBar> {
           style: AppTheme.titleTextStyle,
         ),
         actions: <Widget>[
+          IconButton(
+            tooltip: AppText.statisticsPageTitle,
+            icon: const AppIcon(AppIcons.statistics, color: AppColors.accentColor),
+            onPressed: () => Navigator.pushNamed(context, StatisticsPage.pageRoute),
+          ),
           Observer(
             builder: (_) {
               return IconButton(
@@ -719,10 +729,28 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final communityStore = getIt<CommunityStore>();
+    final guide = StartGuide(communityStore, getIt<BggTokenService>(), getIt<BoardGamesStore>());
     return CustomScrollView(
       slivers: [
-        const SliverAppBar(pinned: true, floating: true, foregroundColor: AppColors.accentColor),
-        SliverToBoxAdapter(child: CommunitySuggestion(store: getIt<CommunityStore>())),
+        Observer(
+          builder: (_) => SliverAppBar(
+            pinned: true,
+            floating: true,
+            foregroundColor: AppColors.accentColor,
+            leading: guide.isNeeded ? const StartHereMenuButton() : null,
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Observer(
+            builder: (_) => Column(
+              children: [
+                if (guide.isNeeded) StartHere(guide: guide),
+                if (guide.hasCommunity) CommunitySuggestion(store: communityStore),
+              ],
+            ),
+          ),
+        ),
         const SliverPadding(
           padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
           sliver: SliverToBoxAdapter(

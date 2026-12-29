@@ -46,8 +46,8 @@ import '../board_game_details/board_game_details_page.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
 import '../game_suggestions/game_suggestions_page.dart';
 import '../home/home_page.dart';
-import '../period_review/period_review_page.dart';
 import '../playthroughs/playthroughs_page.dart';
+import '../statistics/statistics_page.dart';
 import 'board_game_playthrough.dart';
 import 'plays_view_model.dart';
 import 'time_period.dart';
@@ -225,9 +225,9 @@ class _PlaysStats extends StatelessWidget {
   Widget build(BuildContext context) => MultiSliver(
         children: [
           const _PageLink(
-            icon: AppIcons.recap,
-            title: AppText.reviewPageTitle,
-            pageRoute: PeriodReviewPage.pageRoute,
+            icon: AppIcons.statistics,
+            title: AppText.statisticsAll,
+            pageRoute: StatisticsPage.pageRoute,
           ),
           SliverPersistentHeader(
             delegate: BgcSliverTitleHeaderDelegate.title(

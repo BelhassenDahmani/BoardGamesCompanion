@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
@@ -639,6 +640,18 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                 await Clipboard.setData(ClipboardData(text: details.code!));
                 messenger.showSnackBar(const SnackBar(content: Text(AppText.communityCopyCode)));
               },
+            ),
+            PlayerStatisticsRow(
+              title: AppText.communitySendCode,
+              leading: const AppIcon(AppIcons.share),
+              onTap: () => SharePlus.instance.share(
+                ShareParams(
+                  text: sprintf(
+                    AppText.communityInvitationFormat,
+                    [community.name, details.code],
+                  ),
+                ),
+              ),
             ),
             PlayerStatisticsRow(
               title: AppText.communityRenewCode,

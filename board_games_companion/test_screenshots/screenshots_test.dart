@@ -2,6 +2,15 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:board_games_companion/stores/board_games_store.dart';
+import 'package:board_games_companion/stores/community_store.dart';
+import 'package:board_games_companion/injectable.dart';
+import 'package:board_games_companion/widgets/start_guide/start_here.dart';
+import 'package:board_games_companion/utilities/start_guide.dart';
+import 'package:board_games_companion/services/bgg_token_service.dart';
+import 'package:board_games_companion/pages/statistics/statistics_page.dart';
+import 'package:board_games_companion/pages/bgg/bgg_page.dart';
+import 'package:board_games_companion/models/games_layout.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
@@ -24,7 +33,6 @@ import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dar
 import 'package:board_games_companion/pages/game_suggestions/game_suggestions_page.dart';
 import 'package:board_games_companion/pages/home/home_page_drawer.dart';
 import 'package:board_games_companion/pages/home/home_tab_bar.dart';
-import 'package:board_games_companion/pages/period_review/period_review_page.dart';
 import 'package:board_games_companion/pages/player/player_page.dart';
 import 'package:board_games_companion/pages/player/player_view_model.dart';
 import 'package:board_games_companion/pages/player_statistics/player_games_page.dart';
@@ -49,6 +57,8 @@ import 'package:mobx/mobx.dart' show ObservableList;
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../test/mocks/temporary_file_service.dart';
+import '../test/mocks/fake_bgg_ranking.dart';
 import '../test/mocks/app_fonts.dart';
 import '../test/mocks/bgg_test_data.dart';
 import '../test/mocks/collections_page_test_data.dart';
@@ -81,6 +91,13 @@ void main() {
         friendsGames.boardGames[id]!.copyWith(isOwned: false, isFriends: true);
   }
   final community = FakeCommunityServer();
+  final bggRanking = FakeBggRanking();
+  final bggRankingStore = bggRanking.createStore();
+  final newUserGuide = StartGuide(
+    FakeCommunityServer().store,
+    BggTokenService(TemporaryFileService()),
+    PlayerStatisticsTestData().boardGamesStore,
+  );
   final shelf = FakeShelfServer();
   final shelfWithoutKey = FakeShelfServer();
   setUpAll(() async {
@@ -404,7 +421,52 @@ void main() {
           ),
       800
     ),
-    'review': (() => PeriodReviewPage(viewModel: data.viewModel), 1750),
+    for (final name in const [
+      'statistics',
+      'statistics_stats',
+      'statistics_by_game',
+      'statistics_ranking',
+      'statistics_compare',
+    ])
+      name: (
+        () => StatisticsPage(
+              viewModel: data.viewModel,
+              communityStore: community.store,
+              playsStore: community.playsStore,
+            ),
+        900
+      ),
+    for (final name in const ['bgg_ranking', 'bgg_small_photos', 'bgg_list', 'bgg_hot'])
+      name: (
+        () => Scaffold(
+              body: BggPage(
+                hotViewModel: bggRanking.hotViewModel,
+                rankingStore: bggRankingStore,
+                boardGamesStore: bggRanking.data.boardGamesStore,
+                playthroughsStore: bggRanking.data.playthroughsStore,
+              ),
+            ),
+        850
+      ),
+    'start_here': (
+      () => Scaffold(
+            appBar: AppBar(leading: const StartHereMenuButton()),
+            body: StartHere(guide: newUserGuide),
+          ),
+      600
+    ),
+    'start_empty': (
+      () {
+        final nothing = ExpansionsTestData()..boardGames.clear();
+        getIt
+          ..registerSingleton<CommunityStore>(FakeCommunityServer().store)
+          ..registerSingleton<BggTokenService>(BggTokenService(TemporaryFileService()))
+          ..registerSingleton<BoardGamesStore>(nothing.boardGamesStore);
+        return Scaffold(drawer: const Drawer(), body: createCollectionsPage(nothing));
+      },
+      1100
+    ),
+    'start_drawer': (() => Scaffold(body: HomePageDrawer(guide: newUserGuide)), 900),
     'plays_tab': (
       () => Scaffold(body: PageContainer(child: PlaysPage(viewModel: data.playsViewModel()))),
       900
@@ -523,6 +585,33 @@ void main() {
               await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
               await tester.pump(const Duration(milliseconds: 400));
             }
+          }
+        }
+        if (page.key.startsWith('bgg_') && !const {'bgg_import', 'bgg_export', 'bgg_access'}.contains(page.key)) {
+          gamesLayout.value = switch (page.key) {
+            'bgg_small_photos' => GamesLayout.smallPhotos,
+            'bgg_list' => GamesLayout.list,
+            _ => GamesLayout.photos,
+          };
+          for (var i = 0; i < 15; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+            await tester.pump(const Duration(milliseconds: 400));
+          }
+        }
+        const newTabs = {
+          'bgg_hot': AppText.bggHotTab,
+          'statistics_stats': AppText.playerTabStats,
+          'statistics_by_game': AppText.statisticsByGameTab,
+          'statistics_ranking': AppText.playersRankingPageTitle,
+          'statistics_compare': AppText.playersComparisonPageTitle,
+        };
+        if (newTabs[page.key] case final title?) {
+          await tester.ensureVisible(find.widgetWithText(Tab, title));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.tap(find.widgetWithText(Tab, title));
+          for (var i = 0; i < 10; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+            await tester.pump(const Duration(milliseconds: 400));
           }
         }
         if (page.key == 'suggestions_random') {

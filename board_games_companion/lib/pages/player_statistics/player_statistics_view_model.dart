@@ -30,6 +30,14 @@ typedef SharedGame = ({
   DateTime? lastTimePlayed,
 });
 
+/// A game with all of its plays, whoever took part.
+typedef PlayedGame = ({
+  BoardGameDetails boardGame,
+  int plays,
+  int playtimeInSeconds,
+  DateTime lastTimePlayed,
+});
+
 /// Where the statistics are calculated from.
 abstract class _PlaysSource {
   Iterable<Player> get players;
@@ -201,6 +209,21 @@ class PlayerStatisticsViewModel {
   /// Year of the first recorded play.
   int? get firstYear =>
       _source.finishedPlaythroughs.map((playthrough) => playthrough.startDate.year).minOrNull;
+
+  /// Every game that anybody has played.
+  List<PlayedGame> gamesOfEveryone(PlayStatsFilter filter) => [
+        for (final plays in groupBy(
+          _playthroughs(filter, const []),
+          (Playthrough playthrough) => playthrough.boardGameId,
+        ).entries)
+          if (_source.boardGamesById[plays.key] case final boardGame?)
+            (
+              boardGame: boardGame,
+              plays: plays.value.length,
+              playtimeInSeconds: plays.value.map((play) => play.duration.inSeconds).sum,
+              lastTimePlayed: plays.value.map((play) => play.startDate).max,
+            ),
+      ];
 
   BoardGameDetails? boardGame(String? boardGameId) =>
       _source.boardGamesById[boardGameId];

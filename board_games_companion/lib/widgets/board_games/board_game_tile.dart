@@ -73,7 +73,7 @@ class BoardGameTile extends StatelessWidget {
               alignment: Alignment.bottomCenter,
               child: BoardGameName(name: name!, fontSize: nameFontSize),
             ),
-          if (rank != null && rank! < Constants.top100)
+          if (rank != null && rank! <= Constants.top100)
             Positioned(top: 0, right: 12, child: RankRibbon(rank: rank!)),
           Positioned.fill(
             child: RippleEffect(borderRadius: borderRadius.resolve(null), onTap: onTap),

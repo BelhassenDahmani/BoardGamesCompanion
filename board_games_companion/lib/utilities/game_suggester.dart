@@ -215,8 +215,12 @@ bool _matchesKind(BoardGameDetails boardGame, SuggestionCriteria criteria) {
     return false;
   }
 
-  final weight = boardGame.avgWeight?.toDouble() ?? 0;
-  return switch (criteria.complexity) {
+  return matchesComplexity(boardGame.avgWeight?.toDouble(), criteria.complexity);
+}
+
+bool matchesComplexity(double? knownWeight, GameComplexity complexity) {
+  final weight = knownWeight ?? 0;
+  return switch (complexity) {
     GameComplexity.any => true,
     GameComplexity.light => weight > 0 && weight < 2,
     GameComplexity.medium => weight >= 2 && weight < 3,

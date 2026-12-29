@@ -29,10 +29,10 @@ import '../community/community_details_page.dart';
 import '../community/community_page.dart';
 import '../community/community_widgets.dart';
 import '../community/game_table_row.dart';
-import '../period_review/period_review_page.dart';
 import '../player/player_page.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import '../settings/settings_page.dart';
+import '../statistics/statistics_page.dart';
 
 /// Everything about the user of the app: who they are, their next tables, crowns, communities
 /// and statistics.
@@ -115,6 +115,11 @@ class _ProfilePageState extends State<ProfilePage>
         ),
         actions: [
           IconButton(
+            tooltip: AppText.statisticsPageTitle,
+            icon: const AppIcon(AppIcons.statistics),
+            onPressed: () => Navigator.pushNamed(context, StatisticsPage.pageRoute),
+          ),
+          IconButton(
             tooltip: AppText.settingsPageTitle,
             icon: const AppIcon(AppIcons.settings),
             onPressed: () => Navigator.pushNamed(context, SettingsPage.pageRoute),
@@ -188,11 +193,11 @@ class _ProfilePageState extends State<ProfilePage>
           0,
         ),
         child: PlayerStatisticsRow(
-          leading: const AppIcon(AppIcons.recap),
-          title: AppText.reviewPageTitle,
+          leading: const AppIcon(AppIcons.statistics),
+          title: AppText.statisticsAll,
           subtitle: AppText.profileReviewHint,
           hasSeparator: false,
-          onTap: () => Navigator.pushNamed(context, PeriodReviewPage.pageRoute),
+          onTap: () => Navigator.pushNamed(context, StatisticsPage.pageRoute),
         ),
       );
 

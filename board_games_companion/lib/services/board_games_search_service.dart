@@ -11,6 +11,7 @@ import 'package:xml/xml.dart';
 
 import '../models/api/board_game_type.dart';
 import '../models/api/search/board_game_search_dto.dart';
+import '../models/bgg/ranked_game.dart';
 import 'bgg_token_service.dart';
 import 'environment_service.dart';
 
@@ -32,7 +33,7 @@ class BoardGamesSearchService {
   static const String _bggHost = 'boardgamegeek.com';
 
   /// The most games that BGG describes in a single request
-  static const int _maxNumberOfResults = 20;
+  static const int maxNumberOfResults = 20;
 
   /// An arbitrary number of seconds to wait until a request should timeout
   final Duration _searchTimeout = const Duration(seconds: 10);
@@ -78,7 +79,7 @@ class BoardGamesSearchService {
       'query': searchPhrase,
       'type': 'boardgame,boardgameexpansion',
     });
-    final ids = sortBggSearchResults(searchDocument, searchPhrase).take(_maxNumberOfResults);
+    final ids = sortBggSearchResults(searchDocument, searchPhrase).take(maxNumberOfResults);
     if (ids.isEmpty) {
       return [];
     }
@@ -102,12 +103,17 @@ class BoardGamesSearchService {
       );
 
   Future<List<BoardGameSearchResultDto>> describe(List<String> ids) async => [
-        for (var start = 0; start < ids.length; start += _maxNumberOfResults)
+        for (var start = 0; start < ids.length; start += maxNumberOfResults)
           ...parseBggGames(await _getPatiently('xmlapi2/thing', {
-            'id': ids.skip(start).take(_maxNumberOfResults).join(','),
+            'id': ids.skip(start).take(maxNumberOfResults).join(','),
             'stats': '1',
           })),
       ];
+
+  /// The current ranks of up to [maxNumberOfResults] games.
+  Future<List<RankedGame>> ranked(List<String> ids) async => parseRankedGames(
+        await _getPatiently('xmlapi2/thing', {'id': ids.join(','), 'stats': '1'}),
+      );
 
   Future<XmlDocument> _getPatiently(String path, Map<String, String> queryParameters) async {
     for (var attempt = 1;; attempt++) {
@@ -176,6 +182,44 @@ Map<String, int> rankBggSearchResults(
   }
 
   return ranks;
+}
+
+@visibleForTesting
+List<RankedGame> parseRankedGames(XmlDocument document) {
+  final itemsById = {
+    for (final item in document.rootElement.findElements('item')) item.getAttribute('id'): item,
+  };
+  // Zero means unknown on BGG
+  int? known(int? value) => value == 0 ? null : value;
+  return [
+    for (final game in parseBggGames(document))
+      RankedGame(
+        id: game.id,
+        name: game.name,
+        thumbnailUrl: game.thumbnailUrl,
+        imageUrl: game.imageUrl,
+        year: known(game.yearPublished),
+        rank: game.rank,
+        rating: _average(itemsById[game.id], 'average'),
+        weight: _average(itemsById[game.id], 'averageweight'),
+        minPlayers: known(game.minNumberOfPlayers),
+        maxPlayers: known(game.maxNumberOfPlayers),
+        minMinutes: known(game.minPlaytimeInMinutes),
+        maxMinutes: known(game.maxPlaytimeInMinutes),
+        isCoop: itemsById[game.id]
+            ?.findElements('link')
+            .any((link) => link.getAttribute('value') == _coopMechanic),
+      ),
+  ];
+}
+
+const String _coopMechanic = 'Cooperative Game';
+
+double? _average(XmlElement? item, String elementName) {
+  final average = double.tryParse(
+    item?.findAllElements(elementName).firstOrNull?.getAttribute('value') ?? '',
+  );
+  return average == 0 ? null : average;
 }
 
 @visibleForTesting

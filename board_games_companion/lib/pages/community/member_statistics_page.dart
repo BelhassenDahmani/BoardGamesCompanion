@@ -78,6 +78,7 @@ class MemberStatistics extends StatefulWidget {
     required this.userId,
     this.communityId,
     this.part,
+    this.filter = const PlayStatsFilter(),
     super.key,
   });
 
@@ -87,6 +88,7 @@ class MemberStatistics extends StatefulWidget {
 
   /// What to show, everything when null.
   final PlayerStatisticsPart? part;
+  final PlayStatsFilter filter;
 
   @override
   State<MemberStatistics> createState() => _MemberStatisticsState();
@@ -178,10 +180,11 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
   Widget _statistics(PlayerStatisticsViewModel viewModel, Player player) =>
       PlayerProfileStatisticsSection(
         part: widget.part,
+        filter: widget.filter,
         player: player,
         isElsewhere: true,
         source: viewModel,
-        statistics: viewModel.statistics(player, const PlayStatsFilter()),
+        statistics: viewModel.statistics(player, widget.filter),
       );
 
   /// There may be thousands of plays, so they are converted only when they have changed.

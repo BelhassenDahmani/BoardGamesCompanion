@@ -30,6 +30,7 @@ class PlayerGamesPageArguments {
     this.opponent,
     this.isElsewhere = false,
     this.source,
+    this.filter = const PlayStatsFilter(),
   });
 
   final Player player;
@@ -38,6 +39,7 @@ class PlayerGamesPageArguments {
 
   /// Where the plays come from, the ones on this phone when null.
   final PlayerStatisticsViewModel? source;
+  final PlayStatsFilter filter;
 }
 
 class PlayersRankingPageArguments {
@@ -50,10 +52,12 @@ class PlayersComparisonPageArguments {
   const PlayersComparisonPageArguments({
     this.player,
     this.opponent,
+    this.filter = const PlayStatsFilter(),
   });
 
   final Player? player;
   final Player? opponent;
+  final PlayStatsFilter filter;
 }
 
 class PlayersSharedGamesPageArguments {

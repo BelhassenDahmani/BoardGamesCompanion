@@ -39,6 +39,7 @@ import 'stores/community_media_store.dart' as _i749;
 import 'stores/community_plays_store.dart' as _i748;
 import 'stores/community_store.dart' as _i747;
 import 'stores/community_token_store.dart' as _i755;
+import 'stores/bgg_ranking_store.dart' as _i757;
 import 'stores/game_owners_store.dart' as _i756;
 import 'stores/player_extras_store.dart' as _i743;
 import 'pages/players/players_view_model.dart' as _i441;
@@ -287,6 +288,11 @@ _i174.GetIt $initGetIt(
             gh<_i839.BoardGamesStore>(),
             gh<_i385.AnalyticsService>(),
           ));
+  gh.singleton<_i757.BggRankingStore>(() => _i757.BggRankingStore(
+        gh<_i207.FileService>(),
+        gh<_i75.BoardGamesSearchService>(),
+        gh<_i839.BoardGamesStore>(),
+      ));
   gh.singleton<_i24.HotBoardGamesViewModel>(() => _i24.HotBoardGamesViewModel(
         gh<_i839.BoardGamesStore>(),
         gh<_i667.BoardGamesGeekService>(),
