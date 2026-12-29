@@ -89,9 +89,15 @@ class AppText {
   static const bggHotHint = 'What people look at the most on BoardGameGeek today.';
   static const bggCountFormat = 'Games: %i (%i in your games, %i played)';
   static const bggUpdatedFormat = 'Updated %s';
-  static const bggRankingUnknownFormat = 'New among the best and not known here yet: %i';
+  static const bggRankingLoading = 'Loading the 100 best games...';
+  static const bggRankingLoadingHint =
+      'This takes about 30 seconds, only once a week. You can use the rest of the app meanwhile.';
+  static const bggRankingUpdating = 'Updating the ranking...';
   static const bggRankingFailed =
-      'The ranking could not be updated. Check the internet connection and the BGG access in the settings.';
+      'BGG did not answer. Check the internet connection. The access to BGG comes with your community, or from the settings.';
+  static const bggRankingIncomplete =
+      'The ranking has changed too much to be sure of all 100 games, so it is not shown. Try again later or update the app.';
+  static const bggRankingNotUpdated = 'The ranking could not be updated, this is the last complete one.';
   static const bggNoGames = 'No game matches these filters.';
   static const bggAllGames = 'All games';
   static const bggMine = 'In my games';
@@ -119,12 +125,14 @@ class AppText {
   static const startHereMenu = 'Open the menu';
   static const startCommunityTitle = '1. Join a community';
   static const startCommunity =
-      'Create your account, then type the code that a friend gave you. Or create a community and invite them.';
+      'Create your account, then type the code. Ask the friend who told you about the app for it. No friend here yet? Create your own community.';
   static const startCommunityShort = 'See the games, tables and statistics of your friends';
-  static const startBggTitle = '2. Get access to BGG';
+  static const startBggTitle = '2. Access to BGG';
+  static const startBggLater =
+      'Nothing to do now: your community can give it to you. It brings photos, search and rankings.';
   static const startBgg =
-      'It brings the photos, the search and the rankings. Your community may already share it: then there is nothing to do.';
-  static const startBggShort = 'Photos, search and rankings of games';
+      'Your community does not share it yet. Ask its owner to share it, or add your own token here.';
+  static const startBggShort = 'Not shared by your community yet: ask its owner';
 
   static const communitySendCode = 'Send the invitation';
   static const communityInvitationFormat =

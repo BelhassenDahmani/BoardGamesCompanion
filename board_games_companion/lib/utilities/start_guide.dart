@@ -17,8 +17,11 @@ class StartGuide {
       _communityStore.isSignedIn &&
       (!_communityStore.isLoaded || _communityStore.communities.isNotEmpty);
 
-  /// The token may also come from a community.
+  /// The token usually comes from a community.
   bool get hasBgg => _tokenService.hasToken;
+
+  /// Before joining a community there is no point in looking for a token.
+  bool get lacksBgg => hasCommunity && !hasBgg;
 
   /// Whoever has games already knows the way.
   bool get isNeeded =>

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:board_games_companion/common/bgg_best_games.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/pages/hot_board_games/hot_board_games_view_model.dart';
@@ -37,11 +39,22 @@ class FakeBggRanking {
   final List<List<String>> requests = [];
   bool isBroken = false;
 
+  /// Whether it stops answering in the middle.
+  bool isSlow = false;
+
+  /// The game that has just come among the best.
+  String idOfNewGame = newGameId;
+
   BggRankingStore createStore() => BggRankingStore(
         fileService,
         BoardGamesSearchService(EnvironmentService(), FakeBggTokenService())
           ..pause = Duration.zero
-          ..webClient = MockClient((request) async => _answer(request)),
+          ..webClient = MockClient((request) async {
+            if (isSlow && requests.length >= 4) {
+              await Completer<void>().future;
+            }
+            return _answer(request);
+          }),
         data.boardGamesStore,
       );
 
@@ -61,8 +74,8 @@ class FakeBggRanking {
   String _describe(String id) {
     final index = bggBestGameIds.indexOf(id);
     final rank = switch (id) {
-      newGameId => '$_rankOfNewGame',
-      'unranked' => 'Not Ranked',
+      _ when id == idOfNewGame => '$_rankOfNewGame',
+      newGameId || 'unranked' => 'Not Ranked',
       _ => '${index + (index + 1 < _rankOfNewGame ? 1 : 2)}',
     };
     final isCoop = index.isEven;

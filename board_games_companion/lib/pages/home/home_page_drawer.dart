@@ -78,7 +78,7 @@ class HomePageDrawer extends StatelessWidget {
                           _MenuItem(
                             icon: AppIcons.online,
                             title: AppText.settingsBggTitle,
-                            step: isGuided && !guide!.hasBgg ? 2 : null,
+                            step: isGuided && guide!.lacksBgg ? 2 : null,
                             hint: AppText.startBggShort,
                             onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
                           ),

@@ -13,10 +13,13 @@ import '../services/board_games_search_service.dart';
 import '../services/file_service.dart';
 import 'board_games_store.dart';
 
+enum RankingFailure { noAnswer, incomplete }
+
 /// The best games on BGG.
 ///
 /// BGG doesn't tell apps which games these are, only the rank of the games they ask about. So this
-/// asks about more games than needed, new ones included, and keeps the best.
+/// asks about more games than needed, new ones included, and keeps the best. A ranking with a game
+/// missing is never shown.
 @singleton
 class BggRankingStore {
   BggRankingStore(this._fileService, this._searchService, this._boardGamesStore);
@@ -34,33 +37,27 @@ class BggRankingStore {
   final BoardGamesSearchService _searchService;
   final BoardGamesStore _boardGamesStore;
 
+  /// Everything that BGG has described, even while the ranking is still loading.
   final ObservableMap<String, RankedGame> _games = ObservableMap();
+  final ObservableList<RankedGame> _bestGames = ObservableList();
   final Observable<DateTime?> _updatedAt = Observable(null);
   final Observable<double?> _progress = Observable(null);
-  final Observable<bool> _hasFailed = Observable(false);
+  final Observable<RankingFailure?> _failure = Observable(null);
 
   bool _isRead = false;
 
-  /// Best first. Has gaps while loading for the first time.
-  List<RankedGame> get bestGames => [
-        for (final game in _byRank)
-          if (game.rank! <= numberOfGames) game,
-      ];
-
-  /// Games that BGG has among the best, but that this app doesn't know of.
-  int get numberOfUnknownGames =>
-      updatedAt == null ? 0 : numberOfGames - bestGames.map((game) => game.rank).toSet().length;
+  /// Either all of the best games, best first, or nothing at all.
+  List<RankedGame> get bestGames => _bestGames;
 
   DateTime? get updatedAt => _updatedAt.value;
 
   /// From 0 to 1, null when not loading.
   double? get progress => _progress.value;
-  bool get hasFailed => _hasFailed.value;
+
+  /// Why the last update has failed. The ranking from before stays.
+  RankingFailure? get failure => _failure.value;
 
   RankedGame? game(String id) => _games[id];
-
-  List<RankedGame> get _byRank =>
-      _games.values.where((game) => (game.rank ?? 0) > 0).sortedBy<num>((game) => game.rank!);
 
   /// Asks BGG only when the last answer is old. [otherIds] are games that may have become good.
   Future<void> load(Iterable<String> otherIds) async {
@@ -78,54 +75,80 @@ class BggRankingStore {
 
     runInAction(() {
       _progress.value = 0;
-      _hasFailed.value = false;
+      _failure.value = null;
     });
     try {
-      final batches = _candidates(otherIds).slices(BoardGamesSearchService.maxNumberOfResults);
-      final games = <RankedGame>[];
-      final isFirstTime = updatedAt == null;
-      for (final (index, ids) in batches.indexed) {
-        games.addAll(await _searchService.ranked(ids));
-        runInAction(() {
-          _progress.value = (index + 1) / batches.length;
-          if (isFirstTime) {
-            _add(games);
-          }
-        });
+      final games = <String, RankedGame>{};
+      await _describe(_likelyIds(otherIds), games);
+      if (_best(games.values) == null) {
+        // A game has come from far behind, so it takes a wider search
+        await _describe(_otherIds().difference(games.keys.toSet()), games);
       }
-      if (games.isEmpty) {
-        throw const FormatException('BGG has no games');
+
+      final bestGames = _best(games.values);
+      if (bestGames == null) {
+        runInAction(() => _failure.value = RankingFailure.incomplete);
+        return;
       }
 
       runInAction(() {
-        _games.clear();
-        _add(games);
+        _games
+          ..clear()
+          ..addAll(games);
+        _bestGames
+          ..clear()
+          ..addAll(bestGames);
         _updatedAt.value = clock.now();
       });
       await _write();
     } catch (e, stack) {
-      // Any problem with the connection or the token, what was there before is still good
+      // Any problem with the connection or the token
       Fimber.w('Failed to load the ranking', ex: e, stacktrace: stack);
-      runInAction(() => _hasFailed.value = true);
+      runInAction(() => _failure.value = RankingFailure.noAnswer);
     } finally {
       runInAction(() => _progress.value = null);
     }
   }
 
-  void _add(List<RankedGame> games) =>
-      _games.addAll({for (final game in games) game.id: game});
+  Future<void> _describe(Set<String> ids, Map<String, RankedGame> games) async {
+    final batches = ids.slices(BoardGamesSearchService.maxNumberOfResults);
+    for (final (index, batch) in batches.indexed) {
+      final described = {
+        for (final game in await _searchService.ranked(batch)) game.id: game,
+      };
+      games.addAll(described);
+      runInAction(() {
+        _games.addAll(described);
+        _progress.value = (index + 1) / batches.length;
+      });
+    }
+  }
 
-  Set<String> _candidates(Iterable<String> otherIds) => {
+  /// Null unless every single rank is there exactly once.
+  static List<RankedGame>? _best(Iterable<RankedGame> games) {
+    final bestGames = _byRank(games).takeWhile((game) => game.rank! <= numberOfGames).toList();
+    final isComplete = bestGames.length == numberOfGames &&
+        bestGames.indexed.every((entry) => entry.$2.rank == entry.$1 + 1);
+    return isComplete ? bestGames : null;
+  }
+
+  static List<RankedGame> _byRank(Iterable<RankedGame> games) =>
+      games.where((game) => (game.rank ?? 0) > 0).sortedBy<num>((game) => game.rank!);
+
+  Set<String> _likelyIds(Iterable<String> otherIds) => {
         if (updatedAt == null)
-          ...bggBestGameIds
+          ...bggBestGameIds.take(_numberOfCandidates)
         else
-          ..._byRank.take(_numberOfCandidates).map((game) => game.id),
+          ..._byRank(_games.values).take(_numberOfCandidates).map((game) => game.id),
         ...otherIds,
+      };
+
+  /// Popular games of the last weeks are on this phone too.
+  Set<String> _otherIds() => {
+        ...bggBestGameIds,
+        ..._games.keys,
         for (final game in _boardGamesStore.allBoardGames)
-          if (game.isInAnyCollection &&
-              (game.rank ?? 0) > 0 &&
-              game.rank! <= _numberOfCandidates)
-            game.id,
+          if (!game.isCreatedByUser) game.id,
       };
 
   Future<void> _read() async {
@@ -146,8 +169,14 @@ class BggRankingStore {
           RankedGame.fromJson(game as Map<String, dynamic>),
       ];
       final updatedAt = DateTime.parse(json['updatedAt'] as String);
+      final bestGames = _best(games);
+      if (bestGames == null) {
+        return;
+      }
+
       runInAction(() {
-        _add(games);
+        _games.addAll({for (final game in games) game.id: game});
+        _bestGames.addAll(bestGames);
         _updatedAt.value = updatedAt;
       });
     } catch (e, stack) {

@@ -136,7 +136,7 @@ class StartHere extends StatelessWidget {
                 _step(
                   context,
                   title: AppText.startBggTitle,
-                  description: AppText.startBgg,
+                  description: guide.lacksBgg ? AppText.startBgg : AppText.startBggLater,
                   icon: AppIcons.online,
                   isDone: guide.hasBgg,
                   pageRoute: SettingsPage.pageRoute,

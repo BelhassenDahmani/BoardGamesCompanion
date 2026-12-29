@@ -91,14 +91,19 @@ class _BggPageState extends State<BggPage> {
         ),
       );
 
-  Widget _ranking() => BggGamesList(
-        games: _rankingStore.bestGames,
-        boardGamesStore: widget.boardGamesStore,
-        playthroughsStore: widget.playthroughsStore,
-        onRefresh: () => _rankingStore.refresh(_hotIds),
-        onGameTap: (game) => _showGame(game),
-        header: _RankingHeader(store: _rankingStore, onRefresh: () => _rankingStore.refresh(_hotIds)),
-      );
+  Widget _ranking() => _rankingStore.bestGames.isEmpty
+      ? _NoRanking(store: _rankingStore, onRetry: () => _rankingStore.refresh(_hotIds))
+      : BggGamesList(
+          games: _rankingStore.bestGames.toList(),
+          boardGamesStore: widget.boardGamesStore,
+          playthroughsStore: widget.playthroughsStore,
+          onRefresh: () => _rankingStore.refresh(_hotIds),
+          onGameTap: (game) => _showGame(game),
+          header: _RankingHeader(
+            store: _rankingStore,
+            onRefresh: () => _rankingStore.refresh(_hotIds),
+          ),
+        );
 
   Widget _hot() {
     final viewModel = widget.hotViewModel;
@@ -169,6 +174,57 @@ class _BggPageState extends State<BggPage> {
   }
 }
 
+/// Says how far the ranking is, or why there is none.
+class _NoRanking extends StatelessWidget {
+  const _NoRanking({required this.store, required this.onRetry});
+
+  final BggRankingStore store;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (_) {
+          final failure = store.failure;
+          final percentage = ((store.progress ?? 0) * 100).round();
+          return Padding(
+            padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Dimensions.doubleStandardSpacing,
+              children: failure == null
+                  ? [
+                      const LoadingIndicator(),
+                      Text(
+                        '${AppText.bggRankingLoading} $percentage%',
+                        style: AppTheme.theme.textTheme.bodyLarge,
+                        textAlign: TextAlign.center,
+                      ),
+                      LinearProgressIndicator(value: store.progress),
+                      const Text(AppText.bggRankingLoadingHint, textAlign: TextAlign.center),
+                    ]
+                  : [
+                      Text(
+                        switch (failure) {
+                          RankingFailure.noAnswer => AppText.bggRankingFailed,
+                          RankingFailure.incomplete => AppText.bggRankingIncomplete,
+                        },
+                        textAlign: TextAlign.center,
+                      ),
+                      Center(
+                        child: ElevatedIconButton(
+                          icon: const DefaultIcon(AppIcons.refresh),
+                          title: AppText.searchBoardGamesPageHotBoardGamesErrorRetryButtonText,
+                          onPressed: onRetry,
+                        ),
+                      ),
+                    ],
+            ),
+          );
+        },
+      );
+}
+
 class _RankingHeader extends StatelessWidget {
   const _RankingHeader({required this.store, required this.onRefresh});
 
@@ -187,8 +243,7 @@ class _RankingHeader extends StatelessWidget {
                     AppText.bggRankingHint,
                     if (store.updatedAt != null)
                       sprintf(AppText.bggUpdatedFormat, [store.updatedAt.toDaysAgo().toLowerCase()]),
-                    if (store.numberOfUnknownGames > 0)
-                      sprintf(AppText.bggRankingUnknownFormat, [store.numberOfUnknownGames]),
+                    if (store.progress != null) AppText.bggRankingUpdating,
                   ].join('\n')),
                 ),
                 IconButton(
@@ -199,8 +254,8 @@ class _RankingHeader extends StatelessWidget {
               ],
             ),
             if (store.progress != null) LinearProgressIndicator(value: store.progress),
-            if (store.hasFailed)
-              const Text(AppText.bggRankingFailed, style: TextStyle(color: AppColors.redColor)),
+            if (store.failure != null)
+              const Text(AppText.bggRankingNotUpdated, style: TextStyle(color: AppColors.redColor)),
           ],
         ),
       );

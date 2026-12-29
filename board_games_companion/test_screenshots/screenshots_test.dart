@@ -434,10 +434,19 @@ void main() {
             ),
         900
       ),
-    for (final name in const ['bgg_ranking', 'bgg_small_photos', 'bgg_list', 'bgg_hot'])
+    for (final name in const [
+      'bgg_ranking',
+      'bgg_small_photos',
+      'bgg_list',
+      'bgg_hot',
+      'bgg_loading',
+      'bgg_incomplete',
+    ])
       name: (
         () {
-          final bgg = FakeBggRanking();
+          final bgg = FakeBggRanking()
+            ..isSlow = name == 'bgg_loading'
+            ..idOfNewGame = name == 'bgg_incomplete' ? '?' : FakeBggRanking.newGameId;
           return Scaffold(
             body: BggPage(
               hotViewModel: bgg.hotViewModel,

@@ -70,7 +70,8 @@ void main() {
     await tester.tap(find.byTooltip(AppText.startHereMenu));
     await settle();
     expect(find.text(AppText.startCommunityShort), findsOneWidget);
-    expect(find.text(AppText.startBggShort), findsOneWidget);
+    // Nobody has to look for a token before joining
+    expect(find.text(AppText.startBggShort), findsNothing);
 
     await tester.runAsync(() => server.store.signIn('alex@example.com', 'password'));
     await settle();
