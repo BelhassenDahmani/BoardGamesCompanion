@@ -11,6 +11,7 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/date_time_extensions.dart';
 import '../../models/bgg/ranked_game.dart';
+import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../stores/bgg_ranking_store.dart';
 import '../../stores/board_games_store.dart';
@@ -102,7 +103,7 @@ class _BggPageState extends State<BggPage> {
   Widget _hot() {
     final viewModel = widget.hotViewModel;
     final games = [
-      for (final game in viewModel.hotBoardGames ?? const [])
+      for (final game in viewModel.hotBoardGames ?? const <BoardGameDetails>[])
         (_rankingStore.game(game.id) ??
                 RankedGame(
                   id: game.id,

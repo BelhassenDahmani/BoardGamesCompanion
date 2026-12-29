@@ -114,6 +114,7 @@ class AppText {
   static const statisticsLastPlayedFormat = '%s, last %s';
 
   static const startHere = 'Start here';
+  static const startSteps = 'First steps';
   static const startHereHint = 'Open the menu and follow the marked steps.';
   static const startHereMenu = 'Open the menu';
   static const startCommunityTitle = '1. Join a community';

@@ -123,7 +123,7 @@ class StartHere extends StatelessWidget {
           ),
           Observer(
             builder: (context) => StatisticsCard(
-              title: AppText.startHere,
+              title: AppText.startSteps,
               children: [
                 _step(
                   context,

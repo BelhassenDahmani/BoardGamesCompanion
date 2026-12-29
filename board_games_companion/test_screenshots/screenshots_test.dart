@@ -91,8 +91,6 @@ void main() {
         friendsGames.boardGames[id]!.copyWith(isOwned: false, isFriends: true);
   }
   final community = FakeCommunityServer();
-  final bggRanking = FakeBggRanking();
-  final bggRankingStore = bggRanking.createStore();
   final newUserGuide = StartGuide(
     FakeCommunityServer().store,
     BggTokenService(TemporaryFileService()),
@@ -438,14 +436,17 @@ void main() {
       ),
     for (final name in const ['bgg_ranking', 'bgg_small_photos', 'bgg_list', 'bgg_hot'])
       name: (
-        () => Scaffold(
-              body: BggPage(
-                hotViewModel: bggRanking.hotViewModel,
-                rankingStore: bggRankingStore,
-                boardGamesStore: bggRanking.data.boardGamesStore,
-                playthroughsStore: bggRanking.data.playthroughsStore,
-              ),
+        () {
+          final bgg = FakeBggRanking();
+          return Scaffold(
+            body: BggPage(
+              hotViewModel: bgg.hotViewModel,
+              rankingStore: bgg.createStore(),
+              boardGamesStore: bgg.data.boardGamesStore,
+              playthroughsStore: bgg.data.playthroughsStore,
             ),
+          );
+        },
         850
       ),
     'start_here': (

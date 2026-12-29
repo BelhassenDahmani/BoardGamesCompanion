@@ -56,15 +56,15 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   bool _areNewsDelayed = false;
 
   /// The answers are given in the settings of Android.
-  late final _lifecycleListener =
-      AppLifecycleListener(onResume: () => unawaited(_checkNotifications()));
+  late final AppLifecycleListener _lifecycleListener;
 
   CommunityStore get _store => widget.store;
 
   @override
   void initState() {
     super.initState();
-    _lifecycleListener;
+    _lifecycleListener =
+        AppLifecycleListener(onResume: () => unawaited(_checkNotifications()));
     if (_store.isSignedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
     }
