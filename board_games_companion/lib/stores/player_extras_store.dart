@@ -33,6 +33,7 @@ class PlayerExtrasStore {
 
   final ObservableMap<String, String> _communityPlayers = ObservableMap.of({});
   final ObservableList<GameGuide> _guides = ObservableList();
+  final ObservableMap<String, List<String>> _gameOwners = ObservableMap.of({});
 
   String? get myPlayerId => _myPlayerId.value;
 
@@ -57,6 +58,9 @@ class PlayerExtrasStore {
 
   /// Ids of the players who have an account, by the id of the account.
   Map<String, String> get communityPlayers => _communityPlayers;
+
+  /// Ids of the players who own a game of friends, by the id of the game.
+  Map<String, List<String>> get gameOwners => _gameOwners;
 
   /// Links to videos that only the user sees.
   List<GameGuide> get guides => _guides;
@@ -92,7 +96,13 @@ class PlayerExtrasStore {
       final guides = (json['guides'] as List<dynamic>? ?? [])
           .map((guide) => GameGuide.fromJson(guide as Map<String, dynamic>))
           .toList();
+      final gameOwners = (json['gameOwners'] as Map<String, dynamic>? ?? {}).map(
+        (gameId, ids) => MapEntry(gameId, (ids as List<dynamic>).cast<String>()),
+      );
       runInAction(() {
+        _gameOwners
+          ..clear()
+          ..addAll(gameOwners);
         _communityPlayers
           ..clear()
           ..addAll(communityPlayers);
@@ -184,6 +194,17 @@ class PlayerExtrasStore {
     await _save();
   }
 
+  Future<void> setGameOwners(String gameId, List<String> playerIds) async {
+    runInAction(() {
+      if (playerIds.isEmpty) {
+        _gameOwners.remove(gameId);
+      } else {
+        _gameOwners[gameId] = playerIds;
+      }
+    });
+    await _save();
+  }
+
   Future<void> addGuide(GameGuide guide) async {
     runInAction(() => _guides.insert(0, guide));
     await _save();
@@ -205,6 +226,7 @@ class PlayerExtrasStore {
         'baseGameIds': Map<String, String>.of(_baseGameIds),
         'movedFrom': Map<String, String>.of(_movedFrom),
         'communityPlayers': Map<String, String>.of(_communityPlayers),
+        'gameOwners': Map<String, List<String>>.of(_gameOwners),
         'guides': _guides.map((guide) => guide.toJson()).toList(),
         'elsewherePlays': <String, dynamic>{
           for (final entry in _elsewherePlays.entries)

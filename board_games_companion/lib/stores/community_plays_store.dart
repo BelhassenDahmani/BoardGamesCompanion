@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
+import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/community/game_champion.dart';
 import '../models/community/shared_play.dart';
@@ -74,6 +75,23 @@ class CommunityPlaysStore {
           for (final champion in crownsOf(community.id, userId))
             championKeyOf(champion.gameName): champion,
       }.values.sortedBy((champion) => championKeyOf(champion.gameName));
+
+  /// The photo of a game, from this phone or from somebody in a community.
+  String? photoOf(String gameName) {
+    final name = normalizeName(gameName);
+    return _boardGamesStore.allBoardGames
+            .where((game) => normalizeName(game.name) == name)
+            .map((game) => game.thumbnailUrl)
+            .nonNulls
+            .firstOrNull ??
+        _communityStore.communities
+            .expand((community) =>
+                _communityStore.details(community.id)?.games ?? const <CommunityGame>[])
+            .where((game) => normalizeName(game.name) == name)
+            .map((game) => game.imageUrl)
+            .nonNulls
+            .firstOrNull;
+  }
 
   /// The plays that the user can see in all of their communities.
   Iterable<SharedPlay> get allPlays => _communityStore.communities

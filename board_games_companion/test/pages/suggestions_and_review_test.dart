@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../mocks/app_fonts.dart';
 import '../mocks/player_statistics_test_data.dart';
+import 'package:board_games_companion/pages/game_suggestions/game_spinner_game_selected_dialog.dart';
 
 void main() {
   late PlayerStatisticsTestData data;
@@ -57,9 +58,19 @@ void main() {
     await tester.tap(find.text(AppText.sharedGamesApart));
     await tester.pumpAndSettle();
     expect(find.text('Games that fit: 1'), findsOneWidget);
-    await tester.tap(find.text(AppText.suggestionsPickOne));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppText.suggestionsPlay));
+    Future<void> waitForGame() async {
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byType(GameSpinnerGameSelectedDialog), findsOneWidget);
+    }
+
+    await tester.tap(find.text(AppText.playsPageGameSpinnerSpinButtonText));
+    await waitForGame();
+    // The wheel turns again by itself
+    await tester.tap(find.text(AppText.playsPageGameSpinnerSelectedGameSpinAgainButtonText));
+    await waitForGame();
+    await tester.tap(find.text(AppText.playsPageGameSpinnerSelectedGamePlayButtonText));
     await tester.pumpAndSettle();
 
     final arguments = pushedRoutes.single.arguments! as PlayNowArguments;

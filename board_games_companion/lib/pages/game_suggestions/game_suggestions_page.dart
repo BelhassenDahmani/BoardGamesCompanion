@@ -20,16 +20,16 @@ import '../../stores/players_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../utilities/game_suggester.dart';
 import '../../utilities/players_sorting.dart';
+import '../../widgets/board_games/game_spinner.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/coop_icon.dart';
-import '../../widgets/common/default_icon.dart';
-import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import 'game_spinner_game_selected_dialog.dart';
 
 /// Tells which games fit the people at the table and the time they have.
 class GameSuggestionsPage extends StatefulWidget {
@@ -60,6 +60,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
   static const List<int> _timeLimitsInMinutes = [30, 45, 60, 90, 120, 180, 240];
 
   final _searchController = TextEditingController();
+  final _spinnerKey = GlobalKey<GameSpinnerState>();
   late SuggestionCriteria _criteria = SuggestionCriteria(
     playerIds: {
       if (widget.playersStore.playersById.containsKey(widget.extrasStore.myPlayerId))
@@ -112,7 +113,22 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
-                    SliverToBoxAdapter(child: _summary(context, suggestions)),
+                    SliverToBoxAdapter(child: _summary(suggestions)),
+                    if (suggestions.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: GameSpinner(
+                          key: _spinnerKey,
+                          boardGames: [
+                            for (final suggestion in suggestions) suggestion.boardGame,
+                          ],
+                          onGameSelected: (boardGame) => _showSpunGame(
+                            context,
+                            suggestions.firstWhere(
+                              (suggestion) => suggestion.boardGame.id == boardGame.id,
+                            ),
+                          ),
+                        ),
+                      ),
                     GamesSliver(
                       maxDetailLines: 6,
                       games: [
@@ -240,24 +256,13 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
         ),
       );
 
-  Widget _summary(BuildContext context, List<GameSuggestion> suggestions) => Padding(
+  Widget _summary(List<GameSuggestion> suggestions) => Padding(
         padding: const EdgeInsets.all(Dimensions.standardSpacing),
         child: suggestions.isEmpty
             ? const Text(AppText.suggestionsNone)
-            : Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      sprintf(AppText.suggestionsCountFormat, [suggestions.length]),
-                      style: AppTheme.theme.textTheme.displaySmall,
-                    ),
-                  ),
-                  ElevatedIconButton(
-                    title: AppText.suggestionsPickOne,
-                    icon: const DefaultIcon(AppIcons.play),
-                    onPressed: () => _pickOne(context, suggestions),
-                  ),
-                ],
+            : Text(
+                sprintf(AppText.suggestionsCountFormat, [suggestions.length]),
+                style: AppTheme.theme.textTheme.displaySmall,
               ),
       );
 
@@ -270,50 +275,20 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage> {
         onTap: () => _play(context, suggestion),
       );
 
-  Future<void> _pickOne(BuildContext context, List<GameSuggestion> suggestions) async {
-    var suggestion = pickRandomSuggestion(suggestions);
+  Future<void> _showSpunGame(BuildContext context, GameSuggestion suggestion) async {
     final isAccepted = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(suggestion.boardGame.name, textAlign: TextAlign.center),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GamePhoto(
-                id: suggestion.boardGame.id,
-                imageUrl: suggestion.boardGame.thumbnailUrl,
-                size: 160,
-              ),
-              const SizedBox(height: Dimensions.standardSpacing),
-              Text(_describe(suggestion), textAlign: TextAlign.center),
-            ],
-          ),
-          actions: [
-            if (suggestions.length > 1)
-              TextButton(
-                onPressed: () => setDialogState(
-                  () => suggestion = pickRandomSuggestion(suggestions, except: suggestion),
-                ),
-                child: const Text(
-                  AppText.suggestionsAnother,
-                  style: TextStyle(color: AppColors.accentColor),
-                ),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text(
-                AppText.suggestionsPlay,
-                style: TextStyle(color: AppColors.accentColor),
-              ),
-            ),
-          ],
-        ),
+      routeSettings: const RouteSettings(name: GameSpinnerGameSelectedDialog.pageRoute),
+      builder: (_) => GameSpinnerGameSelectedDialog(
+        selectedBoardGame: suggestion.boardGame,
+        description: _describe(suggestion),
       ),
     );
-    if ((isAccepted ?? false) && context.mounted) {
-      await _play(context, suggestion);
+    if (!context.mounted || isAccepted == null) {
+      return;
     }
+
+    await (isAccepted ? _play(context, suggestion) : _spinnerKey.currentState?.spin());
   }
 
   Future<void> _play(BuildContext context, GameSuggestion suggestion) => Navigator.pushNamed(

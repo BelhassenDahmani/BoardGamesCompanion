@@ -20,7 +20,9 @@ class GameEntry {
     this.details,
     this.value = '',
     this.badge,
+    this.rank,
     this.onTap,
+    this.onLongPress,
   });
 
   final String id;
@@ -31,7 +33,11 @@ class GameEntry {
 
   /// Shown in the corner of the photo.
   final Widget? badge;
+
+  /// On BGG, shown for the best games only.
+  final int? rank;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 }
 
 /// Lets the user choose between photos and plain rows.
@@ -74,7 +80,9 @@ class GamesSliver extends StatelessWidget {
               ? _GamesGrid(games: games, maxDetailLines: maxDetailLines)
               : SliverList.builder(
                   itemCount: games.length,
-                  itemBuilder: (_, index) => PlayerStatisticsRow(
+                  itemBuilder: (_, index) => GestureDetector(
+                    onLongPress: games[index].onLongPress,
+                    child: PlayerStatisticsRow(
                     leading: layout == GamesLayout.smallPhotos
                         ? _withBadge(
                             games[index],
@@ -85,6 +93,7 @@ class GamesSliver extends StatelessWidget {
                     subtitle: games[index].details,
                     value: games[index].value,
                     onTap: games[index].onTap,
+                  ),
                   ),
                 ),
         ),
@@ -99,7 +108,8 @@ Widget _withBadge(GameEntry game, Widget photo) => game.badge == null
           photo,
           Positioned(
             top: Dimensions.halfStandardSpacing,
-            right: Dimensions.halfStandardSpacing,
+            // The rank is on the right
+            left: Dimensions.halfStandardSpacing,
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -115,6 +125,22 @@ Widget _withBadge(GameEntry game, Widget photo) => game.badge == null
           ),
         ],
       );
+
+/// The same as [GamesSliver] for a few games inside of a card.
+class GamesBox extends StatelessWidget {
+  const GamesBox({required this.games, this.maxDetailLines = 1, super.key});
+
+  final List<GameEntry> games;
+  final int maxDetailLines;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+        shrinkWrap: true,
+        primary: false,
+        physics: const NeverScrollableScrollPhysics(),
+        slivers: [GamesSliver(games: games, maxDetailLines: maxDetailLines)],
+      );
+}
 
 /// The title of a group of games, followed by the games.
 List<Widget> gamesSection(String title, List<GameEntry> games) => [
@@ -197,6 +223,7 @@ class _GamesGrid extends StatelessWidget {
     final onTap = game.onTap;
     return GestureDetector(
       onTap: onTap,
+      onLongPress: game.onLongPress,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -210,6 +237,7 @@ class _GamesGrid extends StatelessWidget {
                   id: game.id,
                   name: game.name,
                   imageUrl: game.imageUrl ?? '',
+                  rank: game.rank,
                   elevation: AppStyles.defaultElevation,
                   onTap: onTap == null ? null : () async => onTap(),
                 ),

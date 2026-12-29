@@ -331,27 +331,13 @@ class AppText {
   static const playPageHistoryTabPlaythroughNoteFormat = '%s note';
   static const playPageHistoryTabPlaythroughNotesFormat = '%s notes';
 
-  static const playsPageSelectGameTabEmptyTitle = 'You have no games yet';
-  static const playsPageSelectGameTabEmptySubtitle =
-      'Add board games by searching for them or by importing them from BGG.';
 
-  static const playsPageSelectGameNoBoardGamesToShuffleTitle = "There's no games to select from";
-  static const playsPageSelectGameNoBoardGamesToShuffleSubtitle =
-      "There's no matches for the filters you picked. Refine them to spin the wheel.";
 
   static const playsPageHistoryTabTitle = 'History';
   static const playsPageStatisticsTabTitle = 'Stats';
-  static const playsPageSelectGameTabTitle = 'Select Game';
-  static const playsPageGameSpinnerFilterSectionTitle = 'Filters';
-  static const playsPageGameSpinnerCollectionsFilter = 'Games';
-  static const playsPageGameSpinnerExpansionsFilter = 'Include expansions?';
-  static const playsPageGameSpinnerNumberOfPlayersFilter = 'Players';
-  static const playsPageGameSpinnerPlaytimeFilter = 'Playtime';
   static const playsPageGameSpinnerSpinButtonText = 'Spin';
   static const playsPageGameSpinnerSelectedGamePlayButtonText = 'Play';
   static const playsPageGameSpinnerSelectedGameSpinAgainButtonText = 'Spin Again';
-  static const playsPageGameSpinnerPlaytimeFilterAny = 'Any';
-  static const playsPageGameSpinnerPlaytimeFilterInMinutesFormat = '<%s%s';
 
   static const playsPageOverallStatsNoPlayesTitle = "You haven't played any games";
   static const playsPageOverallStatsNoPlayesSubtitle =
@@ -730,9 +716,6 @@ class AppText {
   static const suggestionsSortBestRated = 'Best rated';
   static const suggestionsCountFormat = 'Games that fit: %i';
   static const suggestionsNone = 'No game fits. Try more time or fewer filters.';
-  static const suggestionsPickOne = 'Pick one';
-  static const suggestionsAnother = 'Another one';
-  static const suggestionsPlay = 'Play';
   static const suggestionsMeasuredTimeFormat = '%s on average';
   static const suggestionsBoxTimeFormat = 'up to %s';
   static const suggestionsUnknownTime = 'unknown time';
@@ -864,6 +847,15 @@ class AppText {
   static const memberStatsPlaysFormat = '%i shared plays';
   static const championFormat = '%s is the one to beat';
   static const championWinRateFormat = '%s %i%%';
+  static const crownsSortName = 'Name';
+  static const crownsSortWinRate = 'Win rate';
+  static const crownsSortPlays = 'Plays';
+  static const ownersFormat = 'Owner: %s';
+  static const ownersUnknown = 'No owner yet';
+  static const ownersHint = 'Hold a game to say whose it is.';
+  static const ownersAnyone = 'All owners';
+  static const ownersPick = 'Whose game is it?';
+  static const ownersNoPlayers = 'Add your friends in All players first.';
   static const championCrowns = 'Crowns';
   static const championOneCrown = '1 crown';
   static const championCrownsFormat = '%i crowns';

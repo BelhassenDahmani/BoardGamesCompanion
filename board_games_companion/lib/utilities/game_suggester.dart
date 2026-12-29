@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
@@ -259,16 +257,4 @@ int _compareUnknownLast(int? value, int? otherValue) {
   }
 
   return value.compareTo(otherValue);
-}
-
-GameSuggestion pickRandomSuggestion(
-  List<GameSuggestion> suggestions, {
-  GameSuggestion? except,
-  Random? random,
-}) {
-  final others = suggestions
-      .where((suggestion) => suggestion.boardGame.id != except?.boardGame.id)
-      .toList();
-  final candidates = others.isEmpty ? suggestions : others;
-  return candidates[(random ?? Random()).nextInt(candidates.length)];
 }

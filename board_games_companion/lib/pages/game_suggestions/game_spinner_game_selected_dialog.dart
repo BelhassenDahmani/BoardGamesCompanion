@@ -14,7 +14,6 @@ import '../../common/constants.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
-import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../widgets/board_games/board_game_tile.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/board_game/board_game_property.dart';
@@ -22,15 +21,19 @@ import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/rating_hexagon.dart';
 import '../../widgets/elevated_container.dart';
 import '../board_game_details/board_game_details_page.dart';
-import '../playthroughs/playthroughs_page.dart';
 
+/// Returns true to play the game and false to spin again.
 class GameSpinnerGameSelectedDialog extends StatefulWidget {
   const GameSpinnerGameSelectedDialog({
     required this.selectedBoardGame,
+    required this.description,
     super.key,
   });
 
   final BoardGameDetails selectedBoardGame;
+
+  /// Why the game fits the people at the table.
+  final String description;
 
   static const String pageRoute = '/gameSpinnerSelectedGame';
 
@@ -101,14 +104,20 @@ class _GameSpinnerGameSelectedDialogState extends State<GameSpinnerGameSelectedD
               const SizedBox(height: Dimensions.doubleStandardSpacing),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                child: _Body(selectedBoardGame: widget.selectedBoardGame),
+                child: Column(
+                  children: [
+                    _Body(selectedBoardGame: widget.selectedBoardGame),
+                    const SizedBox(height: Dimensions.standardSpacing),
+                    Text(widget.description, textAlign: TextAlign.center),
+                  ],
+                ),
               ),
               const SizedBox(height: Dimensions.doubleStandardSpacing),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
                 child: _Footer(
-                  onPlayPressed: () => _navigateToBoardGamePlaythrough(context),
-                  onSpinAgainPressed: () => Navigator.pop(context),
+                  onPlayPressed: () => Navigator.pop(context, true),
+                  onSpinAgainPressed: () => Navigator.pop(context, false),
                 ),
               ),
               const SizedBox(height: Dimensions.standardSpacing),
@@ -126,18 +135,6 @@ class _GameSpinnerGameSelectedDialogState extends State<GameSpinnerGameSelectedD
       arguments: BoardGameDetailsPageArguments(
         boardGameId: widget.selectedBoardGame.id,
         navigatingFromType: GameSpinnerGameSelectedDialog,
-        boardGameImageHeroId:
-            '${AnimationTags.gameSpinnerBoardGameHeroTag}${widget.selectedBoardGame.id}',
-      ),
-    ));
-  }
-
-  void _navigateToBoardGamePlaythrough(BuildContext context) {
-    unawaited(Navigator.pushNamed(
-      context,
-      PlaythroughsPage.pageRoute,
-      arguments: PlaythroughsPageArguments(
-        boardGameDetails: widget.selectedBoardGame,
         boardGameImageHeroId:
             '${AnimationTags.gameSpinnerBoardGameHeroTag}${widget.selectedBoardGame.id}',
       ),

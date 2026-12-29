@@ -4,10 +4,15 @@ import 'package:sprintf/sprintf.dart';
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
+import '../../common/dimensions.dart';
 import '../../models/community/game_champion.dart';
+import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:collection/collection.dart';
 
 class CrownIcon extends StatelessWidget {
   const CrownIcon({this.size = 26, this.color = AppColors.accentColor, super.key});
@@ -39,24 +44,73 @@ class ChampionRow extends StatelessWidget {
       );
 }
 
+enum _CrownsSort { name, winRate, plays }
+
 /// The crowns of a member.
-class CrownsCard extends StatelessWidget {
-  const CrownsCard({required this.crowns, super.key});
+class CrownsCard extends StatefulWidget {
+  const CrownsCard({required this.crowns, required this.photoOf, super.key});
 
   final List<GameChampion> crowns;
 
+  /// Finds the photo of a game by its name.
+  final String? Function(String gameName) photoOf;
+
   @override
-  Widget build(BuildContext context) => StatisticsCard(
-        title: AppText.championCrowns,
-        count: crowns.length,
-        children: [
-          for (final crown in crowns)
-            PlayerStatisticsRow(
-              leading: const CrownIcon(),
-              title: crown.gameName,
-              subtitle: formatWinsOutOf(crown.record),
-              value: formatWinRate(crown.record),
+  State<CrownsCard> createState() => _CrownsCardState();
+}
+
+class _CrownsCardState extends State<CrownsCard> {
+  static const double _crownSize = 18;
+
+  _CrownsSort _sort = _CrownsSort.name;
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (_) => StatisticsCard(
+          title: AppText.championCrowns,
+          count: widget.crowns.length,
+          children: [
+            Wrap(
+              spacing: Dimensions.standardSpacing,
+              runSpacing: Dimensions.standardSpacing,
+              children: [
+                StatsFilterMenu<_CrownsSort>(
+                  value: _sort,
+                  label: _label(_sort),
+                  options: {for (final sort in _CrownsSort.values) sort: _label(sort)},
+                  onSelected: (sort) => setState(() => _sort = sort),
+                ),
+                const GamesLayoutMenu(),
+              ],
             ),
-        ],
+            GamesBox(
+              games: [
+                for (final crown in _sortedCrowns())
+                  GameEntry(
+                    id: crown.gameName,
+                    name: crown.gameName,
+                    imageUrl: widget.photoOf(crown.gameName),
+                    badge: const CrownIcon(size: _crownSize),
+                    details: formatWinsOutOf(crown.record),
+                    value: formatWinRate(crown.record),
+                  ),
+              ],
+            ),
+          ],
+        ),
       );
+
+  /// They come sorted by name.
+  List<GameChampion> _sortedCrowns() => switch (_sort) {
+        _CrownsSort.name => widget.crowns,
+        _CrownsSort.winRate =>
+          widget.crowns.sortedBy<num>((crown) => -crown.record.winRate),
+        _CrownsSort.plays => widget.crowns.sortedBy<num>((crown) => -crown.record.plays),
+      };
+
+  String _label(_CrownsSort sort) => switch (sort) {
+        _CrownsSort.name => AppText.crownsSortName,
+        _CrownsSort.winRate => AppText.crownsSortWinRate,
+        _CrownsSort.plays => AppText.crownsSortPlays,
+      };
 }

@@ -56,6 +56,7 @@ import '../test/mocks/expansions_test_data.dart';
 import '../test/mocks/fake_community_server.dart';
 import '../test/mocks/fake_shelf_server.dart';
 import '../test/mocks/player_statistics_test_data.dart';
+import 'package:board_games_companion/models/hive/player.dart';
 
 class _ShelfPicker extends ImagePicker {
   @override
@@ -74,6 +75,11 @@ void main() {
   const blake = PlayerStatisticsTestData.blake;
   final data = PlayerStatisticsTestData();
   final expansions = ExpansionsTestData();
+  final friendsGames = ExpansionsTestData();
+  for (final id in const ['1', '5']) {
+    friendsGames.boardGames[id] =
+        friendsGames.boardGames[id]!.copyWith(isOwned: false, isFriends: true);
+  }
   final community = FakeCommunityServer();
   final shelf = FakeShelfServer();
   final shelfWithoutKey = FakeShelfServer();
@@ -175,6 +181,7 @@ void main() {
           ),
       1450
     ),
+    'friends_games': (() => Scaffold(body: createCollectionsPage(friendsGames, players: const [Player(id: 'sami', name: 'Sami')])), 650),
     'my_games': (() => Scaffold(body: createCollectionsPage(expansions)), 650),
     'picker': (() => const FingerPickerPage(), 700),
     'bgg_import': (
@@ -507,6 +514,11 @@ void main() {
               await tester.pump(const Duration(milliseconds: 400));
             }
           }
+        }
+        if (page.key == 'friends_games') {
+          await tester.tap(find.text(AppText.friendsCollectionToggleButtonText));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
         }
         const statisticsTabs = {
           'player_stats': AppText.playerTabStats,

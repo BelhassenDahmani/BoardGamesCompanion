@@ -348,7 +348,7 @@ class _ProfilePageState extends State<ProfilePage>
               GameTableRow(table: table, store: _store, hasCommunityName: true),
           ],
         ),
-      if (crowns.isNotEmpty) CrownsCard(crowns: crowns),
+      if (crowns.isNotEmpty) CrownsCard(crowns: crowns, photoOf: widget.playsStore.photoOf),
       StatisticsCard(
         title: AppText.communityMine,
         count: _store.communities.length,

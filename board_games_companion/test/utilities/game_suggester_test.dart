@@ -126,12 +126,4 @@ void main() {
       ['heavy'],
     );
   });
-
-  test('GIVEN several suggestions WHEN asking for another THEN it is a different one', () {
-    final suggestions = suggest([game('one'), game('two')], fourPlayers);
-    for (var i = 0; i < 20; i++) {
-      final another = pickRandomSuggestion(suggestions, except: suggestions.first);
-      expect(another.boardGame.id, 'two');
-    }
-  });
 }

@@ -19,6 +19,7 @@ import '../../models/results/board_game_creation_result.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../stores/game_owners_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../utilities/screenshot_generator.dart';
 import '../../widgets/common/app_icon.dart';
@@ -128,6 +129,7 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                         widget.viewModel.boardGamesFiltersStore,
                         widget.viewModel.analyticsService,
                         widget.viewModel.rateAndReviewService,
+                        ownersStore: getIt<GameOwnersStore>(),
                       ),
                       PlaysPage(viewModel: widget.viewModel.playsViewModel),
                       PlayersPage(viewModel: widget.viewModel.playersViewModel),

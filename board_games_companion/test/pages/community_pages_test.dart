@@ -556,6 +556,12 @@ void main() {
     await pump(tester, profile());
     expect(find.text(AppText.communityMyTables), findsOneWidget);
     expect(find.byType(CrownsCard), findsOneWidget);
+    expect(find.byType(CrownIcon), findsNWidgets(2));
+    await tester.tap(find.widgetWithText(GamesLayoutMenu, AppText.gamesLayoutPhotos));
+    await settle(tester);
+    await tester.tap(find.text(AppText.gamesLayoutList).last);
+    await settle(tester);
+    expect(find.byType(CrownIcon), findsNWidgets(2));
     await tester.tap(find.text(AppText.profileAccount));
     await settle(tester);
     expect(pushedRoutes.last.name, CommunityPage.pageRoute);

@@ -11,13 +11,22 @@ import 'package:screenshot/screenshot.dart';
 import 'analytics_service_mock.dart';
 import 'board_games_filters_store_mock.dart';
 import 'expansions_test_data.dart';
+import 'package:board_games_companion/models/community/community_models.dart';
+import 'package:board_games_companion/models/hive/player.dart';
+import 'package:board_games_companion/stores/community_store.dart';
+import 'package:board_games_companion/stores/game_owners_store.dart';
 import 'players_store_mock.dart';
 import 'rate_and_review_service_mock.dart';
 
 class _MockUserStore extends Mock implements UserStore {}
 
+class _MockCommunityStore extends Mock implements CommunityStore {}
+
 /// The list of games, with the ones of [data].
-CollectionsPage createCollectionsPage(ExpansionsTestData data) {
+CollectionsPage createCollectionsPage(
+  ExpansionsTestData data, {
+  List<Player> players = const [],
+}) {
   final analyticsService = MockAnalyticsService();
   final rateAndReviewService = MockRateAndReviewService();
   if (getIt.isRegistered<ScreenshotGenerator>()) {
@@ -37,6 +46,12 @@ CollectionsPage createCollectionsPage(ExpansionsTestData data) {
   when(() => filtersStore.loadFilterPreferences()).thenAnswer((_) async {});
   final playersStore = MockPlayersStore();
   when(() => playersStore.loadPlayers()).thenAnswer((_) async {});
+  when(() => playersStore.activePlayers).thenReturn(players);
+  when(() => playersStore.playersById)
+      .thenReturn({for (final player in players) player.id: player});
+  final communityStore = _MockCommunityStore();
+  when(() => communityStore.isSignedIn).thenReturn(false);
+  when(() => communityStore.communities).thenReturn(ObservableList<Community>());
   when(() => data.boardGamesStore.loadBoardGames()).thenAnswer((_) async {});
   when(() => data.boardGamesStore.allBoardGamesInCollections).thenAnswer(
     (_) => data.boardGames.values.where((game) => game.isInAnyCollection).toList(),
@@ -58,5 +73,6 @@ CollectionsPage createCollectionsPage(ExpansionsTestData data) {
     filtersStore,
     analyticsService,
     rateAndReviewService,
+    ownersStore: GameOwnersStore(data.extrasStore, playersStore, communityStore),
   );
 }

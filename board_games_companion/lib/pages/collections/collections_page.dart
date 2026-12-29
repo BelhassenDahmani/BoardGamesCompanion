@@ -12,7 +12,6 @@ import 'package:sprintf/sprintf.dart';
 import 'package:tuple/tuple.dart';
 
 import '../../common/analytics.dart';
-import '../../common/animation_tags.dart';
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
 import '../../common/app_styles.dart';
@@ -29,8 +28,9 @@ import '../../services/analytics_service.dart';
 import '../../services/rate_and_review_service.dart';
 import '../../stores/board_games_filters_store.dart';
 import '../../stores/community_store.dart';
+import '../../stores/game_owners_store.dart';
 import '../../utilities/screenshot_generator.dart';
-import '../../widgets/board_games/board_game_tile.dart';
+import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
@@ -46,6 +46,8 @@ import '../community/community_suggestion.dart';
 import '../playthroughs/playthroughs_page.dart';
 import 'collections_filter_panel.dart';
 import 'collections_view_model.dart';
+import 'owners_dialog.dart';
+import 'package:collection/collection.dart';
 
 enum BoardGameResultActionType {
   details,
@@ -58,6 +60,7 @@ class CollectionsPage extends StatefulWidget {
     this.boardGamesFiltersStore,
     this.analyticsService,
     this.rateAndReviewService, {
+    required this.ownersStore,
     super.key,
   });
 
@@ -65,15 +68,22 @@ class CollectionsPage extends StatefulWidget {
   final BoardGamesFiltersStore boardGamesFiltersStore;
   final AnalyticsService analyticsService;
   final RateAndReviewService rateAndReviewService;
+  final GameOwnersStore ownersStore;
 
   @override
   CollectionsPageState createState() => CollectionsPageState();
 }
 
+/// Stands for games that nobody is known to own.
+const String _nobodyId = '';
+
 class CollectionsPageState extends State<CollectionsPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _searchController = TextEditingController();
   bool _isOnlyNeverPlayed = false;
+
+  /// Null for everybody.
+  String? _ownerId;
   late TabController _topTabController;
   late final ScreenshotGenerator _screenshotGenerator;
   late final ReactionDisposer _screenshotGeneratorReacitonDisposer;
@@ -97,6 +107,7 @@ class CollectionsPageState extends State<CollectionsPage>
       initialIndex: widget.viewModel.selectedTab.index,
     );
     widget.viewModel.loadBoardGames();
+    unawaited(widget.ownersStore.load());
   }
 
   @override
@@ -117,6 +128,10 @@ class CollectionsPageState extends State<CollectionsPage>
 
             return Observer(
               builder: (_) {
+                final owners = _owners();
+                if (_ownerId != _nobodyId && !owners.containsKey(_ownerId)) {
+                  _ownerId = null;
+                }
                 final playedIds = widget.viewModel.playedBoardGameIds;
                 final neverPlayedTotal = widget.viewModel.baseGamesInCollection
                     .where((boardGame) => !playedIds.contains(boardGame.id))
@@ -141,6 +156,10 @@ class CollectionsPageState extends State<CollectionsPage>
                 };
                 return _Collection(
                   viewModel: widget.viewModel,
+                  ownersStore: widget.ownersStore,
+                  owners: owners,
+                  ownerId: _ownerId,
+                  onOwnerChanged: (id) => setState(() => _ownerId = id),
                   searchController: _searchController,
                   onSearchChanged: () => setState(() {}),
                   onExpansionsVisibilityChanged: (visibility) =>
@@ -182,9 +201,40 @@ class CollectionsPageState extends State<CollectionsPage>
     super.dispose();
   }
 
-  List<BoardGameDetails> _search(List<BoardGameDetails> boardGames) => boardGames
-      .where((boardGame) => matchesSearchQuery(boardGame.name, _searchController.text))
-      .toList();
+  List<BoardGameDetails> _search(List<BoardGameDetails> boardGames) {
+    final query = _searchController.text;
+    if (widget.viewModel.selectedTab != GamesTab.friends) {
+      return boardGames
+          .where((boardGame) => matchesSearchQuery(boardGame.name, query))
+          .toList();
+    }
+
+    return boardGames.where((boardGame) {
+      final owners = widget.ownersStore.ownersOf(boardGame);
+      return switch (_ownerId) {
+            null => true,
+            _nobodyId => owners.isEmpty,
+            final id => owners.any((owner) => owner.id == id),
+          } &&
+          matchesSearchQuery(
+            [boardGame.name, ...owners.map((owner) => owner.name)].join(' '),
+            query,
+          );
+    }).toList();
+  }
+
+  /// The owners of the games of friends, by their id.
+  Map<String, String> _owners() {
+    if (widget.viewModel.selectedTab != GamesTab.friends) {
+      return const {};
+    }
+
+    final owners = {
+      for (final boardGame in widget.viewModel.boardGamesInCollection)
+        ...widget.ownersStore.ownersOf(boardGame),
+    }.sortedBy((owner) => owner.name.toLowerCase());
+    return {for (final owner in owners) owner.id: owner.name};
+  }
 
   Future<void> _shareScreenshot(BuildContext context, File screenshotFile) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -226,6 +276,10 @@ class CollectionsPageState extends State<CollectionsPage>
 class _Collection extends StatelessWidget {
   const _Collection({
     required this.viewModel,
+    required this.ownersStore,
+    required this.owners,
+    required this.ownerId,
+    required this.onOwnerChanged,
     required this.searchController,
     required this.onSearchChanged,
     required this.onExpansionsVisibilityChanged,
@@ -245,7 +299,15 @@ class _Collection extends StatelessWidget {
     required this.screenshotGenerator,
   });
 
+  static const String _everybody = '*';
+
   final CollectionsViewModel viewModel;
+  final GameOwnersStore ownersStore;
+
+  /// Names by id, empty unless the games of friends are shown.
+  final Map<String, String> owners;
+  final String? ownerId;
+  final ValueChanged<String?> onOwnerChanged;
   final TextEditingController searchController;
   final VoidCallback onSearchChanged;
   final ValueChanged<ExpansionsVisibility> onExpansionsVisibilityChanged;
@@ -322,11 +384,30 @@ class _Collection extends StatelessWidget {
                         icon: isOnlyNeverPlayed ? AppIcons.checked : AppIcons.unchecked,
                       ),
                     ),
+                    if (selectedTab == GamesTab.friends)
+                      StatsFilterMenu<String>(
+                        value: ownerId ?? _everybody,
+                        label: _ownerLabel(ownerId ?? _everybody),
+                        isActive: ownerId != null,
+                        options: {
+                          for (final id in [_everybody, ...owners.keys, _nobodyId])
+                            id: _ownerLabel(id),
+                        },
+                        onSelected: (id) => onOwnerChanged(id == _everybody ? null : id),
+                      ),
+                    const GamesLayoutMenu(),
                   ],
                 ),
               ),
             ),
           ),
+          if (selectedTab == GamesTab.friends)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+                child: Text(AppText.ownersHint, style: AppTheme.theme.textTheme.titleMedium),
+              ),
+            ),
           if (!hasBaseGames && !hasExpansions)
             const SliverToBoxAdapter(
               child: Padding(
@@ -350,9 +431,10 @@ class _Collection extends StatelessWidget {
                 ),
               ),
             ),
-            _Grid(
+            _Games(
               boardGamesDetails: baseGames,
-              analyticsService: analyticsService,
+              ownersStore: ownersStore,
+              hasOwners: selectedTab == GamesTab.friends,
               numberOfExpansions: {
                 for (final entry in viewModel.expansionsInCollectionMap.entries)
                   entry.key.item1: entry.value.length,
@@ -369,9 +451,10 @@ class _Collection extends StatelessWidget {
                   ),
                 ),
               ),
-              _Grid(
+              _Games(
                 boardGamesDetails: expansionsMapEntry.value,
-                analyticsService: analyticsService,
+                ownersStore: ownersStore,
+                hasOwners: selectedTab == GamesTab.friends,
               ),
             ]
           ]
@@ -382,6 +465,12 @@ class _Collection extends StatelessWidget {
       ],
     );
   }
+
+  String _ownerLabel(String id) => switch (id) {
+        _everybody => AppText.ownersAnyone,
+        _nobodyId => AppText.ownersUnknown,
+        _ => owners[id] ?? '',
+      };
 
   String _expansionsLabel(ExpansionsVisibility visibility) => switch (visibility) {
         ExpansionsVisibility.hidden => AppText.expansionsHidden,
@@ -507,85 +596,82 @@ class _AppBarState extends State<_AppBar> {
   }
 }
 
-class _Grid extends StatelessWidget {
-  const _Grid({
+class _Games extends StatelessWidget {
+  const _Games({
     required this.boardGamesDetails,
-    required this.analyticsService,
+    required this.ownersStore,
+    required this.hasOwners,
     this.numberOfExpansions = const {},
   });
 
+  static const int _maxOwnerLines = 2;
+
   final List<BoardGameDetails> boardGamesDetails;
-  final AnalyticsService analyticsService;
+  final GameOwnersStore ownersStore;
+
+  /// Only the games of friends say whose they are.
+  final bool hasOwners;
 
   /// By the id of the base game.
   final Map<String, int> numberOfExpansions;
 
   @override
-  Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.all(Dimensions.standardSpacing),
-      sliver: SliverGrid.extent(
-        crossAxisSpacing: Dimensions.standardSpacing,
-        mainAxisSpacing: Dimensions.standardSpacing,
-        maxCrossAxisExtent: Dimensions.boardGameItemCollectionImageWidth,
-        children: [
-          for (final boardGameDetails in boardGamesDetails)
-            _withExpansions(
-              boardGameDetails.id,
-              BoardGameTile(
+  Widget build(BuildContext context) => Observer(
+        builder: (_) => GamesSliver(
+          maxDetailLines: _maxOwnerLines,
+          games: [
+            for (final boardGameDetails in boardGamesDetails)
+              GameEntry(
                 id: boardGameDetails.id,
                 name: boardGameDetails.name,
-                imageUrl: boardGameDetails.thumbnailUrl ?? '',
+                imageUrl: boardGameDetails.thumbnailUrl,
                 rank: boardGameDetails.rank,
-                elevation: AppStyles.defaultElevation,
-                onTap: () async {
-                  await Navigator.pushNamed(
-                    context,
-                    PlaythroughsPage.pageRoute,
-                    arguments: PlaythroughsPageArguments(
-                      boardGameDetails: boardGameDetails,
-                      boardGameImageHeroId: boardGameDetails.id,
-                    ),
-                  );
-                },
-                heroTag: AnimationTags.boardGameHeroTag,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _withExpansions(String id, Widget tile) => Stack(
-        fit: StackFit.expand,
-        children: [
-          tile,
-          if (numberOfExpansions[id] case final number?)
-            Positioned(
-              top: Dimensions.halfStandardSpacing,
-              left: Dimensions.halfStandardSpacing,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: AppColors.accentColor,
-                    borderRadius: AppTheme.defaultBorderRadius,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.halfStandardSpacing),
-                    child: Text(
+                badge: switch (numberOfExpansions[boardGameDetails.id]) {
+                  null => null,
+                  final number => Text(
                       sprintf(AppText.expansionsBadgeFormat, [number]),
                       style: const TextStyle(
-                        color: AppColors.onAccentColor,
+                        color: AppColors.accentColor,
                         fontSize: Dimensions.smallFontSize,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                },
+                details: hasOwners ? _owners(boardGameDetails) : null,
+                onLongPress: hasOwners ? () => _pickOwners(context, boardGameDetails) : null,
+                onTap: () => Navigator.pushNamed(
+                  context,
+                  PlaythroughsPage.pageRoute,
+                  arguments: PlaythroughsPageArguments(
+                    boardGameDetails: boardGameDetails,
+                    boardGameImageHeroId: boardGameDetails.id,
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       );
+
+  String _owners(BoardGameDetails boardGame) {
+    final owners = ownersStore.ownersOf(boardGame);
+    return owners.isEmpty
+        ? AppText.ownersUnknown
+        : sprintf(AppText.ownersFormat, [owners.map((owner) => owner.name).join(', ')]);
+  }
+
+  Future<void> _pickOwners(BuildContext context, BoardGameDetails boardGame) async {
+    final ownerIds = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => OwnersDialog(
+        gameName: boardGame.name,
+        players: ownersStore.players,
+        ownerIds: ownersStore.pickedOwnerIds(boardGame.id),
+      ),
+    );
+    if (ownerIds != null) {
+      await ownersStore.setOwners(boardGame.id, ownerIds);
+    }
+  }
 }
 
 class _Empty extends StatelessWidget {

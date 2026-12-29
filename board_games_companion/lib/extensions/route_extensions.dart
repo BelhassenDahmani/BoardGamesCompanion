@@ -8,7 +8,7 @@ import '../pages/edit_playthrough/edit_playthrough_page.dart';
 import '../pages/edit_playthrough/playthrough_note_page.dart';
 import '../pages/home/home_page.dart';
 import '../pages/player/player_page.dart';
-import '../pages/plays/game_spinner_game_selected_dialog.dart';
+import '../pages/game_suggestions/game_spinner_game_selected_dialog.dart';
 import '../pages/playthroughs/bgg_plays_import_report_dialog.dart';
 import '../pages/playthroughs/playthrough_migration_page.dart';
 import '../pages/playthroughs/playthrough_players_selection_page.dart';

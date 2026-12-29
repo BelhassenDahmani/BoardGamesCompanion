@@ -19,6 +19,7 @@ import '../../pages/player_statistics/player_games_page.dart';
 import '../../pages/player_statistics/player_plays_page.dart';
 import '../../pages/player_statistics/player_statistics_view_model.dart';
 import '../../pages/player_statistics/players_comparison_page.dart';
+import '../board_games/games_sliver.dart';
 import '../common/default_icon.dart';
 import '../common/elevated_icon_button.dart';
 import '../common/stats/vertical_statistics_item.dart';
@@ -145,18 +146,35 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
             StatisticsCard(
               title: AppText.playerStatsGamesSectionTitle,
               children: [
-                for (final game in statistics.games.take(
-                  part == null ? _maxNumberOfGames : _maxNumberOfGamesInTab,
-                ))
-                  PlayerStatisticsRow(
-                    title: game.boardGame.name,
-                    subtitle: formatPlays(game.totalPlays),
-                    value: game.record.hasPlays ? formatWinRate(game.record) : '',
-                    onTap: () => _showPlays(
-                      context,
-                      PlayStatsFilter(boardGameId: game.boardGame.id),
-                    ),
+                if (part != null) ...[
+                  const Align(alignment: Alignment.centerLeft, child: GamesLayoutMenu()),
+                  GamesBox(
+                    games: [
+                      for (final game in statistics.games.take(_maxNumberOfGamesInTab))
+                        GameEntry(
+                          id: game.boardGame.id,
+                          name: game.boardGame.name,
+                          imageUrl: game.boardGame.thumbnailUrl,
+                          details: formatPlays(game.totalPlays),
+                          value: game.record.hasPlays ? formatWinRate(game.record) : '',
+                          onTap: () => _showPlays(
+                            context,
+                            PlayStatsFilter(boardGameId: game.boardGame.id),
+                          ),
+                        ),
+                    ],
                   ),
+                ] else
+                  for (final game in statistics.games.take(_maxNumberOfGames))
+                    PlayerStatisticsRow(
+                      title: game.boardGame.name,
+                      subtitle: formatPlays(game.totalPlays),
+                      value: game.record.hasPlays ? formatWinRate(game.record) : '',
+                      onTap: () => _showPlays(
+                        context,
+                        PlayStatsFilter(boardGameId: game.boardGame.id),
+                      ),
+                    ),
                 PlayerStatisticsRow(
                   title: AppText.playerStatsSeeAllGames,
                   value: '${statistics.games.length}',
