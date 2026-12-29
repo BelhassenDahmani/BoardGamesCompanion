@@ -25,7 +25,19 @@ import '../common/stats/vertical_statistics_item.dart';
 import '../player_statistics/player_statistics_row.dart';
 import '../player_statistics/statistics_card.dart';
 
-/// All-time statistics shown at the bottom of a player's page. Tapping on any of them shows the
+/// The statistics are spread over tabs, as they are too long for one.
+enum PlayerStatisticsPart {
+  overview(AppText.playerTabStats),
+  games(AppText.playerTabGames),
+  rivals(AppText.playerTabRivals),
+  activity(AppText.playerTabActivity);
+
+  const PlayerStatisticsPart(this.title);
+
+  final String title;
+}
+
+/// All-time statistics of a player. Tapping on any of them shows the
 /// games or the plays behind it.
 class PlayerProfileStatisticsSection extends StatelessWidget {
   const PlayerProfileStatisticsSection({
@@ -34,10 +46,12 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
     this.opponent,
     this.isElsewhere = false,
     this.source,
+    this.part,
     super.key,
   });
 
-  static const int _maxNumberOfGamesToDisplay = 10;
+  static const int _maxNumberOfGames = 10;
+  static const int _maxNumberOfGamesInTab = 30;
 
   final Player player;
 
@@ -49,6 +63,9 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
 
   /// Where the plays come from, the ones on this phone when null.
   final PlayerStatisticsViewModel? source;
+
+  /// What to show, everything when null.
+  final PlayerStatisticsPart? part;
 
   /// Null when the player hasn't finished any game yet.
   final PlayerProfileStatistics? statistics;
@@ -72,126 +89,143 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StatisticsCard(
-          title: AppText.playerStatsOverallSectionTitle,
-          children: [
-            _OverallStatistics(
-              statistics: statistics,
-              onPlaysTap: () => _showPlays(context, const PlayStatsFilter()),
-              onGamesTap: () => _showGames(context),
-            ),
-            if (!isElsewhere) ...[
-              const SizedBox(height: Dimensions.doubleStandardSpacing),
-              Center(
-                child: ElevatedIconButton(
-                  icon: const DefaultIcon(AppIcons.compare),
-                  title: AppText.playersComparisonPageTitle,
-                  onPressed: () => _compare(context, opponent),
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (statistics.competitiveRecord.hasPlays || statistics.coopRecord.hasPlays)
+        if (_shows(PlayerStatisticsPart.overview)) ...[
           StatisticsCard(
-            title: AppText.playerStatsWinRateSectionTitle,
+            title: AppText.playerStatsOverallSectionTitle,
             children: [
-              if (statistics.competitiveRecord.hasPlays)
-                _WinRate(
-                  title: AppText.playerStatsCompetitive,
-                  record: statistics.competitiveRecord,
-                  onTap: () => _showPlays(
-                    context,
-                    const PlayStatsFilter(playType: PlayType.competitive),
+              _OverallStatistics(
+                statistics: statistics,
+                onPlaysTap: () => _showPlays(context, const PlayStatsFilter()),
+                onGamesTap: () => _showGames(context),
+              ),
+              if (!isElsewhere) ...[
+                const SizedBox(height: Dimensions.doubleStandardSpacing),
+                Center(
+                  child: ElevatedIconButton(
+                    icon: const DefaultIcon(AppIcons.compare),
+                    title: AppText.playersComparisonPageTitle,
+                    onPressed: () => _compare(context, opponent),
                   ),
                 ),
-              if (statistics.coopRecord.hasPlays)
-                _WinRate(
-                  title: AppText.playerStatsCoop,
-                  isCoop: true,
-                  record: statistics.coopRecord,
-                  onTap: () =>
-                      _showPlays(context, const PlayStatsFilter(playType: PlayType.coop)),
-                ),
-              if (statistics.startingRecord.hasPlays)
-                PlayerStatisticsRow(
-                  title: AppText.playerStatsWhenStarting,
-                  value: formatWinRate(statistics.startingRecord),
-                  subtitle: formatWinsOutOf(statistics.startingRecord),
-                ),
+              ],
             ],
           ),
-        if (rivalryRecords.isNotEmpty)
-          StatisticsCard(
-            title: AppText.playerStatsRivalrySectionTitle,
-            children: [
-              for (final entry in rivalryRecords.entries)
-                _HeadToHead(
-                  record: entry.value,
-                  label: entry.key,
-                  onTap: () => _compare(context, entry.value.opponent),
-                ),
-            ],
-          ),
-        if (statistics.headToHeadRecords.isNotEmpty)
-          StatisticsCard(
-            title: AppText.playerStatsHeadToHeadSectionTitle,
-            count: statistics.headToHeadRecords.length,
-            children: [
-              for (final record in statistics.headToHeadRecords)
-                _HeadToHead(record: record, onTap: () => _compare(context, record.opponent)),
-            ],
-          ),
-        if (statistics.games.isNotEmpty)
-          StatisticsCard(
-            title: AppText.playerStatsGamesSectionTitle,
-            children: [
-              for (final game in statistics.games.take(_maxNumberOfGamesToDisplay))
-                PlayerStatisticsRow(
-                  title: game.boardGame.name,
-                  subtitle: formatPlays(game.totalPlays),
-                  value: game.record.hasPlays ? formatWinRate(game.record) : '',
-                  onTap: () => _showPlays(
-                    context,
-                    PlayStatsFilter(boardGameId: game.boardGame.id),
+          if (statistics.competitiveRecord.hasPlays || statistics.coopRecord.hasPlays)
+            StatisticsCard(
+              title: AppText.playerStatsWinRateSectionTitle,
+              children: [
+                if (statistics.competitiveRecord.hasPlays)
+                  _WinRate(
+                    title: AppText.playerStatsCompetitive,
+                    record: statistics.competitiveRecord,
+                    onTap: () => _showPlays(
+                      context,
+                      const PlayStatsFilter(playType: PlayType.competitive),
+                    ),
                   ),
-                ),
-              PlayerStatisticsRow(
-                title: AppText.playerStatsSeeAllGames,
-                value: '${statistics.games.length}',
-                onTap: () => _showGames(context),
-              ),
-            ],
-          ),
-        StatisticsCard(
-          title: AppText.playerStatsPlaysPerMonthSectionTitle,
-          children: [
-            _PlaysPerMonth(
-              playsPerMonth: statistics.playsPerMonth,
-              onTap: (month) => _showPlays(
-                context,
-                PlayStatsFilter.between(month, DateTime(month.year, month.month + 1, 0)),
-              ),
+                if (statistics.coopRecord.hasPlays)
+                  _WinRate(
+                    title: AppText.playerStatsCoop,
+                    isCoop: true,
+                    record: statistics.coopRecord,
+                    onTap: () =>
+                        _showPlays(context, const PlayStatsFilter(playType: PlayType.coop)),
+                  ),
+                if (statistics.startingRecord.hasPlays)
+                  PlayerStatisticsRow(
+                    title: AppText.playerStatsWhenStarting,
+                    value: formatWinRate(statistics.startingRecord),
+                    subtitle: formatWinsOutOf(statistics.startingRecord),
+                  ),
+              ],
             ),
-          ],
-        ),
-        StatisticsCard(
-          title: AppText.playerStatsPlaysPerYearSectionTitle,
-          children: [
-            for (final year in statistics.playsPerYear)
-              PlayerStatisticsRow(
-                title: '${year.start.year}',
-                value: formatPlays(year.plays),
-                onTap: () => _showPlays(
+        ],
+        if (_shows(PlayerStatisticsPart.games)) ...[
+          if (statistics.games.isNotEmpty)
+            StatisticsCard(
+              title: AppText.playerStatsGamesSectionTitle,
+              children: [
+                for (final game in statistics.games.take(
+                  part == null ? _maxNumberOfGames : _maxNumberOfGamesInTab,
+                ))
+                  PlayerStatisticsRow(
+                    title: game.boardGame.name,
+                    subtitle: formatPlays(game.totalPlays),
+                    value: game.record.hasPlays ? formatWinRate(game.record) : '',
+                    onTap: () => _showPlays(
+                      context,
+                      PlayStatsFilter(boardGameId: game.boardGame.id),
+                    ),
+                  ),
+                PlayerStatisticsRow(
+                  title: AppText.playerStatsSeeAllGames,
+                  value: '${statistics.games.length}',
+                  onTap: () => _showGames(context),
+                ),
+              ],
+            ),
+        ],
+        if (_shows(PlayerStatisticsPart.rivals)) ...[
+          if (rivalryRecords.isNotEmpty)
+            StatisticsCard(
+              title: AppText.playerStatsRivalrySectionTitle,
+              children: [
+                for (final entry in rivalryRecords.entries)
+                  _HeadToHead(
+                    record: entry.value,
+                    label: entry.key,
+                    onTap: () => _compare(context, entry.value.opponent),
+                  ),
+              ],
+            ),
+          if (statistics.headToHeadRecords.isNotEmpty)
+            StatisticsCard(
+              title: AppText.playerStatsHeadToHeadSectionTitle,
+              count: statistics.headToHeadRecords.length,
+              children: [
+                for (final record in statistics.headToHeadRecords)
+                  _HeadToHead(record: record, onTap: () => _compare(context, record.opponent)),
+              ],
+            ),
+          if (part != null && rivalryRecords.isEmpty && statistics.headToHeadRecords.isEmpty)
+            const StatisticsCard(
+              title: AppText.playerStatsRivalrySectionTitle,
+              children: [Text(AppText.playerStatsNoRivals)],
+            ),
+        ],
+        if (_shows(PlayerStatisticsPart.activity)) ...[
+          StatisticsCard(
+            title: AppText.playerStatsPlaysPerMonthSectionTitle,
+            children: [
+              _PlaysPerMonth(
+                playsPerMonth: statistics.playsPerMonth,
+                onTap: (month) => _showPlays(
                   context,
-                  PlayStatsFilter.between(year.start, DateTime(year.start.year, 12, 31)),
+                  PlayStatsFilter.between(month, DateTime(month.year, month.month + 1, 0)),
                 ),
               ),
-          ],
-        ),
+            ],
+          ),
+          StatisticsCard(
+            title: AppText.playerStatsPlaysPerYearSectionTitle,
+            children: [
+              for (final year in statistics.playsPerYear)
+                PlayerStatisticsRow(
+                  title: '${year.start.year}',
+                  value: formatPlays(year.plays),
+                  onTap: () => _showPlays(
+                    context,
+                    PlayStatsFilter.between(year.start, DateTime(year.start.year, 12, 31)),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
+
+  bool _shows(PlayerStatisticsPart section) => part == null || part == section;
 
   void _showPlays(BuildContext context, PlayStatsFilter filter) => Navigator.pushNamed(
         context,

@@ -454,7 +454,13 @@ class AppText {
       'Add games to this list to see them here.';
 
   static const playerStatsNoPlays = 'No finished games yet. Log a game with this player to see stats.';
-  static const playerStatsOverallSectionTitle = 'Stats';
+  static const playerTabProfile = 'Profile';
+  static const playerTabStats = 'Stats';
+  static const playerTabGames = 'Games';
+  static const playerTabRivals = 'Rivals';
+  static const playerTabActivity = 'Activity';
+  static const playerStatsNoRivals = 'Nobody to compare with yet.';
+  static const playerStatsOverallSectionTitle = 'Overview';
   static const playerStatsTotalPlays = 'Plays';
   static const playerStatsDifferentGames = 'Different games';
   static const playerStatsTotalPlaytime = 'Total playtime';
@@ -526,7 +532,7 @@ class AppText {
 
   static const bggExportPageTitle = 'Missing on BGG';
   static const bggExportExplanation =
-      "BGG doesn't let other apps add games or plays, so nothing is sent for you. Tap a line to open the game on BGG and add it there. Details of a play are copied, ready to paste.";
+      "This app may only read BGG for now, so nothing is sent for you. Tap a line to open the game on BGG and add it there. Details of a play are copied, ready to paste.";
   static const bggExportComparing = 'Comparing with BGG...';
   static const bggExportGames = 'Owned games';
   static const bggExportPlays = 'Plays';

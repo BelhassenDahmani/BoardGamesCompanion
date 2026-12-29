@@ -24,6 +24,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../mocks/app_fonts.dart';
 import '../../mocks/player_statistics_test_data.dart';
+import 'package:board_games_companion/widgets/player/player_profile_statistics_section.dart';
 
 void main() {
   const alex = PlayerStatisticsTestData.alex;
@@ -193,8 +194,64 @@ void main() {
           statisticsViewModel: data.viewModel,
           extrasStore: data.extrasStore,
         ));
+      expect(find.text(AppText.playerPageUpdatePlayerButtonText), findsOneWidget);
+      await tester.tap(find.text(AppText.playerTabStats));
+      await tester.pumpAndSettle();
+      expect(find.text(AppText.playerPageUpdatePlayerButtonText), findsNothing);
       await tester.tap(find.text(AppText.playerStatsDifferentGames));
       expect(pushedRoutes.single.name, PlayerGamesPage.pageRoute);
+    });
+
+    testWidgets('WHEN switching tabs THEN each one has its own part and the plays stay picked',
+        (tester) async {
+      await tester.runAsync(() => data.extrasStore.setMyPlayerId(alex.id));
+      await pump(
+        tester,
+        PlayerPage(
+          viewModel: PlayerViewModel(data.playersStore)..setPlayer(blake),
+          statisticsViewModel: data.viewModel,
+          extrasStore: data.extrasStore,
+        ),
+      );
+      Future<void> open(String title) async {
+        await tester.tap(find.widgetWithText(Tab, title));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.enterText(find.byType(TextFormField).first, 'Blake 2');
+      await open(AppText.playerTabStats);
+      expect(find.text(AppText.playerStatsOverallSectionTitle), findsOneWidget);
+      expect(find.text(AppText.playerStatsGamesSectionTitle), findsNothing);
+      await tester.tap(find.text(AppText.playerStatsOnThisPhone));
+      await tester.pumpAndSettle();
+      await open(AppText.playerTabGames);
+      expect(find.text(AppText.playerStatsGamesSectionTitle), findsOneWidget);
+      expect(
+        tester
+            .widget<PlayerProfileStatisticsSection>(find.byType(PlayerProfileStatisticsSection))
+            .opponent,
+        isNull,
+      );
+      await open(AppText.playerTabRivals);
+      expect(find.text(AppText.playerStatsHeadToHeadSectionTitle), findsOneWidget);
+      await open(AppText.playerTabActivity);
+      expect(find.text(AppText.playerStatsPlaysPerYearSectionTitle), findsOneWidget);
+      await open(AppText.playerTabProfile);
+      expect(find.widgetWithText(TextFormField, 'Blake 2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('WHEN adding somebody new THEN there are no tabs', (tester) async {
+      await pump(
+        tester,
+        PlayerPage(
+          viewModel: PlayerViewModel(data.playersStore)..setPlayer(null),
+          statisticsViewModel: data.viewModel,
+          extrasStore: data.extrasStore,
+        ),
+      );
+      expect(find.byType(Tab), findsNothing);
+      expect(find.text(AppText.playerPageCreatePlayerButtonText), findsOneWidget);
     });
 
     testWidgets('WHEN I am known THEN plays with me and elsewhere are kept apart', (tester) async {

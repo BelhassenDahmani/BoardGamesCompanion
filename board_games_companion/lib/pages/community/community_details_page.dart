@@ -23,6 +23,7 @@ import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
@@ -133,23 +134,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
                       )
                     : null,
                 actions: [if (community != null) _homeButton()],
-                bottom: const TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.center,
-                  labelPadding: EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-                  labelColor: AppColors.accentColor,
-                  unselectedLabelColor: AppColors.secondaryTextColor,
-                  labelStyle: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: Dimensions.standardFontSize,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  tabs: [
-                    Tab(text: AppText.communityGames),
-                    Tab(text: AppText.communityTables),
-                    Tab(text: AppText.communityPhotos),
-                    Tab(text: AppText.communityGuides),
-                    Tab(text: AppText.communityMembers),
+                bottom: const SectionTabBar(
+                  titles: [
+                    AppText.communityGames,
+                    AppText.communityTables,
+                    AppText.communityPhotos,
+                    AppText.communityGuides,
+                    AppText.communityMembers,
                   ],
                 ),
               ),

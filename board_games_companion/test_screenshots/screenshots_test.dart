@@ -115,7 +115,23 @@ void main() {
             statisticsViewModel: data.viewModel,
             extrasStore: data.extrasStore,
           ),
-      2100
+      760
+    ),
+    'player_stats': (
+      () => PlayerPage(
+            viewModel: PlayerViewModel(data.playersStore)..setPlayer(blake),
+            statisticsViewModel: data.viewModel,
+            extrasStore: data.extrasStore,
+          ),
+      760
+    ),
+    'player_rivals': (
+      () => PlayerPage(
+            viewModel: PlayerViewModel(data.playersStore)..setPlayer(blake),
+            statisticsViewModel: data.viewModel,
+            extrasStore: data.extrasStore,
+          ),
+      760
     ),
     'profile': (
       () => ProfilePage(
@@ -124,7 +140,16 @@ void main() {
             extrasStore: data.extrasStore,
             statisticsViewModel: data.viewModel,
           ),
-      1900
+      760
+    ),
+    'profile_activity': (
+      () => ProfilePage(
+            store: community.store,
+            playsStore: community.playsStore,
+            extrasStore: data.extrasStore,
+            statisticsViewModel: data.viewModel,
+          ),
+      760
     ),
     'tabs': (
       () => const Scaffold(
@@ -468,7 +493,7 @@ void main() {
           await tester.tap(find.widgetWithText(Tab, tab));
         }
         if (page.key.startsWith('community_') ||
-            const {'seats', 'member_statistics', 'profile'}.contains(page.key)) {
+            const {'seats', 'member_statistics', 'profile', 'profile_activity'}.contains(page.key)) {
           for (var i = 0; i < 25; i++) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));
@@ -482,6 +507,17 @@ void main() {
               await tester.pump(const Duration(milliseconds: 400));
             }
           }
+        }
+        const statisticsTabs = {
+          'player_stats': AppText.playerTabStats,
+          'player_rivals': AppText.playerTabRivals,
+          'profile_activity': AppText.playerTabActivity,
+        };
+        final statisticsTab = statisticsTabs[page.key];
+        if (statisticsTab != null) {
+          await tester.tap(find.widgetWithText(Tab, statisticsTab));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
         }
         if (page.key == 'bgg_access') {
           await tester.tap(find.text(AppText.settingsBggWhatTitle));

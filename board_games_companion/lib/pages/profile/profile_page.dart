@@ -18,6 +18,8 @@ import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/common/section_tab_bar.dart';
+import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player/player_statistics_tabs.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
@@ -53,9 +55,13 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage>
-    with CommunityActions, AutomaticKeepAliveClientMixin {
+    with CommunityActions, AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   static const double _avatarSize = 96;
   static const double _editIconSize = 18;
+
+  final _scope = ValueNotifier<PlayerStatisticsScope?>(null);
+  late final _tabController =
+      TabController(length: PlayerStatisticsPart.values.length + 1, vsync: this);
 
   CommunityStore get _store => widget.store;
 
@@ -68,6 +74,13 @@ class _ProfilePageState extends State<ProfilePage>
     if (_store.isSignedIn) {
       unawaited(_loadQuietly());
     }
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _scope.dispose();
+    super.dispose();
   }
 
   /// The profile is also there without internet, so nobody needs to hear about it.
@@ -109,48 +122,79 @@ class _ProfilePageState extends State<ProfilePage>
         ],
       ),
       body: PageContainer(
-        child: RefreshIndicator(
-          onRefresh: () => _refresh(),
-          child: Observer(
-            builder: (context) {
-              final me = widget.statisticsViewModel.me;
-              return ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  if (isBusy) const LinearProgressIndicator(),
-                  if (me != null || _store.me != null) _header(me),
-                  if (me == null) _whoAmI(),
-                  ..._community(),
-                  if (me != null) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Dimensions.standardSpacing,
-                        Dimensions.standardSpacing,
-                        Dimensions.standardSpacing,
-                        0,
-                      ),
-                      child: PlayerStatisticsRow(
-                        leading: const AppIcon(AppIcons.recap),
-                        title: AppText.reviewPageTitle,
-                        subtitle: AppText.profileReviewHint,
-                        hasSeparator: false,
-                        onTap: () => Navigator.pushNamed(context, PeriodReviewPage.pageRoute),
-                      ),
-                    ),
-                    PlayerStatisticsTabs(
-                      viewModel: widget.statisticsViewModel,
-                      player: me,
-                      playsStore: widget.playsStore,
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
+        child: Observer(
+          builder: (context) {
+            final me = widget.statisticsViewModel.me;
+            return Column(
+              children: [
+                if (me != null)
+                  SectionTabBar(
+                    controller: _tabController,
+                    titles: [
+                      AppText.playerTabProfile,
+                      for (final part in PlayerStatisticsPart.values) part.title,
+                    ],
+                  ),
+                if (isBusy) const LinearProgressIndicator(),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    physics: me == null ? const NeverScrollableScrollPhysics() : null,
+                    children: [
+                      _tab([
+                        if (me != null || _store.me != null) _header(me),
+                        if (me == null) _whoAmI(),
+                        ..._community(),
+                      ]),
+                      for (final part in PlayerStatisticsPart.values)
+                        _tab([
+                          if (me != null) ...[
+                            if (part == PlayerStatisticsPart.activity) _review(),
+                            PlayerStatisticsTabs(
+                              viewModel: widget.statisticsViewModel,
+                              player: me,
+                              playsStore: widget.playsStore,
+                              part: part,
+                              scope: _scope,
+                            ),
+                          ],
+                        ]),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
+
+  Widget _tab(List<Widget> children) => KeptTab(
+        child: RefreshIndicator(
+          onRefresh: () => _refresh(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: children,
+          ),
+        ),
+      );
+
+  Widget _review() => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Dimensions.standardSpacing,
+          Dimensions.standardSpacing,
+          Dimensions.standardSpacing,
+          0,
+        ),
+        child: PlayerStatisticsRow(
+          leading: const AppIcon(AppIcons.recap),
+          title: AppText.reviewPageTitle,
+          subtitle: AppText.profileReviewHint,
+          hasSeparator: false,
+          onTap: () => Navigator.pushNamed(context, PeriodReviewPage.pageRoute),
+        ),
+      );
 
   Widget _header(Player? me) {
     final username = _store.me?.username;

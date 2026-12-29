@@ -544,6 +544,8 @@ void main() {
     await settle(tester);
     expect(server.data.extrasStore.myPlayerId, PlayerStatisticsTestData.alex.id);
     expect(find.text(AppText.profileEdit), findsOneWidget);
+    await tester.tap(find.widgetWithText(Tab, AppText.playerTabStats));
+    await settle(tester);
     expect(find.text(AppText.playerStatsOverallSectionTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -19,8 +19,10 @@ import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/ripple_effect.dart';
+import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_image.dart';
+import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player/player_statistics_tabs.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
@@ -51,16 +53,21 @@ class PlayerPage extends StatefulWidget {
   PlayerPageState createState() => PlayerPageState();
 }
 
-class PlayerPageState extends BasePageState<PlayerPage> {
+class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProviderStateMixin {
   final formKey = GlobalKey<FormState>();
   final nameController = TextEditingController();
   final bggNameController = TextEditingController();
   final nameFocusNode = FocusNode();
   final imagePicker = ImagePicker();
+  final statisticsScope = ValueNotifier<PlayerStatisticsScope?>(null);
+  late final tabController =
+      TabController(length: PlayerStatisticsPart.values.length + 1, vsync: this);
 
   @override
   void initState() {
     super.initState();
+    // The buttons belong to the first tab
+    tabController.addListener(() => setState(() {}));
 
     nameController.text = widget.viewModel.playerWorkingCopy?.name ?? '';
     nameController.addListener(() {
@@ -79,6 +86,8 @@ class PlayerPageState extends BasePageState<PlayerPage> {
 
   @override
   void dispose() {
+    tabController.dispose();
+    statisticsScope.dispose();
     nameController.dispose();
     bggNameController.dispose();
     super.dispose();
@@ -117,124 +126,89 @@ class PlayerPageState extends BasePageState<PlayerPage> {
                         };
                       },
                     ),
+                    Observer(
+                      builder: (_) => switch (widget.viewModel.visualState) {
+                        // There is nothing to tell about somebody new
+                        Create() => const SizedBox.shrink(),
+                        _ => SectionTabBar(
+                            controller: tabController,
+                            titles: [
+                              AppText.playerTabProfile,
+                              for (final part in PlayerStatisticsPart.values) part.title,
+                            ],
+                          ),
+                      },
+                    ),
                     Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                      child: Observer(
+                        builder: (_) => TabBarView(
+                          controller: tabController,
+                          physics: switch (widget.viewModel.visualState) {
+                            Create() => const NeverScrollableScrollPhysics(),
+                            _ => null,
+                          },
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.all(Dimensions.standardSpacing),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Observer(
-                                    builder: (_) => _PlayerAvatar(
-                                      playerWorkingCopy: widget.viewModel.playerWorkingCopy!,
-                                      onPickImage: switch (widget.viewModel.visualState) {
-                                        Deleted() => null,
-                                        _ => (imageSource) async =>
-                                            _handlePickingAndSavingAvatar(imageSource),
-                                      },
-                                    ),
-                                  ),
-                                  Observer(
-                                    builder: (_) {
-                                      return TextFormField(
-                                        decoration: const InputDecoration(
-                                          labelText: AppText.playerPagePlayerNameTitle,
-                                          labelStyle: AppTheme.defaultTextFieldLabelStyle,
-                                        ),
-                                        style: AppTheme.defaultTextFieldStyle,
-                                        validator: (value) => _validatePlayerName(value),
-                                        controller: nameController,
-                                        focusNode: nameFocusNode,
-                                        readOnly: widget.viewModel.visualState.isDeleted,
-                                      );
-                                    },
-                                  ),
-                                  const SizedBox(height: Dimensions.standardSpacing),
-                                  Observer(
-                                    builder: (_) => TextFormField(
-                                      decoration: const InputDecoration(
-                                        labelText: AppText.playerPagePlayerBggNameTitle,
-                                        labelStyle: AppTheme.defaultTextFieldLabelStyle,
-                                      ),
-                                      style: AppTheme.defaultTextFieldStyle,
-                                      controller: bggNameController,
-                                      autocorrect: false,
-                                      readOnly: widget.viewModel.visualState.isDeleted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: Dimensions.standardSpacing),
-                                  Observer(
-                                    builder: (_) => switch (widget.viewModel.visualState) {
-                                      Create() || Deleted() => const SizedBox.shrink(),
-                                      _ => _PlayerActions(
-                                          viewModel: widget.viewModel,
-                                          extrasStore: widget.extrasStore,
-                                        ),
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Observer(
-                              builder: (_) => switch (widget.viewModel.visualState) {
-                                Create() => const SizedBox.shrink(),
-                                _ => PlayerStatisticsTabs(
+                            KeptTab(child: SingleChildScrollView(child: _details())),
+                            for (final part in PlayerStatisticsPart.values)
+                              KeptTab(
+                                child: SingleChildScrollView(
+                                  child: PlayerStatisticsTabs(
                                     viewModel: widget.statisticsViewModel,
                                     player: widget.viewModel.playerWorkingCopy!,
                                     playsStore: widget.playsStore,
+                                    part: part,
+                                    scope: statisticsScope,
                                   ),
-                              },
-                            ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(Dimensions.standardSpacing),
-                      child: Observer(
-                        builder: (_) {
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              switch (widget.viewModel.visualState) {
-                                Create() => ElevatedIconButton(
-                                    title: AppText.playerPageCreatePlayerButtonText,
-                                    icon: const DefaultIcon(AppIcons.edit),
-                                    onPressed: () => _createOrUpdatePlayer(context),
-                                  ),
-                                Edit() || Restored() => Row(
-                                    children: [
-                                      ElevatedIconButton(
-                                        title: AppText.delete,
-                                        icon: const DefaultIcon(AppIcons.delete),
-                                        color: AppColors.redColor,
-                                        onPressed: () => _showDeletePlayerDialog(context),
-                                      ),
-                                      const SizedBox(width: Dimensions.standardSpacing),
-                                      ElevatedIconButton(
-                                        title: AppText.playerPageUpdatePlayerButtonText,
-                                        icon: const DefaultIcon(AppIcons.edit),
-                                        onPressed: () => _createOrUpdatePlayer(context),
-                                      ),
-                                    ],
-                                  ),
-                                Deleted() => ElevatedIconButton(
-                                    title: AppText.restore,
-                                    icon: const DefaultIcon(AppIcons.restore),
-                                    color: AppColors.greenColor,
-                                    onPressed: () => _restorePlayer(context),
-                                  ),
-                                _ => const SizedBox.shrink()
-                              },
-                            ],
-                          );
-                          // // TODO Move the restore out of the action button
-                        },
+                    if (tabController.index == 0)
+                      Padding(
+                        padding: const EdgeInsets.all(Dimensions.standardSpacing),
+                        child: Observer(
+                          builder: (_) {
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                switch (widget.viewModel.visualState) {
+                                  Create() => ElevatedIconButton(
+                                      title: AppText.playerPageCreatePlayerButtonText,
+                                      icon: const DefaultIcon(AppIcons.edit),
+                                      onPressed: () => _createOrUpdatePlayer(context),
+                                    ),
+                                  Edit() || Restored() => Row(
+                                      children: [
+                                        ElevatedIconButton(
+                                          title: AppText.delete,
+                                          icon: const DefaultIcon(AppIcons.delete),
+                                          color: AppColors.redColor,
+                                          onPressed: () => _showDeletePlayerDialog(context),
+                                        ),
+                                        const SizedBox(width: Dimensions.standardSpacing),
+                                        ElevatedIconButton(
+                                          title: AppText.playerPageUpdatePlayerButtonText,
+                                          icon: const DefaultIcon(AppIcons.edit),
+                                          onPressed: () => _createOrUpdatePlayer(context),
+                                        ),
+                                      ],
+                                    ),
+                                  Deleted() => ElevatedIconButton(
+                                      title: AppText.restore,
+                                      icon: const DefaultIcon(AppIcons.restore),
+                                      color: AppColors.greenColor,
+                                      onPressed: () => _restorePlayer(context),
+                                    ),
+                                  _ => const SizedBox.shrink()
+                                },
+                              ],
+                            );
+                            // // TODO Move the restore out of the action button
+                          },
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -242,6 +216,63 @@ class PlayerPageState extends BasePageState<PlayerPage> {
           ),
         ),
       );
+
+  Widget _details() => Padding(
+          padding: const EdgeInsets.all(Dimensions.standardSpacing),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Observer(
+                builder: (_) => _PlayerAvatar(
+                  playerWorkingCopy: widget.viewModel.playerWorkingCopy!,
+                  onPickImage: switch (widget.viewModel.visualState) {
+                    Deleted() => null,
+                    _ => (imageSource) async =>
+                        _handlePickingAndSavingAvatar(imageSource),
+                  },
+                ),
+              ),
+              Observer(
+                builder: (_) {
+                  return TextFormField(
+                    decoration: const InputDecoration(
+                      labelText: AppText.playerPagePlayerNameTitle,
+                      labelStyle: AppTheme.defaultTextFieldLabelStyle,
+                    ),
+                    style: AppTheme.defaultTextFieldStyle,
+                    validator: (value) => _validatePlayerName(value),
+                    controller: nameController,
+                    focusNode: nameFocusNode,
+                    readOnly: widget.viewModel.visualState.isDeleted,
+                  );
+                },
+              ),
+              const SizedBox(height: Dimensions.standardSpacing),
+              Observer(
+                builder: (_) => TextFormField(
+                  decoration: const InputDecoration(
+                    labelText: AppText.playerPagePlayerBggNameTitle,
+                    labelStyle: AppTheme.defaultTextFieldLabelStyle,
+                  ),
+                  style: AppTheme.defaultTextFieldStyle,
+                  controller: bggNameController,
+                  autocorrect: false,
+                  readOnly: widget.viewModel.visualState.isDeleted,
+                ),
+              ),
+              const SizedBox(height: Dimensions.standardSpacing),
+              Observer(
+                builder: (_) => switch (widget.viewModel.visualState) {
+                  Create() || Deleted() => const SizedBox.shrink(),
+                  _ => _PlayerActions(
+                      viewModel: widget.viewModel,
+                      extrasStore: widget.extrasStore,
+                    ),
+                },
+              ),
+            ],
+          ),
+        );
 
   String? _validatePlayerName(String? value) {
     if (value!.isEmpty) {

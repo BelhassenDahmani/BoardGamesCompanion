@@ -13,6 +13,7 @@ import '../../stores/community_plays_store.dart';
 import '../../utilities/shared_plays_converter.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import '../player_statistics/player_statistics_view_model.dart';
@@ -37,18 +38,34 @@ class MemberStatisticsPage extends StatelessWidget {
   final String? communityId;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(user.name, style: AppTheme.titleTextStyle)),
-        body: SafeArea(
-          child: PageContainer(
-            child: ListView(
-              children: [
-                MemberStatistics(
-                  playsStore: playsStore,
-                  userId: user.id,
-                  communityId: communityId,
-                ),
-              ],
+  Widget build(BuildContext context) => DefaultTabController(
+        length: PlayerStatisticsPart.values.length,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(user.name, style: AppTheme.titleTextStyle),
+            bottom: SectionTabBar(
+              titles: [for (final part in PlayerStatisticsPart.values) part.title],
+            ),
+          ),
+          body: SafeArea(
+            child: PageContainer(
+              child: TabBarView(
+                children: [
+                  for (final part in PlayerStatisticsPart.values)
+                    KeptTab(
+                      child: ListView(
+                        children: [
+                          MemberStatistics(
+                            playsStore: playsStore,
+                            userId: user.id,
+                            communityId: communityId,
+                            part: part,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -60,12 +77,16 @@ class MemberStatistics extends StatefulWidget {
     required this.playsStore,
     required this.userId,
     this.communityId,
+    this.part,
     super.key,
   });
 
   final CommunityPlaysStore playsStore;
   final String userId;
   final String? communityId;
+
+  /// What to show, everything when null.
+  final PlayerStatisticsPart? part;
 
   @override
   State<MemberStatistics> createState() => _MemberStatisticsState();
@@ -83,6 +104,12 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
 
   Future<void> _load() async {
     final communityId = widget.communityId;
+    final isOnOtherTab =
+        widget.part != null && widget.part != PlayerStatisticsPart.overview;
+    if (isOnOtherTab && _isLoaded) {
+      // The first tab has just loaded them
+      return;
+    }
     if (mounted) {
       await run(
         () => communityId == null
@@ -92,14 +119,16 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
     }
   }
 
+  bool get _isLoaded => widget.communityId == null
+      ? widget.playsStore.isLoaded
+      : widget.playsStore.of(widget.communityId!) != null;
+
   @override
   Widget build(BuildContext context) => Observer(
         builder: (_) {
           final playsStore = widget.playsStore;
           final communityId = widget.communityId;
-          final isLoaded =
-              communityId == null ? playsStore.isLoaded : playsStore.of(communityId) != null;
-          if (!isLoaded) {
+          if (!_isLoaded) {
             return isBusy
                 ? const Padding(
                     padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
@@ -123,7 +152,9 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (isBusy) const LinearProgressIndicator(),
-              if (crowns.isNotEmpty) CrownsCard(crowns: crowns),
+              if (crowns.isNotEmpty &&
+                  (widget.part ?? PlayerStatisticsPart.overview) == PlayerStatisticsPart.overview)
+                CrownsCard(crowns: crowns),
               if (player == null)
                 const StatisticsCard(
                   title: AppText.memberStats,
@@ -146,6 +177,7 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
 
   Widget _statistics(PlayerStatisticsViewModel viewModel, Player player) =>
       PlayerProfileStatisticsSection(
+        part: widget.part,
         player: player,
         isElsewhere: true,
         source: viewModel,
