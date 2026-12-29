@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -26,6 +27,7 @@ class BggRankingStore {
 
   static const int numberOfGames = 100;
   static const int _numberOfCandidates = 200;
+  static const int _maxAttempts = 3;
 
   /// The ranks hardly change, and BGG wants as few requests as possible.
   static const Duration _maxAge = Duration(days: 7);
@@ -114,7 +116,7 @@ class BggRankingStore {
     final batches = ids.slices(BoardGamesSearchService.maxNumberOfResults);
     for (final (index, batch) in batches.indexed) {
       final described = {
-        for (final game in await _searchService.ranked(batch)) game.id: game,
+        for (final game in await _ranked(batch)) game.id: game,
       };
       games.addAll(described);
       runInAction(() {
@@ -122,6 +124,19 @@ class BggRankingStore {
         _progress.value = (index + 1) / batches.length;
       });
     }
+  }
+
+  /// One slow answer is no reason to give up on all the others.
+  Future<List<RankedGame>> _ranked(List<String> ids) async {
+    for (var attempt = 1; attempt < _maxAttempts; attempt++) {
+      try {
+        return await _searchService.ranked(ids);
+      } on TimeoutException {
+        Fimber.d('BGG is slow, attempt $attempt');
+      }
+    }
+
+    return _searchService.ranked(ids);
   }
 
   /// Null unless every single rank is there exactly once.

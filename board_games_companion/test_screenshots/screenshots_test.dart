@@ -664,6 +664,12 @@ void main() {
           ..createSync(recursive: true)
           ..writeAsBytesSync(bytes!.buffer.asUint8List());
       });
+      if (page.key == 'bgg_loading') {
+        // Until it gives up on BGG
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(seconds: 20));
+        }
+      }
     });
   }
 }
