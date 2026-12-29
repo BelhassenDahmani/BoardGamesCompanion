@@ -204,9 +204,12 @@ class _CrownsTabState extends State<CrownsTab> {
       name: standing.gameName,
       imageUrl: widget.playsStore.photoOf(standing.gameName) ?? standing.imageUrl,
       badge: standing.hasChampion ? const CrownIcon(size: _crownSize) : null,
-      value: standing.hasChampion ? formatWinRate(standing.best.record) : '',
+      value: standing.hasChampion ? name : '',
       details: standing.hasChampion
-          ? sprintf(AppText.crownsKingFormat, [name, formatWinsOutOf(standing.best.record)])
+          ? sprintf(AppText.crownsKingFormat, [
+              formatWinRate(standing.best.record),
+              formatWinsOutOf(standing.best.record),
+            ])
           : [
               AppText.championNobody,
               standing.missingWins == 1

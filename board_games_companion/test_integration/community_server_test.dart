@@ -115,20 +115,20 @@ void main() {
     expect(cat.details(id)!.games.first.owners, hasLength(2));
 
     // The logo and the photos
-    final picture =
+    final smallPicture =
         shrinkPictureNow(File('assets/icons/eagle.png').readAsBytesSync())!;
-    await ann.setPicture(picture, communityId: id);
-    await bob.setPicture(picture);
+    await ann.setPicture(smallPicture, communityId: id);
+    await bob.setPicture(smallPicture);
     await cat.refresh();
     expect(cat.communities.single.members, hasLength(3));
     final pictures = await clients[cat]!.select('pictures', {
       'id': 'in.(${cat.pictureIds.join(',')})',
       'select': 'id,image',
     });
-    expect(pictures, hasLength(2));
-    expect(pictures.first['image'], picture);
+    expect(smallPictures, hasLength(2));
+    expect(smallPictures.first['image'], smallPicture);
     await expectLater(
-      cat.setPicture(picture, communityId: id),
+      cat.setPicture(smallPicture, communityId: id),
       throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_owner')),
     );
     expect(needsPlaysQuestion(cat.communities.single), isTrue);
