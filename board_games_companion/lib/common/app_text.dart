@@ -2539,14 +2539,16 @@ class AppText {
         'Send your username to a friend, who invites you',
         "Envoie ton nom d'utilisateur à un ami, qui t'invite",
       );
-  static String get startBggTitle => tr('3. Get the BGG key', '3. Obtiens la clé BGG');
+  static String get startBggTitle => tr('3. BGG access: automatic', '3. Accès BGG : automatique');
+  static String get startBggNotSharedTitle =>
+      tr('3. BGG access: not shared yet', '3. Accès BGG : pas encore partagé');
   static String get startBggWhy => tr(
-        'BoardGameGeek (BGG) is the big database of board games. The app needs a key to read it.',
-        "BoardGameGeek (BGG) est la grande base de données des jeux de société. L'app a besoin d'une clé pour la lire.",
+        'It lets the app read BoardGameGeek (BGG), the big database of board games.',
+        "Il permet à l'app de lire BoardGameGeek (BGG), la grande base de données des jeux de société.",
       );
   static String get startBggLater => tr(
-        'Nothing to do yet: the community that you join gives you its key.',
-        "Rien à faire pour l'instant : la communauté que tu rejoins te donne sa clé.",
+        'You get it by joining the community. Nothing to do.',
+        'Tu le reçois en rejoignant la communauté. Rien à faire.',
       );
   static String get startBgg => tr(
         'Your community does not share its key yet. Ask its owner to open Settings > BGG access on their phone and to switch on the community. Then open the community once. You can also add a key of your own here.',

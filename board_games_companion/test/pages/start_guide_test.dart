@@ -69,6 +69,7 @@ void main() {
     await settle();
     expect(guide.isNeeded, isTrue);
     expect(find.text(AppText.startCommunityNoAccount), findsOneWidget);
+    expect(find.text(AppText.startBggTitle), findsOneWidget);
     expect(find.text(AppText.usernameSend), findsNothing);
     await tester.tap(find.text(AppText.startWithoutTitle));
     await settle();
@@ -90,6 +91,7 @@ void main() {
     await settle();
     expect(find.text(AppText.startCommunityShort), findsNothing);
     expect(find.text(AppText.startBggShort), findsOneWidget);
+    expect(find.text(AppText.startBggNotSharedTitle), findsOneWidget);
     await tester.tap(find.text(AppText.settingsBggTitle));
     expect(pushedRoutes.last, SettingsPage.pageRoute);
 

@@ -150,9 +150,10 @@ class StartHere extends StatelessWidget {
                   SendUsernameButton(username: guide.username!),
                 _step(
                   context,
-                  title: AppText.startBggTitle,
-                  description: '${AppText.startBggWhy}\n\n'
-                      '${guide.lacksBgg ? AppText.startBgg : AppText.startBggLater}',
+                  title: guide.lacksBgg ? AppText.startBggNotSharedTitle : AppText.startBggTitle,
+                  description: guide.lacksBgg
+                      ? AppText.startBgg
+                      : '${AppText.startBggLater}\n\n${AppText.startBggWhy}',
                   icon: AppIcons.online,
                   isDone: guide.hasBgg,
                   pageRoute: SettingsPage.pageRoute,
