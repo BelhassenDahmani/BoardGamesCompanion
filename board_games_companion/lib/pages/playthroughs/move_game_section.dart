@@ -12,7 +12,6 @@ import '../../stores/board_games_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/app_menu.dart';
-import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../community/community_widgets.dart';
 import 'pick_game_page.dart';

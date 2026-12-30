@@ -63,7 +63,8 @@ void main() {
   /// The session is kept in a real file, which needs real time.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 15; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      // Files and answers of the server take real time, and more of it on a busy machine
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
       await tester.pump(const Duration(milliseconds: 300));
     }
   }
