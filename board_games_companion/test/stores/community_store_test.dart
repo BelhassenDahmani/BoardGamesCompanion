@@ -150,7 +150,7 @@ void main() {
         Response(jsonEncode({'code': 'P0001', 'message': 'wrong_code'}), 400);
     await expectLater(
       server.store.joinWithCode('nope'),
-      throwsMessage('This code does not work.'),
+      throwsMessage(AppText.communityErrors['wrong_code']!),
     );
   });
 
