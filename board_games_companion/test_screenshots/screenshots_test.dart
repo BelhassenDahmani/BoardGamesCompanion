@@ -424,7 +424,7 @@ void main() {
               playersStore: data.playersStore,
             ),
           ),
-      1000
+      1200
     ),
     for (final name in const ['nyx_communities', 'nyx_friends', 'nyx_question'])
       name: (
