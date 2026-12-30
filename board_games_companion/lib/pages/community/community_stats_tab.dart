@@ -44,6 +44,7 @@ class CommunityStatsTab extends StatefulWidget {
     required this.communityId,
     required this.isBusy,
     required this.onRefresh,
+    this.setup,
     super.key,
   });
 
@@ -52,6 +53,9 @@ class CommunityStatsTab extends StatefulWidget {
   final String communityId;
   final bool isBusy;
   final Future<void> Function() onRefresh;
+
+  /// Shown first, for plays that are missing.
+  final Widget? setup;
 
   @override
   State<CommunityStatsTab> createState() => _CommunityStatsTabState();
@@ -84,11 +88,14 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
           return CommunityScrollView(
             isBusy: widget.isBusy,
             onRefresh: widget.onRefresh,
-            children: plays == null
-                ? const []
-                : plays.plays.isEmpty
-                    ? [_text(AppText.communityStatsNone)]
-                    : _cards(context, plays),
+            children: [
+              if (widget.setup != null) widget.setup!,
+              if (plays != null)
+                if (plays.plays.isEmpty)
+                  _text(AppText.communityStatsNone)
+                else
+                  ..._cards(context, plays),
+            ],
           );
         },
       );

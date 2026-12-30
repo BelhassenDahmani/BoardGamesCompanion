@@ -12,6 +12,10 @@ concurrency:
   group: apk-perso
   cancel-in-progress: true
 
+env:
+  # Shown to the users. Android goes by the build number, which always goes up.
+  APP_VERSION: '1.0'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -64,7 +68,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm64 --build-name=0.1.${{ github.run_number }} --build-number=${{ github.run_number }}
+        run: flutter build apk --release --target-platform android-arm64 --build-name=$APP_VERSION --build-number=${{ github.run_number }}
 
       - name: Check APK signature
         run: |
@@ -76,11 +80,11 @@ jobs:
       - name: Put the version in the name of the file
         run: |
           cd build/app/outputs/flutter-apk
-          mv app-release.apk "TN-Dice-Companion-0.1.${{ github.run_number }}.apk"
+          mv app-release.apk "TN-Dice-Companion-$APP_VERSION.apk"
           ls -l *.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TN-Dice-Companion-0.1.${{ github.run_number }}
-          path: board_games_companion/build/app/outputs/flutter-apk/TN-Dice-Companion-0.1.${{ github.run_number }}.apk
+          name: TN-Dice-Companion-${{ env.APP_VERSION }}
+          path: board_games_companion/build/app/outputs/flutter-apk/TN-Dice-Companion-${{ env.APP_VERSION }}.apk
           if-no-files-found: error

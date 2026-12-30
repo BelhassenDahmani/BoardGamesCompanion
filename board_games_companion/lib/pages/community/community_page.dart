@@ -32,7 +32,7 @@ import 'create_community_dialog.dart';
 import 'game_table_row.dart';
 import 'member_statistics_page.dart';
 import 'password_reset_page.dart';
-import 'share_all_plays.dart';
+import 'community_setup.dart';
 
 /// The account of the user with their friends, communities and next tables.
 class CommunityPage extends StatefulWidget {
@@ -385,16 +385,21 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
     }
   }
 
-  /// Whoever joins decides right away what the others see.
+  /// Whoever joins says right away who they are and what the others see.
   Future<void> _askAboutPlays() async {
+    final me = _store.me;
+    if (me != null && mounted && widget.playsStore.playerOf(me) == null) {
+      await askWhoIAm(context, widget.playsStore, me);
+    }
+
     for (final community in _store.communities.where(needsPlaysQuestion).toList()) {
       if (!mounted) {
         return;
       }
 
-      final isShared = await askToShareAllPlays(context, community);
-      if (isShared != null && mounted) {
-        await run(() => widget.playsStore.setAllShared(community.id, isShared: isShared));
+      final sharing = await askWhatToShare(context, community);
+      if (sharing != null && mounted) {
+        await run(() => widget.playsStore.setSharing(community.id, sharing));
       }
     }
   }

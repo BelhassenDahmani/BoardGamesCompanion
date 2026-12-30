@@ -43,7 +43,7 @@ import 'game_table_row.dart';
 import 'guides_tab.dart';
 import 'member_statistics_page.dart';
 import 'photos_tab.dart';
-import 'share_all_plays.dart';
+import 'community_setup.dart';
 
 enum _GamesSort { name, owners, shortest }
 
@@ -180,9 +180,9 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
       return;
     }
 
-    final isShared = await askToShareAllPlays(context, community);
-    if (isShared != null && mounted) {
-      await run(() => widget.playsStore.setAllShared(_id, isShared: isShared));
+    final sharing = await askWhatToShare(context, community);
+    if (sharing != null && mounted) {
+      await run(() => widget.playsStore.setSharing(_id, sharing));
     }
   }
 
@@ -241,8 +241,13 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
                         : details == null
                             ? _loading()
                             : BelowHeader(
-                                child: TabBarView(
-                                  children: _tabViews(context, community, details),
+                                child: Builder(
+                                  // Below the controller of the tabs
+                                  builder: (context) => Observer(
+                                    builder: (_) => TabBarView(
+                                      children: _tabViews(context, community, details),
+                                    ),
+                                  ),
                                 ),
                               ),
                   ),
@@ -275,6 +280,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
           communityId: _id,
           isBusy: isBusy,
           onRefresh: () => _refresh(),
+          setup: _setup(context),
         ),
         PhotosTab(
           store: _store,
@@ -457,6 +463,14 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
 
   // ------------------------------------------------------------------ games
 
+  Widget _setup(BuildContext context) => CommunitySetupCard(
+        store: _store,
+        playsStore: widget.playsStore,
+        communityId: _id,
+        onShowMembers: () =>
+            DefaultTabController.of(context).animateTo(_tabs.indexOf(AppText.communityMembers)),
+      );
+
   Widget _games(BuildContext context, CommunityDetails details) {
     final me = _store.me;
     GameChampion? championOf(CommunityGame game) =>
@@ -502,6 +516,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
     ];
 
     final children = [
+      _setup(context),
       SearchFilters(
         controller: _gamesSearchController,
         hintText: AppText.playerGamesSearchHint,
@@ -737,13 +752,20 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
         children: [
           for (final member in details.members.where((member) => isFound(member)))
             PlayerStatisticsRow(
-              leading: CommunityUserAvatar(user: member),
+              leading: Badge(
+                isLabelVisible: widget.playsStore.playerOf(member) == null,
+                backgroundColor: AppColors.redColor,
+                label: const Text('?'),
+                child: CommunityUserAvatar(user: member),
+              ),
               title: member.name,
               subtitle: [
                 if (member.hasDisplayName) '@${member.username}',
                 if (member.id == community.ownerId) AppText.communityOwner,
                 if (member.id == myId) AppText.communityYou,
-                if (widget.playsStore.playerOf(member) != null)
+                if (widget.playsStore.playerOf(member) == null)
+                  AppText.memberNotLinked
+                else
                   sprintf(
                     AppText.memberOnThisPhoneFormat,
                     [widget.playsStore.playerOf(member)!.name ?? ''],

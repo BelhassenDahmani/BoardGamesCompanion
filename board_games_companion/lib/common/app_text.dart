@@ -921,7 +921,31 @@ class AppText {
       'From the plays that the members share with each other.';
   static const memberStatsEmpty =
       'No shared plays yet. Someone who logs plays with this member has to link them to a player, in the members of the community.';
-  static const memberStatsShare = 'Show my plays here';
+  static const sharingTitleFormat = 'What can %s see of your plays?';
+  static const sharingText =
+      'Your plays make the statistics, the rankings and the crowns of the community. Only its members see them, and people outside of it stay anonymous.';
+  static const sharingChange = 'You can change this at any time: open the community, then the wheel at the top.';
+  static const sharingMyPlays = 'My plays';
+  static const sharingAll = 'All my plays';
+  static const sharingAllHint = 'Also solo, with family or other friends. Your full statistics.';
+  static const sharingMembers = 'Only plays with members';
+  static const sharingMembersHint = 'The games that you play with somebody from the community.';
+  static const sharingNothing = 'Nothing';
+  static const sharingNothingHint = 'You are not in the statistics and win no crowns here.';
+  static const setupTitleMe = 'Your plays do not count yet';
+  static const setupTitleOthers = 'Some plays do not count yet';
+  static const setupText =
+      'The app has to know who is who on this phone. Then your plays count for the statistics, the rankings and the crowns.';
+  static const setupMe = 'Which player are you?';
+  static const setupMeHint = 'Your plays only count once the app knows who you are.';
+  static const setupOthersFormat = 'Link the members you play with (%i)';
+  static const setupOthersHint = 'So that your games together count for them too.';
+  static const setupHide = 'Not now';
+  static const setupItIsFormat = 'I am %s';
+  static const setupPick = 'I have another name here';
+  static const setupCreateFormat = 'Add me as %s';
+  static const setupLater = 'Later';
+  static const memberNotLinked = 'not linked to a player';
   static const memberWhoIsWho = 'Who is who?';
   static const filtersTitle = 'Filters';
   static const communitySettings = 'Community settings';
@@ -929,9 +953,9 @@ class AppText {
   static const communityHeaderFormat = 'Members: %i  ·  Games: %i  ·  Crowns: %i';
   static const communityStats = 'Stats';
   static const communityStatsNone =
-      'No plays here yet. They come from the members who turn on "Show my plays here" in the community settings.';
+      'No plays here yet. Log a game with another member, and it appears here.';
   static const communityStatsNotShared =
-      'Your own plays are not shared here. Turn them on in the community settings.';
+      'Your own plays are not shared here. You can change that in the community settings, behind the wheel at the top.';
   static const communityStatsPlayers = 'Players';
   static const communityStatsRanking = 'Ranking';
   static const communityStatsMostPlayed = 'Most played';
@@ -967,13 +991,6 @@ class AppText {
   static const communityRemoveLogo = 'Remove the logo';
   static const communityBadPicture = 'This file is not a picture that can be used.';
   static const profileSeenHint = 'Your friends and communities see this photo and this name.';
-  static const shareAllTitleFormat = 'Show all your plays to %s?';
-  static const shareAllText =
-      'The members already see the plays that you log with one of them.\n\nIf you share all your plays, they also see your solo games and the ones with family or other friends, and so your full statistics. People outside the community stay anonymous.\n\nYou can change this at any time in the members of the community.';
-  static const shareAllYes = 'Share all my plays';
-  static const shareAllNo = 'Only plays with members';
-  static const shareAllSwitch = 'Share all my plays';
-  static const shareAllSwitchHint = 'Also solo and with people outside the community.';
   static const crownsAll = 'All games';
   static const crownsMine = 'My crowns';
   static const crownsToTake = 'To take';

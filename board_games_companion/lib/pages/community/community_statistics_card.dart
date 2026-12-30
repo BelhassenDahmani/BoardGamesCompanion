@@ -3,15 +3,20 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
+import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
+import '../../models/community/plays_sharing.dart';
 import '../../models/hive/player.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import 'community_setup.dart';
 import 'community_widgets.dart';
 
 /// What the user lets the other members see.
@@ -47,54 +52,46 @@ class _CommunitySharingCardState extends State<CommunitySharingCard> with Commun
         builder: (_) {
           final playsStore = widget.playsStore;
           final id = widget.communityId;
-          final plays = playsStore.of(id);
           final community = widget.store.community(id);
-          final isShared = plays?.isShared ?? false;
+          final chosen = playsStore.sharingOf(id);
           return StatisticsCard(
             title: AppText.communityShareTitle,
             children: [
               if (isBusy) const LinearProgressIndicator(),
-              _switch(
-                AppText.communityShareMyGames,
-                value: community?.sharesGames ?? false,
-                onChanged: community == null
-                    ? null
-                    : (sharesGames) => widget.store.setSharesGames(id, sharesGames: sharesGames),
-              ),
-              _switch(
-                AppText.memberStatsShare,
-                value: isShared,
-                onChanged:
-                    plays == null ? null : (isShared) => playsStore.setShared(id, isShared: isShared),
-              ),
-              if (community?.canShareAllPlays ?? false)
-                _switch(
-                  AppText.shareAllSwitch,
-                  hint: AppText.shareAllSwitchHint,
-                  value: isShared && (community!.sharesAllPlays ?? false),
-                  onChanged: isShared
-                      ? (isShared) => playsStore.setAllShared(id, isShared: isShared)
-                      : null,
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: AppColors.accentColor,
+                title: Text(
+                  AppText.communityShareMyGames,
+                  style: AppTheme.theme.textTheme.bodyLarge,
                 ),
+                value: community?.sharesGames ?? false,
+                onChanged: isBusy || community == null
+                    ? null
+                    : (sharesGames) =>
+                        run(() => widget.store.setSharesGames(id, sharesGames: sharesGames)),
+              ),
+              const SizedBox(height: Dimensions.standardSpacing),
+              const StatisticsTitle(title: AppText.sharingMyPlays),
+              Text(AppText.sharingText, style: AppTheme.theme.textTheme.titleMedium),
+              for (final sharing in PlaysSharing.values)
+                // Older servers only know the other two
+                if (sharing != PlaysSharing.all || (community?.canShareAllPlays ?? false))
+                  PlayerStatisticsRow(
+                    leading: AppIcon(
+                      sharing == chosen ? AppIcons.picked : AppIcons.notPicked,
+                      color: sharing == chosen ? AppColors.accentColor : null,
+                    ),
+                    title: sharing.title,
+                    subtitle: sharing.hint,
+                    hasSeparator: sharing != PlaysSharing.nothing,
+                    onTap: isBusy || chosen == null || sharing == chosen
+                        ? null
+                        : () => run(() => playsStore.setSharing(id, sharing)),
+                  ),
             ],
           );
         },
-      );
-
-  Widget _switch(
-    String title, {
-    required bool value,
-    required Future<void> Function(bool value)? onChanged,
-    String? hint,
-  }) =>
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        activeThumbColor: AppColors.accentColor,
-        title: Text(title, style: AppTheme.theme.textTheme.bodyLarge),
-        subtitle: hint == null ? null : Text(hint, style: AppTheme.theme.textTheme.titleMedium),
-        value: value,
-        onChanged:
-            isBusy || onChanged == null ? null : (value) => run(() => onChanged(value)),
       );
 }
 
@@ -150,6 +147,14 @@ class _WhoIsWhoCardState extends State<WhoIsWhoCard> with CommunityActions {
           ? AppText.memberPickPlayer
           : sprintf(AppText.memberIsItFormat, [suggestion.name ?? '']),
       onTap: () async {
+        if (isMe) {
+          await askWhoIAm(context, _store, member);
+          if (mounted) {
+            await run(() => _store.load(widget.communityId));
+          }
+          return;
+        }
+
         if (suggestion != null) {
           final isRight = await confirm(
             member.name,

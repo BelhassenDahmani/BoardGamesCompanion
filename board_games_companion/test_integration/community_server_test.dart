@@ -1,7 +1,8 @@
+import 'package:board_games_companion/models/community/plays_sharing.dart';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:board_games_companion/pages/community/share_all_plays.dart';
+import 'package:board_games_companion/pages/community/community_setup.dart';
 import 'package:board_games_companion/utilities/picture_shrinker.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
 import 'package:board_games_companion/models/play_stats_filter.dart';
@@ -158,7 +159,7 @@ void main() {
       statistics.statistics(statistics.player(bob.me!.id)!, const PlayStatsFilter())!.totalPlays,
       24,
     );
-    await playsStores[ann]!.setShared(id, isShared: false);
+    await playsStores[ann]!.setSharing(id, PlaysSharing.nothing);
     await playsStores[bob]!.load(id);
     expect(playsStores[bob]!.of(id)!.plays, isEmpty);
 

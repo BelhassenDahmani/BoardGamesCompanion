@@ -198,7 +198,13 @@ void main() {
     await settle(tester);
     expect(find.text('A1B2C3D4E5'), findsOneWidget);
     expect(find.text(AppText.communityDelete), findsNWidgets(2));
-    expect(find.text(AppText.memberStatsShare), findsOneWidget);
+    expect(find.text(AppText.sharingMembers), findsOneWidget);
+    await tester.tap(find.text(AppText.sharingNothing));
+    await settle(tester);
+    expect(server.parametersOf('set_shares_plays'), {
+      'p_community': FakeCommunityServer.communityId,
+      'p_shares': false,
+    });
     expect(tester.takeException(), isNull);
   });
 
@@ -742,6 +748,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('GIVEN somebody new WHEN opening the community THEN it says what is missing',
+      (tester) async {
+    final playersStore = server.data.playersStore;
+    registerFallbackValue(PlayerStatisticsTestData.alex);
+    when(() => playersStore.activePlayers).thenReturn(const []);
+    when(() => playersStore.playersById).thenReturn(const {});
+    when(() => playersStore.createOrUpdatePlayer(any())).thenAnswer((invocation) async {
+      final player = invocation.positionalArguments.single as Player;
+      when(() => playersStore.playersById).thenReturn({player.id: player});
+      when(() => playersStore.activePlayers).thenReturn([player]);
+      return Result.success(data: player);
+    });
+    await signIn(tester);
+    await pump(tester, details());
+    expect(find.text(AppText.setupTitleMe), findsOneWidget);
+    await tester.tap(find.text(AppText.setupMe));
+    await settle(tester);
+    expect(find.text(AppText.setupPick), findsNothing);
+    await tester.tap(find.text('Add me as alex'));
+    await settle(tester);
+    expect(server.data.extrasStore.myPlayerId, isNotNull);
+    expect(find.text(AppText.setupTitleMe), findsNothing);
+
+    // The others are optional
+    expect(find.text(AppText.setupTitleOthers), findsOneWidget);
+    await tester.tap(find.text('Link the members you play with (2)'));
+    await settle(tester);
+    expect(find.textContaining(AppText.memberNotLinked), findsNWidgets(2));
+    await openTab(tester, AppText.communityGames);
+    await settle(tester);
+    await tester.tap(find.text(AppText.setupHide));
+    await settle(tester);
+    expect(find.text(AppText.setupTitleOthers), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('GIVEN a new member WHEN joining THEN they decide what to share', (tester) async {
     await tester.runAsync(
       () => server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id),
@@ -758,8 +800,8 @@ void main() {
     server.asksAboutPlays = true;
     await tester.tap(find.text(AppText.communityAccept).first);
     await settle(tester);
-    expect(find.text('Show all your plays to TNDice?'), findsOneWidget);
-    await tester.tap(find.text(AppText.shareAllYes));
+    expect(find.text('What can TNDice see of your plays?'), findsOneWidget);
+    await tester.tap(find.text(AppText.sharingAll));
     await settle(tester);
     expect(server.parametersOf('set_shares_all_plays'), {
       'p_community': FakeCommunityServer.communityId,

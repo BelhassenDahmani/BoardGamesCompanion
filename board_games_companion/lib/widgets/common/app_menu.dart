@@ -14,12 +14,16 @@ class MenuOption<T> {
     required this.value,
     required this.title,
     required this.icon,
+    this.subtitle,
     this.isDangerous = false,
   });
 
   final T value;
   final String title;
   final IconData icon;
+
+  /// What choosing it means.
+  final String? subtitle;
   final bool isDangerous;
 }
 
@@ -30,9 +34,11 @@ Future<T?> showAppMenu<T>(
   required List<MenuOption<T>> options,
   Widget? picture,
   Widget? header,
+  bool canGoBack = true,
 }) =>
     showDialog<T>(
       context: context,
+      barrierDismissible: canGoBack,
       builder: (context) => Dialog(
         clipBehavior: Clip.antiAlias,
         child: DecoratedBox(
@@ -123,10 +129,17 @@ class _Option<T> extends StatelessWidget {
             children: [
               AppIcon(option.icon, size: _iconSize, color: color),
               Expanded(
-                child: Text(
-                  option.title,
-                  style: AppTheme.theme.textTheme.bodyLarge
-                      ?.copyWith(color: option.isDangerous ? color : null),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      option.title,
+                      style: AppTheme.theme.textTheme.bodyLarge
+                          ?.copyWith(color: option.isDangerous ? color : null),
+                    ),
+                    if (option.subtitle != null)
+                      Text(option.subtitle!, style: AppTheme.theme.textTheme.titleMedium),
+                  ],
                 ),
               ),
               AppIcon(AppIcons.next, color: color),

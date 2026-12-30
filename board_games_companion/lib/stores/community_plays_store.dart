@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
+import 'package:uuid/uuid.dart';
 
 import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/community/game_champion.dart';
+import '../models/community/plays_sharing.dart';
 import '../models/community/shared_play.dart';
 import '../models/hive/player.dart';
 import '../models/hive/playthrough.dart';
@@ -130,14 +132,32 @@ class CommunityPlaysStore {
     }
   }
 
-  Future<void> setShared(String communityId, {required bool isShared}) async {
-    await _client.call('set_shares_plays', {'p_community': communityId, 'p_shares': isShared});
-    await load(communityId);
+  /// Null until it is known.
+  PlaysSharing? sharingOf(String communityId) {
+    final plays = of(communityId);
+    if (plays == null) {
+      return null;
+    }
+
+    return !plays.isShared
+        ? PlaysSharing.nothing
+        : _communityStore.community(communityId)?.sharesAllPlays ?? false
+            ? PlaysSharing.all
+            : PlaysSharing.withMembers;
   }
 
-  /// Whether the user shows all of their plays, or only the ones with other members.
-  Future<void> setAllShared(String communityId, {required bool isShared}) async {
-    await _communityStore.setSharesAllPlays(communityId, isShared: isShared);
+  Future<void> setSharing(String communityId, PlaysSharing sharing) async {
+    // Whoever shares less is safe first
+    if (_communityStore.community(communityId)?.canShareAllPlays ?? false) {
+      await _communityStore.setSharesAllPlays(
+        communityId,
+        isShared: sharing == PlaysSharing.all,
+      );
+    }
+    await _client.call('set_shares_plays', {
+      'p_community': communityId,
+      'p_shares': sharing != PlaysSharing.nothing,
+    });
     await load(communityId);
   }
 
@@ -163,6 +183,30 @@ class CommunityPlaysStore {
           (isSame(player.name) || isSame(player.bggName)) &&
           !_userIdsByPlayerId.containsKey(player.id),
     );
+  }
+
+  /// Members of the community, the user included, who are no player of this phone yet.
+  List<CommunityUser> unknownMembersOf(String communityId) =>
+      (_communityStore.community(communityId)?.members ?? const <CommunityUser>[])
+          .where((member) => playerOf(member) == null)
+          .toList();
+
+  /// Whether the user has already said "not now" about all of the [members].
+  bool isSetupHidden(String communityId, List<CommunityUser> members) {
+    final hiddenIds = _extrasStore.hiddenSetups[communityId] ?? const <String>[];
+    return members.every((member) => hiddenIds.contains(member.id));
+  }
+
+  Future<void> hideSetup(String communityId, List<CommunityUser> members) =>
+      _extrasStore.hideSetup(communityId, members.map((member) => member.id).toList());
+
+  /// For users who aren't a player on their own phone yet.
+  Future<void> createMe() async {
+    final player = Player(id: const Uuid().v4(), name: _communityStore.me!.name);
+    final result = await _playersStore.createOrUpdatePlayer(player);
+    if (result.isSuccess) {
+      await _extrasStore.setMyPlayerId(player.id);
+    }
   }
 
   Future<void> link(CommunityUser user, Player? player) async {

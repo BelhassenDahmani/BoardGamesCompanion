@@ -38,12 +38,16 @@ class PlayerExtrasStore {
   final ObservableMap<String, String> _ownerNames = ObservableMap.of({});
   final ObservableMap<String, List<String>> _refusedOwners = ObservableMap.of({});
 
+  final ObservableMap<String, List<String>> _hiddenSetups = ObservableMap.of({});
   final ObservableMap<String, PlayPause> _playPauses = ObservableMap.of({});
 
   String? get myPlayerId => _myPlayerId.value;
 
   /// Ids of the players who started, by the id of the playthrough.
   Map<String, String> get firstPlayerIds => _firstPlayerIds;
+
+  /// Members that the user doesn't want to link for now, by the id of the community.
+  Map<String, List<String>> get hiddenSetups => _hiddenSetups;
 
   /// The pauses of the running plays, by the id of the playthrough.
   Map<String, PlayPause> get playPauses => _playPauses;
@@ -122,7 +126,13 @@ class PlayerExtrasStore {
         (playthroughId, pause) =>
             MapEntry(playthroughId, PlayPause.fromJson(pause as Map<String, dynamic>)),
       );
+      final hiddenSetups = (json['hiddenSetups'] as Map<String, dynamic>? ?? {}).map(
+        (communityId, ids) => MapEntry(communityId, (ids as List<dynamic>).cast<String>()),
+      );
       runInAction(() {
+        _hiddenSetups
+          ..clear()
+          ..addAll(hiddenSetups);
         _playPauses
           ..clear()
           ..addAll(playPauses);
@@ -178,6 +188,11 @@ class PlayerExtrasStore {
         _firstPlayerIds[playthroughId] = playerId;
       }
     });
+    await _save();
+  }
+
+  Future<void> hideSetup(String communityId, List<String> memberIds) async {
+    runInAction(() => _hiddenSetups[communityId] = memberIds);
     await _save();
   }
 
@@ -281,6 +296,7 @@ class PlayerExtrasStore {
       jsonEncode(<String, dynamic>{
         'myPlayerId': myPlayerId,
         'firstPlayerIds': Map<String, String>.of(_firstPlayerIds),
+        'hiddenSetups': Map<String, List<String>>.of(_hiddenSetups),
         'playPauses': <String, dynamic>{
           for (final entry in _playPauses.entries) entry.key: entry.value.toJson(),
         },
