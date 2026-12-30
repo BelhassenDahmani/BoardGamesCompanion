@@ -92,6 +92,9 @@ void main() {
   testWidgets('GIVEN a play WHEN opening the menu THEN expansions can be added', (tester) async {
     await pump(tester, data.playPage(const Duration(minutes: 5)), width: 320);
     expect(find.byType(ExpansionsSelector), findsNothing);
+    // Sideways, on a narrow phone
+    await tester.ensureVisible(find.text('Sami').first);
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Sami').first);
     await settle(tester);
     expect(data.data.extrasStore.firstPlayerIds[PlayTestData.playId], 'sami');
