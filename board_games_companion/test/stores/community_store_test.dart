@@ -9,7 +9,7 @@ import 'package:board_games_companion/stores/community_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
-import 'package:mobx/mobx.dart';
+import 'package:mobx/mobx.dart' show ObservableList;
 import 'package:mocktail/mocktail.dart';
 
 import '../mocks/fake_community_server.dart';
