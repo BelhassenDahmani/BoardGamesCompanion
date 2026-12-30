@@ -7,6 +7,7 @@ import 'package:sprintf/sprintf.dart';
 import '../../common/animation_tags.dart';
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -249,7 +250,7 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
               Observer(
                 builder: (_) {
                   return TextFormField(
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: AppText.playerPagePlayerNameTitle,
                       labelStyle: AppTheme.defaultTextFieldLabelStyle,
                     ),
@@ -264,7 +265,7 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
               const SizedBox(height: Dimensions.standardSpacing),
               Observer(
                 builder: (_) => TextFormField(
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: AppText.playerPagePlayerBggNameTitle,
                     labelStyle: AppTheme.defaultTextFieldLabelStyle,
                   ),
@@ -325,12 +326,12 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(AppText.playerPageGoBackUnsavedChangesTitle),
-          content: const Text(AppText.playerPageNavigateAway),
+          title: Text(AppText.playerPageGoBackUnsavedChangesTitle),
+          content: Text(AppText.playerPageNavigateAway),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel),
+              child: Text(AppText.cancel),
               onPressed: () {
                 Navigator.of(context).pop();
               },
@@ -340,7 +341,7 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
               onPressed: () => Navigator.of(context).popUntil(
                 ModalRoute.withName(HomePage.pageRoute),
               ),
-              child: const Text(
+              child: Text(
                 AppText.playerPageNavigateAway,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
@@ -384,11 +385,11 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
               [widget.viewModel.playerWorkingCopy!.name],
             ),
           ),
-          content: const Text(AppText.playerPageDeleteConfirmationContent),
+          content: Text(AppText.playerPageDeleteConfirmationContent),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel),
+              child: Text(AppText.cancel),
               onPressed: () {
                 Navigator.of(context).pop();
               },
@@ -403,7 +404,7 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
 
                 Navigator.popUntil(context, ModalRoute.withName(HomePage.pageRoute));
               },
-              child: const Text(
+              child: Text(
                 AppText.delete,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
@@ -425,12 +426,12 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
           content: Text.rich(
             TextSpan(
               children: [
-                const TextSpan(text: 'Player '),
+                TextSpan(text: tr('Player ', 'Joueur ')),
                 TextSpan(
                   text: '${playerToAddOrUpdate.name} ',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                TextSpan(text: 'has been ${isEditMode ? 'updated' : 'created'} successfully'),
+                TextSpan(text: isEditMode ? tr('is saved', 'enregistré') : tr('is created', 'créé')),
               ],
             ),
           ),
@@ -504,7 +505,7 @@ class _PlayerActions extends StatelessWidget {
                         BggImportPage.pageRoute,
                         arguments: BggImportPageArguments(player: player),
                       ),
-                      child: const StatsFilterChip(
+                      child: StatsFilterChip(
                         label: AppText.playerImportFromBgg,
                         icon: AppIcons.download,
                       ),
@@ -533,7 +534,7 @@ class _DeletedPlayerBanner extends StatelessWidget {
               height: 40,
               child: Container(
                 color: AppColors.redColor,
-                child: const Center(
+                child: Center(
                   child: Text(AppText.playerPagePlayerDeletedBanner),
                 ),
               ),
@@ -579,7 +580,7 @@ class _PlayerAvatar extends StatelessWidget {
                   // TODO RippleEffect needs to be replaced by a proper button, to allow for disabled state
                   RippleEffect(
                     onTap: () => onPickImage != null ? onPickImage!(ImageSource.gallery) : null,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(Dimensions.halfStandardSpacing),
                       child: Row(
                         children: [
@@ -598,7 +599,7 @@ class _PlayerAvatar extends StatelessWidget {
                   const SizedBox(height: Dimensions.standardSpacing),
                   RippleEffect(
                     onTap: () => onPickImage != null ? onPickImage!(ImageSource.camera) : null,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(Dimensions.halfStandardSpacing),
                       child: Row(
                         children: [

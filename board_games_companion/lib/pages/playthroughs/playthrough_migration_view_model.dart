@@ -124,7 +124,7 @@ abstract class _PlaythroughMigrationViewModel with Store {
   ) async {
     try {
       if (cooperativeGameResult == null) {
-        playthroughMighrationProgress = const PlaythroughMigrationProgress.invalid(
+        playthroughMighrationProgress = PlaythroughMigrationProgress.invalid(
           validationErrorMessage:
               AppText.playthroughMigrationScoreToCooperativeInvalidFormErrorMessage,
         );

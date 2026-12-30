@@ -12,6 +12,7 @@ import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -112,7 +113,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
       firstDate: now.add(const Duration(days: -Constants.daysInTenYears)),
       lastDate: now,
       currentDate: now,
-      helpText: 'Pick a playthrough date',
+      helpText: tr('Pick a playthrough date', 'Choisis la date de la partie'),
       builder: (_, Widget? child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -293,7 +294,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
       // MK Unsure in which circumstances a player wouldn't have an id defined
       final messenger = ScaffoldMessenger.of(context);
       messenger.showSnackBar(
-        const SnackBar(
+        SnackBar(
           margin: Dimensions.snackbarMargin,
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 10),
@@ -332,11 +333,11 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text(AppText.editPlaythroughPageDeleteConfirmationDialogTitle),
+          title: Text(AppText.editPlaythroughPageDeleteConfirmationDialogTitle),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
+              child: Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
               onPressed: () => Navigator.of(context).pop(),
             ),
             TextButton(
@@ -350,7 +351,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                 Navigator.of(context).popUntil(ModalRoute.withName(widget.goBackPageRoute));
               },
               child:
-                  const Text(AppText.delete, style: TextStyle(color: AppColors.defaultTextColor)),
+                  Text(AppText.delete, style: TextStyle(color: AppColors.defaultTextColor)),
             ),
           ],
         );
@@ -372,12 +373,12 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(AppText.editPlaythroughPageUnsavedChangesDialogTitle),
-          content: const Text(AppText.editPlaythroughPageUnsavedChangesDialogContent),
+          title: Text(AppText.editPlaythroughPageUnsavedChangesDialogTitle),
+          content: Text(AppText.editPlaythroughPageUnsavedChangesDialogContent),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
+              child: Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
               onPressed: () => Navigator.of(context).pop(),
             ),
             TextButton(
@@ -385,7 +386,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               onPressed: () async {
                 Navigator.of(context).popUntil(ModalRoute.withName(widget.goBackPageRoute));
               },
-              child: const Text(
+              child: Text(
                 AppText.editPlaythroughPageUnsavedChangesActionButtonText,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
@@ -566,7 +567,7 @@ class _ReordableScoreSliverList extends StatelessWidget {
 
   void _showCannotReorderNotTiedScore(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         margin: Dimensions.snackbarMargin,
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 2),
@@ -577,7 +578,7 @@ class _ReordableScoreSliverList extends StatelessWidget {
 
   void _showCannotReorderSharedPlaceScore(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         margin: Dimensions.snackbarMargin,
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 2),
@@ -678,7 +679,7 @@ class _NoScoreSection extends StatelessWidget {
           sliver: SliverToBoxAdapter(
             child: Row(
               children: [
-                const Text(
+                Text(
                   AppText.editPlaythroughNoScoreResultText,
                   style: AppTheme.defaultTextFieldStyle,
                 ),

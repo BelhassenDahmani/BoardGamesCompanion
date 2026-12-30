@@ -10,6 +10,7 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../utilities/start_guide.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/common/language_button.dart';
 import '../../widgets/start_guide/start_here.dart';
 import '../about/about_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
@@ -45,6 +46,7 @@ class HomePageDrawer extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    LanguageButton(),
                     Center(child: Image(image: AssetImage('assets/icons/eagle.png'), height: 130)),
                     SizedBox(height: Dimensions.standardSpacing),
                     Text(AppText.appTitle, style: AppTheme.titleTextStyle),
@@ -62,7 +64,9 @@ class HomePageDrawer extends StatelessWidget {
                   Observer(
                     builder: (context) {
                       final guide = this.guide;
-                      final isGuided = guide?.isNeeded ?? false;
+                      final isGuided = guide != null &&
+                          guide.isNeeded &&
+                          (!guide.hasCommunity || !guide.hasBgg);
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -70,8 +74,14 @@ class HomePageDrawer extends StatelessWidget {
                           _MenuItem(
                             icon: AppIcons.community,
                             title: AppText.communityPageTitle,
-                            step: isGuided && !guide!.hasCommunity ? 1 : null,
-                            hint: AppText.startCommunityShort,
+                            step: !isGuided || guide.hasCommunity
+                                ? null
+                                : guide.hasAccount
+                                    ? 2
+                                    : 1,
+                            hint: guide?.hasAccount ?? false
+                                ? AppText.startCommunityShort
+                                : AppText.communitySignUp,
                             onTap: () async =>
                                 Navigator.pushNamed(context, CommunityPage.pageRoute),
                           ),
@@ -80,7 +90,7 @@ class HomePageDrawer extends StatelessWidget {
                             _MenuItem(
                               icon: AppIcons.online,
                               title: AppText.settingsBggTitle,
-                              step: isGuided ? 2 : null,
+                              step: isGuided ? 3 : null,
                               hint: AppText.startBggShort,
                               onTap: () async => Navigator.pushNamed(context, SettingsPage.pageRoute),
                             ),

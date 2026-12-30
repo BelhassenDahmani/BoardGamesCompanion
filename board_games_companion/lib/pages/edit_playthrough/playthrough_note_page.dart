@@ -45,7 +45,7 @@ class _PlaythroughNotePageState extends State<PlaythroughNotePage> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         centerTitle: true,
-        title: const Text(AppText.playthroughNotePageTitle),
+        title: Text(AppText.playthroughNotePageTitle),
         actions: [
           IconButton(
             icon: const AppIcon(AppIcons.close),

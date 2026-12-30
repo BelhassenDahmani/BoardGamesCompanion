@@ -28,14 +28,17 @@ import '../player_statistics/statistics_card.dart';
 
 /// The statistics are spread over tabs, as they are too long for one.
 enum PlayerStatisticsPart {
-  overview(AppText.playerTabStats),
-  games(AppText.playerTabGames),
-  rivals(AppText.playerTabRivals),
-  activity(AppText.playerTabActivity);
+  overview,
+  games,
+  rivals,
+  activity;
 
-  const PlayerStatisticsPart(this.title);
-
-  final String title;
+  String get title => switch (this) {
+        PlayerStatisticsPart.overview => AppText.playerTabStats,
+        PlayerStatisticsPart.games => AppText.playerTabGames,
+        PlayerStatisticsPart.rivals => AppText.playerTabRivals,
+        PlayerStatisticsPart.activity => AppText.playerTabActivity,
+      };
 }
 
 /// All-time statistics of a player. Tapping on any of them shows the
@@ -212,7 +215,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
               ],
             ),
           if (part != null && rivalryRecords.isEmpty && statistics.headToHeadRecords.isEmpty)
-            const StatisticsCard(
+            StatisticsCard(
               title: AppText.playerStatsRivalrySectionTitle,
               children: [Text(AppText.playerStatsNoRivals)],
             ),

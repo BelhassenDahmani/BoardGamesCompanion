@@ -1,3 +1,4 @@
+import 'package:board_games_companion/common/app_language.dart';
 import 'package:board_games_companion/pages/playthroughs/move_game_section.dart';
 import 'package:board_games_companion/pages/community/community_settings_page.dart';
 import 'package:board_games_companion/pages/community/game_statistics_page.dart';
@@ -659,9 +660,9 @@ void main() {
     'start_here': (
       () => Scaffold(
             appBar: AppBar(leading: const StartHereMenuButton()),
-            body: StartHere(guide: newUserGuide),
+            body: SingleChildScrollView(child: StartHere(guide: newUserGuide)),
           ),
-      600
+      1000
     ),
     'start_empty': (
       () {
@@ -672,7 +673,7 @@ void main() {
           ..registerSingleton<BoardGamesStore>(nothing.boardGamesStore);
         return Scaffold(drawer: const Drawer(), body: createCollectionsPage(nothing));
       },
-      1100
+      1700
     ),
     'start_drawer': (() => Scaffold(body: HomePageDrawer(guide: newUserGuide)), 900),
     'plays_tab': (
@@ -736,8 +737,29 @@ void main() {
     'games': (() => PlayerGamesPage(viewModel: data.viewModel, player: alex), 500),
   };
 
+  const frenchPages = [
+    'start_empty',
+    'start_drawer',
+    'player_stats',
+    'play_log',
+    'nyx_home',
+    'nyx_stats',
+    'nyx_settings',
+    'plays_tab',
+  ];
+  for (final name in frenchPages) {
+    if (pages[name] case final page?) {
+      pages['${name}_fr'] = page;
+    }
+  }
+
   for (final page in pages.entries) {
     testWidgets(page.key, (tester) async {
+      if (page.key.endsWith('_fr')) {
+        await tester.runAsync(initializeDates);
+        changeLanguage(AppLanguage.french);
+        addTearDown(() => changeLanguage(AppLanguage.english));
+      }
       tester.view
         ..physicalSize = Size(400, page.value.$2)
         ..devicePixelRatio = 1;
@@ -768,7 +790,7 @@ void main() {
       } else {
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
-        const tabs = {
+        final tabs = {
           'community_games': AppText.communityGames,
           'community_tables': AppText.communityTables,
           'community_photos': AppText.communityPhotos,
@@ -835,7 +857,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 400));
           }
         }
-        const newTabs = {
+        final newTabs = {
           'bgg_hot': AppText.bggHotTab,
           'statistics_stats': AppText.playerTabStats,
           'statistics_by_game': AppText.statisticsByGameTab,
@@ -897,7 +919,7 @@ void main() {
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
         }
-        const statisticsTabs = {
+        final statisticsTabs = {
           'player_stats': AppText.playerTabStats,
           'player_rivals': AppText.playerTabRivals,
           'profile_activity': AppText.playerTabActivity,

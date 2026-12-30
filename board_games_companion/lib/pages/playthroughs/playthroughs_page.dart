@@ -148,7 +148,7 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
           controller: tabController,
           backgroundColor: AppColors.bottomTabBackgroundColor,
           top: -Dimensions.bottomTabTopHeight,
-          items: const <TabItem<BottomTabIcon>>[
+          items: <TabItem<BottomTabIcon>>[
             TabItem<BottomTabIcon>(
               title: AppText.playthroughPageStatsBottomTabTitle,
               icon: BottomTabIcon(iconData: AppIcons.statistics),
@@ -243,7 +243,7 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
       SnackBar(
         behavior: SnackBarBehavior.floating,
         margin: Dimensions.snackbarMargin,
-        content: const Text(AppText.importPlaysReportNoPlaysToImportError),
+        content: Text(AppText.importPlaysReportNoPlaysToImportError),
         action: SnackBarAction(
           label: AppText.ok,
           onPressed: () {

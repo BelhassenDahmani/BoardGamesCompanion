@@ -67,7 +67,7 @@ class _AllCrownsState extends State<AllCrowns> {
               padding: const EdgeInsets.all(Dimensions.standardSpacing),
               children: [
                 if (_isBusy) const LinearProgressIndicator(),
-                const Text(AppText.crownsJoin),
+                Text(AppText.crownsJoin),
                 PlayerStatisticsRow(
                   leading: const AppIcon(AppIcons.community),
                   title: AppText.homeCommunityJoin,

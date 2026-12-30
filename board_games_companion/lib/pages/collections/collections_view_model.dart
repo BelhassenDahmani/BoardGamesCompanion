@@ -10,6 +10,7 @@ import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 import 'package:tuple/tuple.dart';
 
+import '../../common/app_language.dart';
 import '../../common/enums/games_tab.dart';
 import '../../extensions/int_extensions.dart';
 import '../../models/hive/board_game_details.dart';
@@ -187,7 +188,7 @@ abstract class _CollectionsViewModel with Store {
     final Map<Tuple2<String, String>, List<BoardGameDetails>> expansionsGrouped = {};
     for (final expansion in expansionsInCollection) {
       final mainGame = _mainBoardGameByExpansionId[expansion.id];
-      final key = Tuple2<String, String>(mainGame?.id ?? '', mainGame?.name ?? 'Other');
+      final key = Tuple2<String, String>(mainGame?.id ?? '', mainGame?.name ?? tr('Other', 'Autre'));
       if (!expansionsGrouped.containsKey(key)) {
         expansionsGrouped[key] = [];
       }

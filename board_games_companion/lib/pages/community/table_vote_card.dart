@@ -147,7 +147,7 @@ class _TableVoteCardState extends State<TableVoteCard> with CommunityActions {
     final option = await showDialog<TableOption>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(AppText.tableVoteEnd),
+        title: Text(AppText.tableVoteEnd),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

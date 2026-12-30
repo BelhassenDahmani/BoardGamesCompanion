@@ -17,23 +17,27 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../community/community_widgets.dart';
 
 enum _Filter {
-  all(AppText.logGameFilterAll),
-  mine(AppText.logGameFilterMine),
-  friends(AppText.logGameFilterFriends);
+  all,
+  mine,
+  friends;
 
-  const _Filter(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        _Filter.all => AppText.logGameFilterAll,
+        _Filter.mine => AppText.logGameFilterMine,
+        _Filter.friends => AppText.logGameFilterFriends,
+      };
 }
 
 enum _Sort {
-  recent(AppText.logGameSortRecent),
-  mostPlayed(AppText.logGameSortMostPlayed),
-  name(AppText.logGameSortName);
+  recent,
+  mostPlayed,
+  name;
 
-  const _Sort(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        _Sort.recent => AppText.logGameSortRecent,
+        _Sort.mostPlayed => AppText.logGameSortMostPlayed,
+        _Sort.name => AppText.logGameSortName,
+      };
 }
 
 /// The first step of logging a play. Pops with the picked game.
@@ -41,7 +45,7 @@ class PickGamePage extends StatefulWidget {
   const PickGamePage({
     required this.boardGamesStore,
     required this.playthroughsStore,
-    this.title = AppText.logGamePickGame,
+    this.title,
     this.hiddenGameId,
     super.key,
   });
@@ -50,7 +54,9 @@ class PickGamePage extends StatefulWidget {
 
   final BoardGamesStore boardGamesStore;
   final PlaythroughsStore playthroughsStore;
-  final String title;
+
+  /// Asks for the game to log without one.
+  final String? title;
   final String? hiddenGameId;
 
   @override
@@ -73,7 +79,7 @@ class _PickGamePageState extends State<PickGamePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.title, style: AppTheme.titleTextStyle)),
+        appBar: AppBar(title: Text(widget.title ?? AppText.logGamePickGame, style: AppTheme.titleTextStyle)),
         body: SafeArea(
           child: PageContainer(
             child: Observer(
@@ -96,7 +102,7 @@ class _PickGamePageState extends State<PickGamePage> {
                   slivers: [
                     SliverToBoxAdapter(child: _filters()),
                     if (games.isEmpty)
-                      const SliverToBoxAdapter(
+                      SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
                           child: Text(AppText.collectionsSearchNoResults),

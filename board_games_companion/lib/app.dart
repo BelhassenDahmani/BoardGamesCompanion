@@ -5,6 +5,7 @@ import 'package:firebase_analytics/observer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'common/app_language.dart';
 import 'common/app_text.dart';
 import 'common/app_theme.dart';
 import 'injectable.dart';
@@ -97,9 +98,24 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
   @override
   void initState() {
     super.initState();
+    listenToLanguage((_) => _showNewLanguage());
     _analyticsObserver = getIt<FirebaseAnalyticsObserver>();
     _analyticsRouteObserver = getIt<AnalyticsRouteObserver>();
     WidgetsBinding.instance.addPostFrameCallback((_) => _communityWatcher.start());
+  }
+
+  /// Every text has to be read again, also the ones in widgets that never change otherwise. The
+  /// open pages stay open.
+  void _showNewLanguage() {
+    void rebuild(Element element) {
+      element
+        ..markNeedsBuild()
+        ..visitChildren(rebuild);
+    }
+
+    if (mounted) {
+      rebuild(context as Element);
+    }
   }
 
   @override
@@ -109,14 +125,9 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
       navigatorKey: _communityWatcher.navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: const [
-        // Added to support Monday as the first day of week in pickers
-        Locale('en', 'GB'),
-      ],
+      locale: appLanguage.locale,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppLanguage.values.map((language) => language.locale),
       navigatorObservers: [_analyticsObserver, _analyticsRouteObserver],
       initialRoute: HomePage.pageRoute,
       onGenerateRoute: (RouteSettings routeSettings) {

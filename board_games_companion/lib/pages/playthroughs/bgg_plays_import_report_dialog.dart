@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -70,19 +71,19 @@ class BggPlaysImportReportDialog extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const ItemPropertyTitle(
+                          ItemPropertyTitle(
                               AppText.importPlaysReportImportedPlaysSectionTitle),
                           _ImportedPlays(report: report),
                           if (report.createdPlayers.isNotEmpty) ...[
                             const SizedBox(height: Dimensions.standardSpacing),
-                            const ItemPropertyTitle(
+                            ItemPropertyTitle(
                                 AppText.importPlaysReportImportedPlayersSectionTitle),
                             const SizedBox(height: Dimensions.halfStandardSpacing),
                             _ImportedPlayers(players: report.createdPlayers),
                           ],
                           if (report.errors.isNotEmpty) ...[
                             const SizedBox(height: Dimensions.standardSpacing),
-                            const ItemPropertyTitle(
+                            ItemPropertyTitle(
                               AppText.importPlaysReportImportErrorsSectionTitle,
                             ),
                             const SizedBox(height: Dimensions.halfStandardSpacing),
@@ -122,12 +123,12 @@ class _ImportedPlays extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          const TextSpan(text: 'Imported '),
+          TextSpan(text: tr('Imported ', 'Importé ')),
           TextSpan(
             text: '${report.percentageOfImportedGames.toStringAsFixed(0)}%',
             style: AppTheme.titleTextStyle.copyWith(fontWeight: FontWeight.bold),
           ),
-          TextSpan(text: ' of plays (${report.playsImported} / ${report.playsToImportTotal})'),
+          TextSpan(text: tr(' of plays', ' des parties') + ' (${report.playsImported} / ${report.playsToImportTotal})'),
         ],
       ),
     );

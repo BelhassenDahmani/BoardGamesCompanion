@@ -12,6 +12,11 @@ class StartGuide {
   final BggTokenService _tokenService;
   final BoardGamesStore _boardGamesStore;
 
+  /// Others can only invite those who have a username.
+  bool get hasAccount => _communityStore.isSignedIn && _communityStore.me != null;
+
+  String? get username => _communityStore.me?.username;
+
   /// Whoever is signed in gets the benefit of the doubt until the communities are loaded.
   bool get hasCommunity =>
       _communityStore.isSignedIn &&
@@ -23,8 +28,8 @@ class StartGuide {
   /// Before joining a community there is no point in looking for a token.
   bool get lacksBgg => hasCommunity && !hasBgg;
 
+  bool get hasGames => _boardGamesStore.allBoardGames.any((game) => game.isInAnyCollection);
+
   /// Whoever has games already knows the way.
-  bool get isNeeded =>
-      (!hasCommunity || !hasBgg) &&
-      !_boardGamesStore.allBoardGames.any((game) => game.isInAnyCollection);
+  bool get isNeeded => !hasGames;
 }

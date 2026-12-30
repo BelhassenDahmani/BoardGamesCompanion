@@ -59,8 +59,8 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
   static const int _defaultHour = 16;
   static const Size _seatsSize = Size(220, 170);
 
-  static final DateFormat _dayFormat = DateFormat('EEEE d MMMM y');
-  static final DateFormat _timeFormat = DateFormat('HH:mm');
+  static DateFormat get _dayFormat => DateFormat('EEEE d MMMM y');
+  static DateFormat get _timeFormat => DateFormat('HH:mm');
 
   late final GameTable? _table = widget.arguments.table;
   late final _gameController =
@@ -219,7 +219,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
               StatisticsCard(
                 title: AppText.tableWho,
                 children: [
-                  for (final (visibility, title, description) in const [
+                  for (final (visibility, title, description) in [
                     (TableVisibility.open, AppText.tableOpen, AppText.tableOpenDescription),
                     (TableVisibility.closed, AppText.tableClosed, AppText.tableClosedDescription),
                     (TableVisibility.hidden, AppText.tableHidden, AppText.tableHiddenDescription),
@@ -262,7 +262,7 @@ class _GameTableFormPageState extends State<GameTableFormPage> with CommunityAct
                             onTap: () => setState(
                               () => _invitedIds.addAll(otherMembers.map((member) => member.id)),
                             ),
-                            child: const StatsFilterChip(
+                            child: StatsFilterChip(
                               label: AppText.reviewEveryone,
                               icon: AppIcons.allPlayers,
                             ),

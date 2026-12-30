@@ -106,7 +106,7 @@ class _AddGuidePageState extends State<AddGuidePage> with CommunityActions {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text(AppText.guidesAdd, style: AppTheme.titleTextStyle)),
+        appBar: AppBar(title: Text(AppText.guidesAdd, style: AppTheme.titleTextStyle)),
         body: SafeArea(
           child: PageContainer(
             child: Observer(

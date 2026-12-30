@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../common/app_text.dart';
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
@@ -75,13 +77,16 @@ class _Expansions extends StatelessWidget {
       data: AppTheme.theme.copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
         title: Text(
-          'Expansions (${expansions.length})',
+          '${AppText.expansionsPageTitle} (${expansions.length})',
           style: const TextStyle(fontSize: Dimensions.largeFontSize),
         ),
         subtitle: Text(
           totalExpansionsOwned == 0
-              ? "You don't own any expansions"
-              : 'You own $totalExpansionsOwned expansion(s)',
+              ? tr("You don't own any expansions", "Tu n'as aucune extension")
+              : tr(
+                  'You own $totalExpansionsOwned expansion(s)',
+                  'Tu as $totalExpansionsOwned extension(s)',
+                ),
           style: AppTheme.subTitleTextStyle.copyWith(fontSize: Dimensions.smallFontSize),
         ),
         collapsedBackgroundColor: AppColors.primaryColor,
@@ -156,7 +161,7 @@ class _Expansion extends StatelessWidget {
           foregroundPainter: ExpanionsBannerPainter(
             location: BannerLocation.topStart,
             color: AppColors.accentColor,
-            message: 'own',
+            message: tr('own', 'à moi'),
           ),
           child: expansionItem,
         ),

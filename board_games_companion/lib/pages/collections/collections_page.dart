@@ -43,6 +43,7 @@ import '../../widgets/common/bgg_community_member_user_name_text_field_widget.da
 import '../../widgets/common/empty_page_information_panel.dart';
 import '../../widgets/common/generic_error_message_widget.dart';
 import '../../widgets/common/import_collections_button.dart';
+import '../../widgets/common/language_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/player/owner_widgets.dart';
@@ -294,7 +295,7 @@ class CollectionsPageState extends State<CollectionsPage>
         }
 
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             margin: Dimensions.snackbarMargin,
             behavior: SnackBarBehavior.floating,
             content: Text(AppText.collectionsPageShareCollectionSuccessMessage),
@@ -449,7 +450,7 @@ class _Collection extends StatelessWidget {
                         label: isGroupedByOwner ? AppText.ownersByFriend : AppText.ownersByGame,
                         isActive: isGroupedByOwner,
                         icon: AppIcons.sort,
-                        options: const {
+                        options: {
                           false: AppText.ownersByGame,
                           true: AppText.ownersByFriend,
                         },
@@ -490,7 +491,7 @@ class _Collection extends StatelessWidget {
               ),
             ),
           if (!hasBaseGames && !hasExpansions)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.all(Dimensions.standardSpacing),
                 child: Text(AppText.collectionsSearchNoResults),
@@ -634,7 +635,7 @@ class _AppBarState extends State<_AppBar> {
         titleSpacing: Dimensions.standardSpacing,
         foregroundColor: AppColors.accentColor,
         centerTitle: false,
-        title: const Text(
+        title: Text(
           AppText.collectionsPageTitle,
           style: AppTheme.titleTextStyle,
         ),
@@ -789,6 +790,8 @@ class _Games extends StatelessWidget {
 class _Empty extends StatelessWidget {
   const _Empty();
 
+  static const double _leadingWidth = 180;
+
   @override
   Widget build(BuildContext context) {
     final communityStore = getIt<CommunityStore>();
@@ -800,7 +803,13 @@ class _Empty extends StatelessWidget {
             pinned: true,
             floating: true,
             foregroundColor: AppColors.accentColor,
-            leading: guide.isNeeded ? const StartHereMenuButton() : null,
+            leadingWidth: _leadingWidth,
+            leading: Row(
+              children: [
+                if (guide.isNeeded) const StartHereMenuButton() else const DrawerButton(),
+                const LanguageButton(),
+              ],
+            ),
           ),
         ),
         SliverToBoxAdapter(
@@ -813,7 +822,7 @@ class _Empty extends StatelessWidget {
             ),
           ),
         ),
-        const SliverPadding(
+        SliverPadding(
           padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
           sliver: SliverToBoxAdapter(
             child: Column(
@@ -821,7 +830,7 @@ class _Empty extends StatelessWidget {
               children: <Widget>[
                 Center(
                   child: Text(
-                    'You have no games yet',
+                    AppText.collectionsEmptyTitle,
                     style: TextStyle(fontSize: Dimensions.extraLargeFontSize),
                   ),
                 ),
@@ -832,28 +841,11 @@ class _Empty extends StatelessWidget {
                   color: AppColors.accentColor,
                 ),
                 SizedBox(height: Dimensions.doubleStandardSpacing),
-                Text.rich(
-                  TextSpan(
-                    children: <InlineSpan>[
-                      TextSpan(
-                        text: 'Nothing to worry about though! ',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      TextSpan(
-                        text:
-                            'Follow the below instructions to fill up this screen with board games.\n\n',
-                      ),
-                      TextSpan(text: 'Use the '),
-                      TextSpan(text: 'search', style: TextStyle(fontWeight: FontWeight.bold)),
-                      TextSpan(
-                        text:
-                            ' icon in the bottom right corner to look up any title and start adding them to your games.\n',
-                      ),
-                    ],
-                  ),
-                  textAlign: TextAlign.justify,
+                Text(
+                  AppText.collectionsEmptyHint,
                   style: TextStyle(fontSize: Dimensions.mediumFontSize),
                 ),
+                SizedBox(height: Dimensions.standardSpacing),
                 BggCommunityMemberText(),
                 _ImportDataFromBggSection(),
               ],
@@ -935,7 +927,7 @@ class _EmptyCollection extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const EmptyPageInformationPanel(
+                EmptyPageInformationPanel(
                   title: AppText.collectionsPageNoGamesInCollectionTitle,
                   icon: AppIcon(
                     AppIcons.emptyChest,

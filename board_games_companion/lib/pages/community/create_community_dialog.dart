@@ -36,7 +36,7 @@ class _CreateCommunityDialogState extends State<CreateCommunityDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text(AppText.communityCreate),
+        title: Text(AppText.communityCreate),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

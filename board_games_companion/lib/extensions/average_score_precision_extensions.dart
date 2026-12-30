@@ -1,9 +1,10 @@
+import '../common/app_language.dart';
 import '../pages/playthroughs/average_score_precision.dart';
 
 extension AverageScorePrecisionExtensions on AverageScorePrecision {
   String toFormattedText() {
     return when(
-      none: () => 'None',
+      none: () => tr('None', 'Aucune'),
       precision: (value) {
         if (value == 1) {
           return '.0';
@@ -13,7 +14,7 @@ extension AverageScorePrecisionExtensions on AverageScorePrecision {
           return '.00';
         }
 
-        return 'Unknown';
+        return tr('Unknown', 'Inconnu');
       },
     );
   }

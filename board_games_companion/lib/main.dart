@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart' as path_provider;
 import 'package:screenshot/screenshot.dart';
 
 import 'app.dart';
+import 'common/app_language.dart';
 import 'common/enums/game_classification.dart';
 import 'common/enums/game_family.dart';
 import 'common/enums/order_by.dart';
@@ -39,6 +40,8 @@ import 'models/hive/user.dart';
 import 'models/home_community.dart';
 import 'models/sort_by.dart';
 import 'services/bgg_token_service.dart';
+import 'services/file_service.dart';
+import 'services/language_service.dart';
 import 'services/preferences_service.dart';
 import 'services/shelf_reader.dart';
 import 'stores/community_store.dart';
@@ -87,6 +90,10 @@ Future<void> main() async {
     getIt.registerSingleton<ScreenshotController>(ScreenshotController());
 
     configureDependencies();
+
+    final fileService = getIt<FileService>();
+    await loadLanguage(fileService);
+    listenToLanguage((language) => saveLanguage(fileService, language));
 
     final preferencesService = getIt<PreferencesService>();
     await preferencesService.initialize();

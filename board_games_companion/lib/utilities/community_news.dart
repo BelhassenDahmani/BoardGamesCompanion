@@ -85,7 +85,7 @@ class CommunityState {
 }
 
 const Duration _reminderTime = Duration(hours: 24);
-final DateFormat _dateFormat = DateFormat('EEE d MMM, HH:mm');
+DateFormat get _dateFormat => DateFormat('EEE d MMM, HH:mm');
 
 /// Compares the [state] with the [previous] one.
 ///

@@ -45,7 +45,7 @@ class PlayersSharedGamesPage extends StatefulWidget {
 }
 
 class _PlayersSharedGamesPageState extends State<PlayersSharedGamesPage> {
-  static final DateFormat _dateFormat = DateFormat('d MMM y');
+  static DateFormat get _dateFormat => DateFormat('d MMM y');
 
   final _searchController = TextEditingController();
   late PlayStatsFilter _filter = widget.initialFilter;
@@ -155,7 +155,7 @@ class _PlayersSharedGamesPageState extends State<PlayersSharedGamesPage> {
                       ),
                     ],
                     if ((_isTogether ? together : apart).isEmpty)
-                      const SliverPadding(
+                      SliverPadding(
                         padding: EdgeInsets.all(Dimensions.standardSpacing),
                         sliver: SliverToBoxAdapter(child: Text(AppText.sharedGamesEmpty)),
                       ),

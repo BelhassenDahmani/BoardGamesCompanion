@@ -7,9 +7,11 @@ import 'package:board_games_companion/utilities/caching_http_client.dart';
 import 'package:collection/collection.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' show ClientException, Response;
 import 'package:retry/retry.dart';
 import 'package:xml/xml.dart';
 
+import '../common/app_text.dart';
 import '../common/enums/collection_type.dart';
 import '../common/enums/game_family.dart';
 import '../common/exceptions/bgg_retry_exception.dart';
@@ -396,19 +398,33 @@ class BoardGamesGeekService {
     queryParamters.addAll(additionalQueryParameters);
     final url = Uri.https(_bggApiBaseUrl, 'xmlapi2/collection', queryParamters);
 
-    final collectionResponse = await retry(
-      () async {
-        final response = await _baseHttpClient.get(url);
+    final Response collectionResponse;
+    try {
+      collectionResponse = await retry(
+        () async {
+          final response = await _baseHttpClient.get(url);
 
-        if (response.statusCode == _bggRetryStatusCode) {
-          throw BggRetryException();
-        }
+          if (response.statusCode == _bggRetryStatusCode) {
+            throw BggRetryException();
+          }
 
-        return response;
-      },
-      delayFactor: _bggRetryDelayFactor,
-      retryIf: (e) => e is BggRetryException,
-    );
+          return response;
+        },
+        delayFactor: _bggRetryDelayFactor,
+        retryIf: (e) => e is BggRetryException,
+      );
+    } on BggRetryException {
+      return CollectionImportResult.failure([ImportError(AppText.bggSyncBusy)]);
+    } on SocketException {
+      return CollectionImportResult.failure([ImportError(AppText.bggSyncNoConnection)]);
+    } on ClientException {
+      return CollectionImportResult.failure([ImportError(AppText.bggSyncNoConnection)]);
+    }
+
+    final problem = describeCollectionProblem(collectionResponse);
+    if (problem != null) {
+      return CollectionImportResult.failure([ImportError(problem)]);
+    }
 
     return compute(
       _parseCollectionXml,
@@ -416,6 +432,17 @@ class BoardGamesGeekService {
     );
   }
 }
+
+/// Null when there is a collection in the [response].
+@visibleForTesting
+String? describeCollectionProblem(Response response) => switch (response.statusCode) {
+      HttpStatus.unauthorized || HttpStatus.forbidden => AppText.bggSyncTokenRefused,
+      HttpStatus.tooManyRequests || >= HttpStatus.internalServerError => AppText.bggSyncBusy,
+      // BGG answers this way with the status of a success
+      _ when response.body.contains('Invalid username') => AppText.bggSyncUserNotFound,
+      HttpStatus.ok => null,
+      _ => AppText.bggSyncUnexpectedAnswer,
+    };
 
 BggPlaysImportResult _parsePlaysXml(ParsePlaysXmlArguments arguments) {
   XmlDocument? playsXmlDocument;
@@ -523,7 +550,7 @@ CollectionImportResult _parseCollectionXml(ParseCollectionXmlArguments arguments
   }
 
   if (_hasErrors(xmlDocument)) {
-    return CollectionImportResult.failure([ImportError('XML document has errors')]);
+    return CollectionImportResult.failure([ImportError.exception(null, null)]);
   }
 
   final collectionElements = xmlDocument.findAllElements(_xmlItemElementName);

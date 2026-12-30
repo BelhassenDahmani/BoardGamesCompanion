@@ -23,6 +23,7 @@ import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/section_tab_bar.dart';
+import '../../widgets/common/send_username_button.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'community_account_page.dart';
@@ -95,7 +96,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.communityPageTitle, style: AppTheme.titleTextStyle),
+          title: Text(AppText.communityPageTitle, style: AppTheme.titleTextStyle),
           actions: [
             Observer(
               builder: (_) => _store.me == null
@@ -139,7 +140,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
           StatisticsCard(
             title: _isNewAccount ? AppText.communitySignUp : AppText.communitySignIn,
             children: [
-              const Text(AppText.communityIntro),
+              Text(AppText.communityIntro),
               AutofillGroup(
                 child: Column(
                   children: [
@@ -195,7 +196,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
     final password = _passwordController.text;
     if (_isNewAccount && password.length < PasswordResetPage.minimumPasswordLength) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppText.communityPassword)),
+        SnackBar(content: Text(AppText.communityPassword)),
       );
       return;
     }
@@ -213,7 +214,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
           StatisticsCard(
             title: AppText.communityUsername,
             children: [
-              const Text(AppText.communityUsernameHint),
+              Text(AppText.communityUsernameHint),
               CommunityTextField(
                 controller: _usernameController,
                 label: AppText.communityUsername,
@@ -293,11 +294,41 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
             table.freeSeats > 0)
         .toList();
     return [
-      if (_store.communities.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
-          child: Text(AppText.communityNone, textAlign: TextAlign.center),
+      // They wait for an answer
+      if (_store.invites.isNotEmpty || invitedTables.isNotEmpty)
+        StatisticsCard(
+          title: AppText.communityInvitations,
+          count: _store.invites.length + invitedTables.length,
+          children: [
+            for (final invite in _store.invites)
+              _Question(
+                leading: CommunityPicture(
+                  pictureId: invite.pictureId,
+                  name: invite.communityName,
+                  size: _avatarSize,
+                  isRound: false,
+                ),
+                title: invite.communityName,
+                subtitle: sprintf(AppText.communityInvitedByFormat, [invite.invitedBy]),
+                onAnswer: ({required isAccepted}) => _answerInvite(
+                  invite.communityId,
+                  isAccepted: isAccepted,
+                ),
+              ),
+            for (final table in invitedTables)
+              GameTableRow(table: table, store: _store, hasCommunityName: true),
+          ],
         ),
+      if (_store.communities.isEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
+          child: Text(
+            '${AppText.communityNone}\n\n${AppText.startCommunityOther}',
+            textAlign: TextAlign.center,
+          ),
+        ),
+        SendUsernameButton(username: me.username),
+      ],
       for (final community in _store.communities)
         _CommunityCard(
           community: community,
@@ -328,30 +359,6 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
           ],
         ),
       ),
-      if (_store.invites.isNotEmpty || invitedTables.isNotEmpty)
-        StatisticsCard(
-          title: AppText.communityInvitations,
-          count: _store.invites.length + invitedTables.length,
-          children: [
-            for (final invite in _store.invites)
-              _Question(
-                leading: CommunityPicture(
-                  pictureId: invite.pictureId,
-                  name: invite.communityName,
-                  size: _avatarSize,
-                  isRound: false,
-                ),
-                title: invite.communityName,
-                subtitle: sprintf(AppText.communityInvitedByFormat, [invite.invitedBy]),
-                onAnswer: ({required isAccepted}) => _answerInvite(
-                  invite.communityId,
-                  isAccepted: isAccepted,
-                ),
-              ),
-            for (final table in invitedTables)
-              GameTableRow(table: table, store: _store, hasCommunityName: true),
-          ],
-        ),
       if (myTables.isNotEmpty) _tables(AppText.communityMyTables, myTables),
       if (openTables.isNotEmpty) _tables(AppText.communityOpenTables, openTables),
     ];

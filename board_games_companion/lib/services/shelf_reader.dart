@@ -98,7 +98,7 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
   Future<List<ShelfTitle>> read(Uint8List photo) async {
     final pictures = await compute(cutShelfPhoto, photo);
     if (pictures.isEmpty) {
-      throw const ShelfReaderException(AppText.shelfErrorPhoto);
+      throw ShelfReaderException(AppText.shelfErrorPhoto);
     }
 
     return readPictures(pictures);
@@ -143,7 +143,7 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
           return;
         }
         if (numberOfFailed >= models.length) {
-          titles.completeError(problem ?? const ShelfReaderException(AppText.shelfErrorBusy));
+          titles.completeError(problem ?? ShelfReaderException(AppText.shelfErrorBusy));
         } else {
           askNext();
         }
@@ -154,7 +154,7 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
     try {
       return await titles.future.timeout(_readTimeout);
     } on TimeoutException {
-      throw problem ?? const ShelfReaderException(AppText.shelfErrorBusy);
+      throw problem ?? ShelfReaderException(AppText.shelfErrorBusy);
     } finally {
       patience?.cancel();
       numberOfAsked = models.length;
@@ -179,7 +179,7 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
     final text = _textOf(response);
     if (!text.contains('[') && !text.contains('{')) {
       // Even an empty shelf has an answer
-      throw const _ModelException(AppText.shelfErrorBusy, 'no answer');
+      throw _ModelException(AppText.shelfErrorBusy, 'no answer');
     }
 
     return parseShelfTitles(text);
@@ -258,14 +258,14 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
     try {
       return await request().timeout(timeout);
     } on TimeoutException {
-      throw const ShelfReaderException(AppText.shelfErrorBusy);
+      throw ShelfReaderException(AppText.shelfErrorBusy);
     } on SocketException {
-      throw const ShelfReaderException(AppText.communityErrorOffline);
+      throw ShelfReaderException(AppText.communityErrorOffline);
     } on ClientException {
-      throw const ShelfReaderException(AppText.communityErrorOffline);
+      throw ShelfReaderException(AppText.communityErrorOffline);
     } on FormatException {
       // A key with characters that don't fit in a header
-      throw const ShelfReaderException(AppText.shelfErrorKey);
+      throw ShelfReaderException(AppText.shelfErrorKey);
     }
   }
 
@@ -276,10 +276,10 @@ Answer with nothing but a JSON array like [{"title": "Brass: Birmingham", "sure"
         code == HttpStatus.forbidden ||
         (code == HttpStatus.badRequest &&
             (body.contains('API_KEY') || body.contains('API key')))) {
-      return const ShelfReaderException(AppText.shelfErrorKey);
+      return ShelfReaderException(AppText.shelfErrorKey);
     }
     if (code == HttpStatus.badRequest && body.contains('FAILED_PRECONDITION')) {
-      return const ShelfReaderException(AppText.shelfErrorCountry);
+      return ShelfReaderException(AppText.shelfErrorCountry);
     }
 
     // Not every model is there for every key, and each one has its own limits

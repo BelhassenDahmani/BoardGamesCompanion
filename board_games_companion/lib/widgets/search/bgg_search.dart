@@ -6,6 +6,7 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -584,15 +585,18 @@ class _NoSearchResults extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const SizedBox(height: Dimensions.emptyPageTitleTopSpacing),
-          const EmptyPageInformationPanel(
-            title: "We didn't find any board games",
+          EmptyPageInformationPanel(
+            title: tr("We didn't find any board games", 'Aucun jeu trouvé'),
             icon: AppIcon(
               AppIcons.sad,
               size: Dimensions.emptyPageTitleIconSize,
               color: AppColors.accentColor,
             ),
             subtitle:
-                'The search is done using the BoardGamesGeek database, which is the biggest community based catalog of games but some of the titles might still be missing.\n\nYou can create any missing games and add them to your games manually by clicking the below button.',
+                tr(
+                  'The search uses BoardGameGeek, the biggest catalog of games, but some may be missing. You can create the game yourself.',
+                  'La recherche utilise BoardGameGeek, le plus grand catalogue de jeux, mais il peut en manquer. Tu peux créer le jeu toi-même.',
+                ),
           ),
           const SizedBox(height: Dimensions.doubleStandardSpacing),
           Row(

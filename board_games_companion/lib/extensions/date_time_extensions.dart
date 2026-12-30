@@ -5,7 +5,7 @@ import 'package:sprintf/sprintf.dart';
 import '../common/app_text.dart';
 import '../common/constants.dart';
 
-final DateFormat historicalPlaythroughDateFormat = DateFormat('d MMMM y');
+DateFormat get historicalPlaythroughDateFormat => DateFormat('d MMMM y');
 
 extension DateTimeExtensions on DateTime? {
   String toShortMonth([String? fallbackValue]) {

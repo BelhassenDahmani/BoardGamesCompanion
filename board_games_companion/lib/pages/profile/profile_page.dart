@@ -109,7 +109,7 @@ class _ProfilePageState extends State<ProfilePage>
     super.build(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppText.profilePageTitle, style: AppTheme.titleTextStyle),
+        title: Text(AppText.profilePageTitle, style: AppTheme.titleTextStyle),
         leading: IconButton(
           icon: const AppIcon(AppIcons.menu),
           onPressed: () => Scaffold.of(context).openDrawer(),
@@ -281,7 +281,7 @@ class _ProfilePageState extends State<ProfilePage>
   Widget _whoAmI() => StatisticsCard(
         title: AppText.profileWhoAmI,
         children: [
-          const Text(AppText.profileWhoAmIHint),
+          Text(AppText.profileWhoAmIHint),
           if (widget.playsStore.players.isNotEmpty)
             PlayerStatisticsRow(
               leading: const AppIcon(AppIcons.thatIsMe),
@@ -328,7 +328,7 @@ class _ProfilePageState extends State<ProfilePage>
         StatisticsCard(
           title: AppText.communityPageTitle,
           children: [
-            const Text(AppText.communityIntro),
+            Text(AppText.communityIntro),
             PlayerStatisticsRow(
               leading: const AppIcon(AppIcons.signIn),
               title: _store.isSignedIn ? AppText.homeCommunityJoin : AppText.profileSignIn,

@@ -69,7 +69,7 @@ class _PlaythroughMigrationPageState extends State<PlaythroughMigrationPage> {
         onPopInvokedWithResult: (didPop, _) async => _handleOnWillPop(context, didPop: didPop),
         child: Scaffold(
           appBar: AppBar(
-            title: const Text(
+            title: Text(
               AppText.playthroughMigrationPageTitle,
               style: AppTheme.titleTextStyle,
             ),
@@ -96,7 +96,7 @@ class _PlaythroughMigrationPageState extends State<PlaythroughMigrationPage> {
                         ],
                       );
                     },
-                    orElse: () => const SliverFillRemaining(
+                    orElse: () => SliverFillRemaining(
                       child: Center(
                         child: EmptyPageInformationPanel(
                           title: AppText.playthroughMigrationPageInvalidMigrationTitle,
@@ -157,19 +157,19 @@ class _PlaythroughMigrationPageState extends State<PlaythroughMigrationPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(AppText.playthroughMigrationPageMigrationNotFinishedDialogTitle),
-          content: const Text(AppText.playthroughMigrationPageMigrationNotFinishedDialogContent),
+          title: Text(AppText.playthroughMigrationPageMigrationNotFinishedDialogTitle),
+          content: Text(AppText.playthroughMigrationPageMigrationNotFinishedDialogContent),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
+              child: Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
               onPressed: () => Navigator.of(context).pop(),
             ),
             TextButton(
               style: TextButton.styleFrom(backgroundColor: AppColors.redColor),
               onPressed: () async =>
                   Navigator.of(context).popUntil(ModalRoute.withName(PlaythroughsPage.pageRoute)),
-              child: const Text(
+              child: Text(
                 AppText.playthroughMigrationPageMigrationNotFinishedActionButtonText,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
@@ -331,7 +331,7 @@ class _ResultSection extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     AppText.editPlaythroughNoScoreResultText,
                     style: AppTheme.defaultTextFieldStyle,
                   ),
@@ -360,7 +360,7 @@ class _OverviewSection extends StatelessWidget {
               primaryTitle: AppText.playthroughMigrationPageMigrationOverviewHeader,
             ),
           ),
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.all(Dimensions.standardSpacing),
               child: Column(

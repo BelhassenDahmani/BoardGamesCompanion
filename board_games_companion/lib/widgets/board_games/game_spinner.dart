@@ -103,7 +103,7 @@ class GameSpinnerState extends State<GameSpinner> {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () => spin(),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(Dimensions.standardSpacing),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

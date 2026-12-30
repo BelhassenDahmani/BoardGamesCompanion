@@ -67,7 +67,7 @@ class _BggImportPageState extends State<BggImportPage> {
         canPop: !_isImporting,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text(AppText.bggImportPageTitle, style: AppTheme.titleTextStyle),
+            title: Text(AppText.bggImportPageTitle, style: AppTheme.titleTextStyle),
           ),
           body: SafeArea(
             child: PageContainer(child: SizedBox.expand(child: _content())),

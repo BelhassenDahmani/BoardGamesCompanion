@@ -9,6 +9,7 @@ import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -313,7 +314,7 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
       SnackBar(
         margin: Dimensions.snackbarMargin,
         behavior: SnackBarBehavior.floating,
-        content: const Text(AppText.logGameFailureSnackbarText),
+        content: Text(AppText.logGameFailureSnackbarText),
         duration: const Duration(seconds: 10),
         action: SnackBarAction(
           label: AppText.ok,
@@ -329,7 +330,7 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
       SnackBar(
         margin: Dimensions.snackbarMargin,
         behavior: SnackBarBehavior.floating,
-        content: const Text(AppText.logGameSuccessConfirmationSnackbarText),
+        content: Text(AppText.logGameSuccessConfirmationSnackbarText),
         action: SnackBarAction(
           label: AppText.ok,
           onPressed: () => scaffoldMessengerState.hideCurrentSnackBar(),
@@ -491,7 +492,7 @@ class _NotesSection extends StatelessWidget {
               ),
             ),
           ),
-          empty: () => const Padding(
+          empty: () => Padding(
             padding: EdgeInsets.all(Dimensions.standardSpacing),
             child: Text(
               AppText.editPlaythroughNoNotesText,
@@ -527,7 +528,7 @@ class _CooperativeResultSection extends StatelessWidget {
           sliver: SliverToBoxAdapter(
             child: Row(
               children: [
-                const Text(
+                Text(
                   AppText.editPlaythroughNoScoreResultText,
                   style: AppTheme.defaultTextFieldStyle,
                 ),
@@ -612,7 +613,7 @@ class _SelectPlaythroughDateState extends State<_SelectPlaythroughDate> {
       firstDate: playthroughDate.add(const Duration(days: -Constants.daysInTenYears)),
       lastDate: DateTime.now(),
       currentDate: playthroughDate,
-      helpText: 'Pick a playthrough date',
+      helpText: tr('Pick a playthrough date', 'Choisis la date de la partie'),
       builder: (_, Widget? child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -685,7 +686,7 @@ class _NoPlayers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: EmptyPageInformationPanel(
         title: AppText.playthroughsLogGamePageCreatePlayerTitle,
         subtitle: AppText.playthroughsLogGamePageCreatePlayerSubtitle,
@@ -753,7 +754,7 @@ class _PlayerScoreScoreGameFamily extends StatelessWidget {
           style: AppStyles.playerScoreTextStyle,
         ),
         const SizedBox(height: Dimensions.halfStandardSpacing),
-        Text('points', style: AppTheme.theme.textTheme.bodyMedium),
+        Text(AppText.editPlaythroughScorePoints, style: AppTheme.theme.textTheme.bodyMedium),
       ],
     );
   }

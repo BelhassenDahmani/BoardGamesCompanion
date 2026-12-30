@@ -13,7 +13,7 @@ import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 
 /// Languages that the user can pick for a guide.
-const Map<String, String> guideLanguages = {
+Map<String, String> get guideLanguages => {
   '': AppText.guidesNoLanguage,
   'fr': 'Français',
   'en': 'English',

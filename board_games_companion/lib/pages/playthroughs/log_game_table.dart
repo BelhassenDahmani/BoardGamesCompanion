@@ -116,14 +116,14 @@ class LogGameTable extends StatelessWidget {
                   if (players.isNotEmpty)
                     InkWell(
                       onTap: onPickPlayers,
-                      child: const StatsFilterChip(
+                      child: StatsFilterChip(
                         label: AppText.logGameChangePlayers,
                         icon: AppIcons.players,
                       ),
                     ),
                   InkWell(
                     onTap: onCreatePlayer,
-                    child: const StatsFilterChip(
+                    child: StatsFilterChip(
                       label: AppText.logGameNewPlayer,
                       icon: AppIcons.add,
                     ),

@@ -78,7 +78,7 @@ class _BggPageState extends State<BggPage> {
               icon: const AppIcon(AppIcons.menu),
               onPressed: () => Scaffold.of(context).openDrawer(),
             ),
-            bottom: const SectionTabBar(titles: [AppText.bggRankingTab, AppText.bggHotTab]),
+            bottom: SectionTabBar(titles: [AppText.bggRankingTab, AppText.bggHotTab]),
           ),
           body: PageContainer(
             child: TabBarView(
@@ -132,7 +132,7 @@ class _BggPageState extends State<BggPage> {
                 viewModel.trackViewHotBoardGame(game.toBoardGame());
                 _showGame(game);
               },
-              header: const Text(AppText.bggHotHint),
+              header: Text(AppText.bggHotHint),
             ),
     );
   }
@@ -142,7 +142,7 @@ class _BggPageState extends State<BggPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(AppText.searchBoardGamesPageHotBoardGamesErrorPartOne),
+            Text(AppText.searchBoardGamesPageHotBoardGamesErrorPartOne),
             const SizedBox(height: Dimensions.standardSpacing),
             ElevatedIconButton(
               icon: const DefaultIcon(AppIcons.refresh),
@@ -201,7 +201,7 @@ class _NoRanking extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                       LinearProgressIndicator(value: store.progress),
-                      const Text(AppText.bggRankingLoadingHint, textAlign: TextAlign.center),
+                      Text(AppText.bggRankingLoadingHint, textAlign: TextAlign.center),
                     ]
                   : [
                       Text(
@@ -255,7 +255,7 @@ class _RankingHeader extends StatelessWidget {
             ),
             if (store.progress != null) LinearProgressIndicator(value: store.progress),
             if (store.failure != null)
-              const Text(AppText.bggRankingNotUpdated, style: TextStyle(color: AppColors.redColor)),
+              Text(AppText.bggRankingNotUpdated, style: TextStyle(color: AppColors.redColor)),
           ],
         ),
       );

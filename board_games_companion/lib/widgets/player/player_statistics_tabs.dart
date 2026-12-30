@@ -124,7 +124,7 @@ class _PlayerStatisticsTabsState extends State<PlayerStatisticsTabs> {
         );
       case PlayerStatisticsScope.elsewhere:
         if (!viewModel.hasElsewherePlays(player)) {
-          return const StatisticsCard(
+          return StatisticsCard(
             title: AppText.playerStatsElsewhere,
             children: [Text(AppText.playerStatsElsewhereEmpty)],
           );

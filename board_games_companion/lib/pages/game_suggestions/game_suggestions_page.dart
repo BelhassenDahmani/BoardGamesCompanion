@@ -90,10 +90,10 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage>
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.suggestionsPageTitle, style: AppTheme.titleTextStyle),
+          title: Text(AppText.suggestionsPageTitle, style: AppTheme.titleTextStyle),
           bottom: SectionTabBar(
             controller: _tabController,
-            titles: const [AppText.suggestionsTab, AppText.suggestionsRandomTab],
+            titles: [AppText.suggestionsTab, AppText.suggestionsRandomTab],
           ),
         ),
         body: SafeArea(
@@ -194,7 +194,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage>
             if (otherPlayers.isNotEmpty)
               InkWell(
                 onTap: () async => _pickOtherPlayer(context, otherPlayers),
-                child: const StatsFilterChip(
+                child: StatsFilterChip(
                   label: AppText.expansionsOther,
                   icon: AppIcons.search,
                 ),
@@ -278,7 +278,7 @@ class _GameSuggestionsPageState extends State<GameSuggestionsPage>
   Widget _summary(List<GameSuggestion> suggestions) => Padding(
         padding: const EdgeInsets.all(Dimensions.standardSpacing),
         child: suggestions.isEmpty
-            ? const Text(AppText.suggestionsNone)
+            ? Text(AppText.suggestionsNone)
             : Text(
                 sprintf(AppText.suggestionsCountFormat, [suggestions.length]),
                 style: AppTheme.theme.textTheme.displaySmall,

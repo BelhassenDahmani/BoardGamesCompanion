@@ -6,6 +6,7 @@ import 'package:mobx/mobx.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -68,7 +69,7 @@ class PlaythroughsHistoryPageState extends State<PlaythroughsHistoryPage> {
               return const LoadingIndicator();
             case FutureStatus.fulfilled:
               if (!viewModel.hasAnyPlaythroughs) {
-                return const EmptyPageInformationPanel(
+                return EmptyPageInformationPanel(
                   title: AppText.playthroughsHistoryPageNoGamesTitle,
                   subtitle: AppText.playthroughsHistoryPageNoGamesSubtitle,
                   icon: AppIcon(
@@ -407,9 +408,9 @@ class _PlaythroughGameStats extends StatelessWidget {
       children: <Widget>[
         CalendarCard(playthroughDetails.startDate),
         if (playthroughDetails.daysSinceStart == 0)
-          const Text(AppText.playthroughsHistoryPageToday),
+          Text(AppText.playthroughsHistoryPageToday),
         if (playthroughDetails.daysSinceStart == 1)
-          const Text(AppText.playthroughsHistoryPageYesterday),
+          Text(AppText.playthroughsHistoryPageYesterday),
         if (playthroughDetails.daysSinceStart > 1)
           _PlaythroughItemDetail(
             playthroughDetails.daysSinceStart.toString(),
@@ -468,7 +469,7 @@ class _PlaythroughDurationState extends State<_PlaythroughDuration> {
         playthroughDetails.duration;
     return _PlaythroughItemDetail(
       duration.inSeconds.toPlaytimeDuration(),
-      pause?.isPaused ?? false ? AppText.playPaused.toLowerCase() : 'duration',
+      pause?.isPaused ?? false ? AppText.playPaused.toLowerCase() : tr('duration', 'durée'),
     );
   }
 

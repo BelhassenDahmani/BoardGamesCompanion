@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
@@ -12,6 +13,7 @@ import '../../pages/community/community_page.dart';
 import '../../pages/settings/settings_page.dart';
 import '../../utilities/start_guide.dart';
 import '../common/app_icon.dart';
+import '../common/send_username_button.dart';
 import '../player_statistics/player_statistics_row.dart';
 import '../player_statistics/statistics_card.dart';
 
@@ -127,18 +129,41 @@ class StartHere extends StatelessWidget {
               children: [
                 _step(
                   context,
-                  title: AppText.startCommunityTitle,
-                  description: AppText.startCommunity,
-                  icon: AppIcons.community,
-                  isDone: guide.hasCommunity,
+                  title: AppText.startAccountTitle,
+                  description: AppText.startAccount,
+                  icon: AppIcons.thatIsMe,
+                  isDone: guide.hasAccount,
                   pageRoute: CommunityPage.pageRoute,
                 ),
                 _step(
                   context,
+                  title: AppText.startCommunityTitle,
+                  description: guide.username == null
+                      ? AppText.startCommunityNoAccount
+                      : '${sprintf(AppText.startCommunityFormat, [guide.username])}'
+                          '\n\n${AppText.startCommunityOther}',
+                  icon: AppIcons.community,
+                  isDone: guide.hasCommunity,
+                  pageRoute: CommunityPage.pageRoute,
+                ),
+                if (guide.username != null && !guide.hasCommunity)
+                  SendUsernameButton(username: guide.username!),
+                _step(
+                  context,
                   title: AppText.startBggTitle,
-                  description: guide.lacksBgg ? AppText.startBgg : AppText.startBggLater,
+                  description: '${AppText.startBggWhy}\n\n'
+                      '${guide.lacksBgg ? AppText.startBgg : AppText.startBggLater}',
                   icon: AppIcons.online,
                   isDone: guide.hasBgg,
+                  pageRoute: SettingsPage.pageRoute,
+                ),
+                if (!guide.hasBgg) const _WithoutKey(),
+                _step(
+                  context,
+                  title: AppText.startGamesTitle,
+                  description: guide.hasBgg ? AppText.startGames : AppText.startGamesLater,
+                  icon: AppIcons.gameShelf,
+                  isDone: guide.hasGames,
                   pageRoute: SettingsPage.pageRoute,
                 ),
               ],
@@ -163,6 +188,33 @@ class StartHere extends StatelessWidget {
         title: title,
         subtitle: isDone ? null : description,
         onTap: () => Navigator.pushNamed(context, pageRoute),
+      );
+}
+
+/// What has to wait for the key, for those who wonder why they need it.
+class _WithoutKey extends StatelessWidget {
+  const _WithoutKey();
+
+  @override
+  Widget build(BuildContext context) => Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          iconColor: AppColors.accentColor,
+          collapsedIconColor: AppColors.accentColor,
+          title: Text(
+            AppText.startWithoutTitle,
+            style: AppTheme.theme.textTheme.bodyLarge?.copyWith(color: AppColors.accentColor),
+          ),
+          children: [
+            for (final line in AppText.settingsBggWhat)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Dimensions.standardSpacing),
+                child: Text('• $line', style: AppTheme.theme.textTheme.titleMedium),
+              ),
+          ],
+        ),
       );
 }
 

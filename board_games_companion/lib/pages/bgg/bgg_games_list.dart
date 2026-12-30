@@ -215,7 +215,7 @@ class _BggGamesListState extends State<BggGamesList> {
                   _playType = PlayType.all;
                   _complexity = GameComplexity.any;
                 }),
-                child: const StatsFilterChip(
+                child: StatsFilterChip(
                   label: AppText.playStatsFilterClear,
                   icon: AppIcons.close,
                 ),

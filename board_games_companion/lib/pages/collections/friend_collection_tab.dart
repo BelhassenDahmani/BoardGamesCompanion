@@ -27,24 +27,29 @@ import '../playthroughs/playthroughs_page.dart';
 import 'collections_page.dart';
 
 enum _Filter {
-  all(AppText.collectionAll),
-  common(AppText.collectionCommon),
-  onlyTheirs(AppText.collectionOnlyTheirs);
+  all,
+  common,
+  onlyTheirs;
 
-  const _Filter(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        _Filter.all => AppText.collectionAll,
+        _Filter.common => AppText.collectionCommon,
+        _Filter.onlyTheirs => AppText.collectionOnlyTheirs,
+      };
 }
 
 enum _Sort {
-  name(AppText.collectionSortName),
-  players(AppText.collectionSortPlayers),
-  shortest(AppText.collectionSortShortest),
-  longest(AppText.collectionSortLongest);
+  name,
+  players,
+  shortest,
+  longest;
 
-  const _Sort(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        _Sort.name => AppText.collectionSortName,
+        _Sort.players => AppText.collectionSortPlayers,
+        _Sort.shortest => AppText.collectionSortShortest,
+        _Sort.longest => AppText.collectionSortLongest,
+      };
 }
 
 /// The games of a friend, and which of them the user has too.

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../common/app_text.dart';
+import '../common/app_language.dart';
+
 // ignore: avoid_classes_with_only_static_members
 class LauncherHelper {
   static Future<void> launchUri(
@@ -27,9 +30,9 @@ class LauncherHelper {
       ScaffoldMessenger.of(navigatorState.context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text("Sorry, we couldn't open the $uri"),
+          content: Text(tr("Sorry, we couldn't open $uri", "Impossible d'ouvrir $uri")),
           action: SnackBarAction(
-            label: 'Ok',
+            label: AppText.ok,
             onPressed: () => navigatorState.pop(),
           ),
         ),

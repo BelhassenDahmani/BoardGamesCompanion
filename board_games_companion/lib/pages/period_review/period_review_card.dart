@@ -35,7 +35,7 @@ class PeriodReviewCard extends StatelessWidget {
   static const double _gameImageSize = 96;
   static const double _barsHeight = 70;
 
-  static final DateFormat _dayFormat = DateFormat('d MMMM y');
+  static DateFormat get _dayFormat => DateFormat('d MMMM y');
 
   final String title;
 

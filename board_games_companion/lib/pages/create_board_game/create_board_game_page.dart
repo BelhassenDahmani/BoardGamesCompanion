@@ -144,18 +144,18 @@ class _CreateBoardGamePageState extends State<CreateBoardGamePage> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text(AppText.createNewGameUnsavedChangesDialogTitle),
-          content: const Text(AppText.createNewGameUnsavedChangesDialogContent),
+          title: Text(AppText.createNewGameUnsavedChangesDialogTitle),
+          content: Text(AppText.createNewGameUnsavedChangesDialogContent),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel),
+              child: Text(AppText.cancel),
               onPressed: () => Navigator.of(context).pop(false),
             ),
             TextButton(
               style: TextButton.styleFrom(backgroundColor: AppColors.redColor),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(
+              child: Text(
                 AppText.navigateAway,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
@@ -192,7 +192,7 @@ class _CreateBoardGamePageState extends State<CreateBoardGamePage> {
 
   Future<void> _showSaveFailureSnackbar(ScaffoldMessengerState messenger) async {
     messenger.showSnackBar(
-      const SnackBar(
+      SnackBar(
         behavior: SnackBarBehavior.floating,
         margin: Dimensions.snackbarMargin,
         content: Text(AppText.createNewGameSavingFailedText),
@@ -206,7 +206,7 @@ class _CreateBoardGamePageState extends State<CreateBoardGamePage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(AppText.createNewGameRemoveFromCollectionConfirmationDialogTitle),
+          title: Text(AppText.createNewGameRemoveFromCollectionConfirmationDialogTitle),
           content: Text(
             sprintf(
               AppText.createNewGameRemoveFromCollectionConfirmationDialogContentFormat,
@@ -218,13 +218,13 @@ class _CreateBoardGamePageState extends State<CreateBoardGamePage> {
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel),
+              child: Text(AppText.cancel),
               onPressed: () => Navigator.of(context).pop(false),
             ),
             TextButton(
               style: TextButton.styleFrom(backgroundColor: AppColors.redColor),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(
+              child: Text(
                 AppText.remove,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
@@ -374,7 +374,7 @@ class _RatingSection extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.max,
         children: [
-          const Text(
+          Text(
             AppText.createNewGameBoardGameRatingNotSet,
             style: TextStyle(fontSize: Dimensions.smallFontSize),
           ),
@@ -518,7 +518,7 @@ class _AgeSection extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.max,
         children: [
-          const Text(
+          Text(
             AppText.createNewGameBoardGameAgeNotSet,
             style: TextStyle(fontSize: Dimensions.smallFontSize),
           ),

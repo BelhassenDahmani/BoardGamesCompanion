@@ -89,7 +89,7 @@ class _PlaythroughsGameSettingsPageState extends State<PlaythroughsGameSettingsP
                     groupValue: gameFamily,
                     onChanged: (GameFamily? selectedGameFamily) =>
                         _handleGameFamilyChange(selectedGameFamily),
-                    child: const Column(
+                    child: Column(
                       children: [
                         RadioListTile<GameFamily>(
                           contentPadding:
@@ -165,7 +165,7 @@ class _ScoreSection extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Text(
+                  Text(
                     AppText.editPlaythroughPageScoreSectionAverageScorePrecisionText,
                     style: AppTheme.defaultTextFieldStyle,
                   ),
@@ -297,7 +297,7 @@ class _ScoreGameFamilySectionState extends State<_ScoreGameFamilySection> {
             widget.onChanged(_gameFamily);
           });
         },
-        child: const Column(
+        child: Column(
           children: [
             RadioListTile<GameFamily>(
               contentPadding: EdgeInsets.zero,

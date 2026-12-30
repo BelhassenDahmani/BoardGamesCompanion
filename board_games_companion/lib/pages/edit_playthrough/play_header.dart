@@ -42,7 +42,7 @@ class PlayHeader extends StatelessWidget implements PreferredSizeWidget {
             centerTitle: true,
             leadingWidth: _dateWidth,
             leading: const SizedBox.shrink(),
-            title: const FittedBox(
+            title: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(AppText.editPlaythroughPageTitle),
             ),

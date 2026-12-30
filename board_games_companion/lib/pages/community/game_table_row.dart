@@ -10,7 +10,7 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import 'game_table_page.dart';
 import 'seats_view.dart';
 
-final DateFormat _dateFormat = DateFormat('EEE d MMM, HH:mm');
+DateFormat get _dateFormat => DateFormat('EEE d MMM, HH:mm');
 
 String formatTableDate(DateTime date) => _dateFormat.format(date);
 

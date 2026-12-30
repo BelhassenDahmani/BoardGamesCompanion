@@ -72,7 +72,7 @@ class _CommunitySharingCardState extends State<CommunitySharingCard> with Commun
                         run(() => widget.store.setSharesGames(id, sharesGames: sharesGames)),
               ),
               const SizedBox(height: Dimensions.standardSpacing),
-              const StatisticsTitle(title: AppText.sharingMyPlays),
+              StatisticsTitle(title: AppText.sharingMyPlays),
               Text(AppText.sharingText, style: AppTheme.theme.textTheme.titleMedium),
               for (final sharing in PlaysSharing.values)
                 // Older servers only know the other two

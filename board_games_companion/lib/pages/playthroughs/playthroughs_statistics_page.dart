@@ -10,6 +10,7 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -112,7 +113,7 @@ class _NoStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SliverFillRemaining(
+    return SliverFillRemaining(
       child: Center(
         child: EmptyPageInformationPanel(
           title: AppText.playthroughsStatisticsPageNoStatsTitle,
@@ -684,10 +685,10 @@ class _LastWinnerPoints extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           children: [
-            const WidgetSpan(
+            WidgetSpan(
               alignment: PlaceholderAlignment.middle,
               child: Text(
-                'won with',
+                tr('won with', 'a gagné avec'),
                 style: TextStyle(fontSize: Dimensions.smallFontSize, fontWeight: FontWeight.normal),
               ),
             ),
@@ -695,10 +696,10 @@ class _LastWinnerPoints extends StatelessWidget {
               text: ' ${points?.toStringAsFixed(0) ?? '-'} ',
               style: AppStyles.playerScoreTextStyle,
             ),
-            const WidgetSpan(
+            WidgetSpan(
               alignment: PlaceholderAlignment.middle,
               child: Text(
-                'points on',
+                tr('points on', 'points le'),
                 style: TextStyle(fontSize: Dimensions.smallFontSize, fontWeight: FontWeight.normal),
               ),
             ),

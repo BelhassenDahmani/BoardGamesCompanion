@@ -7,6 +7,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/dimensions.dart';
@@ -92,7 +93,7 @@ class _SortBySection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           SectionHeader.titleWithIcon(
-            title: 'Sort by',
+            title: tr('Sort by', 'Trier par'),
             icon: const AppIcon(AppIcons.sort),
           ),
           const SizedBox(height: Dimensions.standardSpacing),
@@ -123,7 +124,7 @@ class _FiltersSection extends StatelessWidget {
     return Column(
       children: <Widget>[
         SectionHeader.titleWithIcon(
-          title: 'Rating',
+          title: tr('Rating', 'Note'),
           icon: const AppIcon(AppIcons.filter),
         ),
         const SizedBox(height: Dimensions.doubleStandardSpacing),
@@ -170,7 +171,7 @@ class _FiltersSection extends StatelessWidget {
         ),
         const SizedBox(height: Dimensions.doubleStandardSpacing),
         SectionHeader.titleWithIcon(
-          title: 'Number of players',
+          title: tr('Number of players', 'Nombre de joueurs'),
           icon: const AppIcon(AppIcons.filter),
         ),
         Observer(
@@ -211,7 +212,7 @@ class _FilterNumberOfPlayersSlider extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.max,
           children: [
-            const Text(
+            Text(
               AppText.gameFiltersAnyNumberOfPlayers,
               style: TextStyle(fontSize: Dimensions.smallFontSize),
             ),

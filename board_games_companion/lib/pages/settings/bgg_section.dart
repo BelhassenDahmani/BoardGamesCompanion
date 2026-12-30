@@ -65,17 +65,17 @@ class _BggSectionState extends State<BggSection> with CommunityActions {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(title: AppText.settingsBggTitle, padding: EdgeInsets.zero),
+                SectionTitle(title: AppText.settingsBggTitle, padding: EdgeInsets.zero),
                 const SizedBox(height: Dimensions.standardSpacing),
-                const Text(
+                Text(
                   AppText.settingsBggBody,
                   style: TextStyle(fontSize: Dimensions.mediumFontSize),
                 ),
-                const _Help(
+                _Help(
                   title: AppText.settingsBggWhatTitle,
                   children: [_Lines(AppText.settingsBggWhat)],
                 ),
-                const _Help(
+                _Help(
                   title: AppText.settingsBggHowTitle,
                   children: [
                     Text(AppText.settingsBggHowMember),
@@ -166,7 +166,7 @@ class _BggSectionState extends State<BggSection> with CommunityActions {
         autocorrect: false,
         enableSuggestions: false,
         style: AppTheme.defaultTextFieldStyle,
-        decoration: const InputDecoration(hintText: AppText.settingsBggTokenHint),
+        decoration: InputDecoration(hintText: AppText.settingsBggTokenHint),
       );
 
   Widget _importButton(BuildContext context) => ElevatedIconButton(
@@ -176,7 +176,7 @@ class _BggSectionState extends State<BggSection> with CommunityActions {
           final me = widget.playersStore.playersById[widget.extrasStore.myPlayerId];
           if (me == null) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 behavior: SnackBarBehavior.floating,
                 content: Text(AppText.bggImportPickMe),
               ),

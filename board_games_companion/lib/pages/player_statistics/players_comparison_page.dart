@@ -4,6 +4,7 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -60,7 +61,7 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
       ? _content()
       : Scaffold(
           appBar: AppBar(
-            title: const Text(AppText.playersComparisonPageTitle, style: AppTheme.titleTextStyle),
+            title: Text(AppText.playersComparisonPageTitle, style: AppTheme.titleTextStyle),
           ),
           body: SafeArea(child: PageContainer(child: _content())),
         );
@@ -111,7 +112,7 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
             ],
           ),
           if (_player == null || _opponent == null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(Dimensions.standardSpacing),
               child: Text(AppText.playersComparisonInstructions),
             )
@@ -142,7 +143,7 @@ class _PlayersComparisonPageState extends State<PlayersComparisonPage> {
         title: AppText.playerStatsHeadToHeadSectionTitle,
         children: [
           if (headToHeadByGame.isEmpty)
-            const Text(AppText.playersComparisonNoPlaysTogether)
+            Text(AppText.playersComparisonNoPlaysTogether)
           else ...[
             _HeadToHeadScore(record: headToHead),
             PlayerStatisticsRow(
@@ -300,7 +301,7 @@ class _HeadToHeadScore extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(Dimensions.standardSpacing),
         child: Text(
-          '${record.wins} - ${record.losses}${record.ties > 0 ? ' (${record.ties} T)' : ''}',
+          '${record.wins} - ${record.losses}${record.ties > 0 ? ' (${record.ties} ${tr('T', 'É')})' : ''}',
           textAlign: TextAlign.center,
           style: AppTheme.theme.textTheme.displayLarge
               ?.copyWith(fontSize: Dimensions.doubleExtraLargeFontSize),
@@ -322,7 +323,7 @@ class _StatisticsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (statistics == null && opponentStatistics == null) {
-      return const Text(AppText.playStatsNoResults);
+      return Text(AppText.playStatsNoResults);
     }
 
     return Column(

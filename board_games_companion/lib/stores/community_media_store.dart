@@ -89,7 +89,7 @@ class CommunityMediaStore {
     final contentType = photoContentType(bytes);
     final photo = withoutMetadata(bytes);
     if (contentType == null || photo.length > maxPhotoSize) {
-      throw const CommunityException(AppText.photosErrorFile);
+      throw CommunityException(AppText.photosErrorFile);
     }
 
     final id = await _client.call('add_photo', {

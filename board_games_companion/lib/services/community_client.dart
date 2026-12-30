@@ -78,7 +78,7 @@ class CommunityClient {
   Future<void> signUp(String email, String password) async {
     final json = await _auth('signup', {'email': email.trim(), 'password': password});
     if (json['access_token'] == null) {
-      throw const CommunityException(AppText.communityErrorConfirmEmail);
+      throw CommunityException(AppText.communityErrorConfirmEmail);
     }
     await _setSession(_Session.fromAuth(json));
   }
@@ -238,11 +238,11 @@ class CommunityClient {
       return await Response.fromStream(await client.send(request).timeout(timeout))
           .timeout(timeout);
     } on TimeoutException {
-      throw const CommunityException(AppText.communityErrorOffline);
+      throw CommunityException(AppText.communityErrorOffline);
     } on SocketException {
-      throw const CommunityException(AppText.communityErrorOffline);
+      throw CommunityException(AppText.communityErrorOffline);
     } on ClientException {
-      throw const CommunityException(AppText.communityErrorOffline);
+      throw CommunityException(AppText.communityErrorOffline);
     }
   }
 
@@ -302,13 +302,13 @@ class CommunityClient {
         return;
       }
       await _setSession(null);
-      throw const CommunityException(AppText.communityErrorSignInAgain);
+      throw CommunityException(AppText.communityErrorSignInAgain);
     }
     final session = _Session.fromAuth(_read(response) as Json);
     if (!(await _file()).existsSync()) {
       // Signed out in the meantime
       _session = null;
-      throw const CommunityException(AppText.communityErrorSignInAgain);
+      throw CommunityException(AppText.communityErrorSignInAgain);
     }
     await _setSession(session);
   }

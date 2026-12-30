@@ -88,7 +88,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
   static const double _maxPixels = 1600;
   static const int _quality = 70;
 
-  static final DateFormat _dateFormat = DateFormat('EEEE d MMMM y');
+  static DateFormat get _dateFormat => DateFormat('EEEE d MMMM y');
 
   late final _imagePicker = widget.imagePicker ?? ImagePicker();
   late final _gameController = TextEditingController(text: widget.draft.gameName);
@@ -141,7 +141,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text(AppText.photosAdd, style: AppTheme.titleTextStyle)),
+        appBar: AppBar(title: Text(AppText.photosAdd, style: AppTheme.titleTextStyle)),
         body: SafeArea(
           child: PageContainer(
             child: Observer(
@@ -237,7 +237,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
   Widget _communities() => StatisticsCard(
         title: AppText.photosWhichCommunity,
         children: [
-          if (_store.communities.isEmpty && !isBusy) const Text(AppText.photosNoCommunity),
+          if (_store.communities.isEmpty && !isBusy) Text(AppText.photosNoCommunity),
           for (final community in _store.communities)
             PlayerStatisticsRow(
               leading: AppIcon(
@@ -299,7 +299,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
                   onTap: () => setState(
                     () => _playerIds.addAll(members.map((member) => member.id)),
                   ),
-                  child: const StatsFilterChip(label: AppText.reviewEveryone, icon: AppIcons.allPlayers),
+                  child: StatsFilterChip(label: AppText.reviewEveryone, icon: AppIcons.allPlayers),
                 ),
             ],
           ),
@@ -328,7 +328,7 @@ class _AddPhotosPageState extends State<AddPhotosPage> with CommunityActions {
     } on PlatformException {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(AppText.photosErrorAccess)));
+            .showSnackBar(SnackBar(content: Text(AppText.photosErrorAccess)));
       }
     }
   }

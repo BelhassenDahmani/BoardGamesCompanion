@@ -73,7 +73,7 @@ class _PeriodReviewTabState extends State<PeriodReviewTab> {
                   if (_player != null)
                     InkWell(
                       onTap: () => setState(() => _player = null),
-                      child: const StatsFilterChip(
+                      child: StatsFilterChip(
                         label: AppText.reviewEveryone,
                         icon: AppIcons.allPlayers,
                       ),
@@ -81,7 +81,7 @@ class _PeriodReviewTabState extends State<PeriodReviewTab> {
                 ],
               ),
               if (review == null)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
                   child: Text(AppText.reviewNothingPlayed),
                 )

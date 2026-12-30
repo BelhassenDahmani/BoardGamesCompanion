@@ -215,12 +215,12 @@ class PlayersPageState extends State<PlayersPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(AppText.playersPageConfirmationTitle),
-          content: const Text(AppText.playersPageConfirmationDialogContent),
+          title: Text(AppText.playersPageConfirmationTitle),
+          content: Text(AppText.playersPageConfirmationDialogContent),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(AppText.cancel),
+              child: Text(AppText.cancel),
               onPressed: () => Navigator.of(context).pop(false),
             ),
             TextButton(
@@ -233,7 +233,7 @@ class PlayersPageState extends State<PlayersPage> {
 
                 Navigator.of(context).pop(true);
               },
-              child: const Text(
+              child: Text(
                 AppText.playersPageConfirmationDialogDeletePlayersButtonText,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
@@ -262,7 +262,7 @@ class _AppBar extends StatelessWidget {
       titleSpacing: Dimensions.standardSpacing,
       foregroundColor: AppColors.accentColor,
       centerTitle: false,
-      title: const Text(AppText.playersPageTitle, style: AppTheme.titleTextStyle),
+      title: Text(AppText.playersPageTitle, style: AppTheme.titleTextStyle),
       actions: [
         IconButton(
           icon: const AppIcon(AppIcons.delete, color: AppColors.enabledIconIconColor),
@@ -333,7 +333,7 @@ class _NoPlayers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SliverToBoxAdapter(
+    return SliverToBoxAdapter(
       child: Padding(
         padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
         child: Column(
@@ -369,7 +369,7 @@ class _NoDeletedPlayers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SliverToBoxAdapter(
+    return SliverToBoxAdapter(
       child: Padding(
         padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
         child: Column(
@@ -687,7 +687,7 @@ class _SearchResults extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const ItemPropertyTitle(AppText.playerPagePlayerNameTitle),
+                      ItemPropertyTitle(AppText.playerPagePlayerNameTitle),
                       Text(
                         player.name ?? '',
                         style: AppTheme.theme.textTheme.headlineMedium
@@ -695,7 +695,7 @@ class _SearchResults extends StatelessWidget {
                       ),
                       if (player.bggName?.isNotBlank ?? false) ...[
                         const SizedBox(height: Dimensions.doubleStandardSpacing),
-                        const ItemPropertyTitle(AppText.playerPagePlayerBggNameTitle),
+                        ItemPropertyTitle(AppText.playerPagePlayerBggNameTitle),
                         Text(
                           player.bggName!,
                           style: AppTheme.theme.textTheme.headlineMedium
@@ -731,7 +731,7 @@ class _NoSearchResults extends StatelessWidget {
         Text.rich(
           TextSpan(
             children: [
-              const TextSpan(text: AppText.playerPageSearchNoSearchResults),
+              TextSpan(text: AppText.playerPageSearchNoSearchResults),
               TextSpan(
                 text: query,
                 style: const TextStyle(fontWeight: FontWeight.bold),

@@ -1,5 +1,6 @@
 import 'package:sprintf/sprintf.dart';
 
+import '../common/app_language.dart';
 import '../common/app_text.dart';
 import '../common/constants.dart';
 
@@ -7,6 +8,10 @@ extension IntExtensions on int? {
   String toOrdinalAbbreviation() {
     if (this == null) {
       return '';
+    }
+
+    if (appLanguage == AppLanguage.french) {
+      return this == 1 ? 'er' : 'e';
     }
 
     switch (this! % 100) {

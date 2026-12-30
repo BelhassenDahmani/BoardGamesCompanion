@@ -41,13 +41,15 @@ import 'community_widgets.dart';
 import 'game_comparison_page.dart';
 
 enum _ScoresSort {
-  name(AppText.playerGamesSortByName),
-  player(AppText.communityStatsSortPlayer),
-  plays(AppText.playerGamesSortByPlays);
+  name,
+  player,
+  plays;
 
-  const _ScoresSort(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        _ScoresSort.name => AppText.playerGamesSortByName,
+        _ScoresSort.player => AppText.communityStatsSortPlayer,
+        _ScoresSort.plays => AppText.playerGamesSortByPlays,
+      };
 }
 
 /// Statistics of all the plays that the members share with a community.
@@ -81,8 +83,8 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
   static const double _iconSize = 28;
   static const double _rankWidth = 24;
   static const double _avatarSize = 40;
-  static final DateFormat _dayFormat = DateFormat('d MMM y');
-  static final DateFormat _weekdayFormat = DateFormat('EEEE');
+  static DateFormat get _dayFormat => DateFormat('d MMM y');
+  static DateFormat get _weekdayFormat => DateFormat('EEEE');
 
   PlayStatsFilter _filter = const PlayStatsFilter();
   RankingMetric _metric = RankingMetric.wins;

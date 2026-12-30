@@ -36,7 +36,7 @@ class PhotoViewerPage extends StatefulWidget {
 }
 
 class _PhotoViewerPageState extends State<PhotoViewerPage> with CommunityActions {
-  static final DateFormat _dateFormat = DateFormat('d MMM y');
+  static DateFormat get _dateFormat => DateFormat('d MMM y');
 
   late final _pageController = PageController(initialPage: widget.initialIndex);
   late int _index = widget.initialIndex;

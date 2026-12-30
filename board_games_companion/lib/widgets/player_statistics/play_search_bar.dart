@@ -91,7 +91,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
                       _searchController.clear();
                       widget.onChanged(PlaySearch(sort: _search.sort));
                     },
-                    child: const StatsFilterChip(
+                    child: StatsFilterChip(
                       label: AppText.playStatsFilterClear,
                       icon: AppIcons.close,
                     ),
@@ -148,7 +148,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
               );
             }
           },
-          child: const StatsFilterChip(
+          child: StatsFilterChip(
             label: AppText.playSearchAddPlayer,
             icon: AppIcons.invite,
           ),
@@ -166,7 +166,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
                 widget.onChanged(_search.copyWith(winnerId: () => player.id));
               }
             },
-            child: const StatsFilterChip(
+            child: StatsFilterChip(
               label: AppText.playSearchWinner,
               icon: AppIcons.trophy,
             ),

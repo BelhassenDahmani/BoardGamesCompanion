@@ -54,7 +54,7 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
       ? _content()
       : Scaffold(
           appBar: AppBar(
-            title: const Text(AppText.playersRankingPageTitle, style: AppTheme.titleTextStyle),
+            title: Text(AppText.playersRankingPageTitle, style: AppTheme.titleTextStyle),
           ),
           body: SafeArea(child: PageContainer(child: _content())),
         );
@@ -88,7 +88,7 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
               title: rankingMetricLabel(_metric),
               count: rankings.length,
               children: [
-                if (rankings.isEmpty) const Text(AppText.playStatsNoResults),
+                if (rankings.isEmpty) Text(AppText.playStatsNoResults),
                 for (final ranking in rankings) _ranking(context, ranking),
               ],
             ),

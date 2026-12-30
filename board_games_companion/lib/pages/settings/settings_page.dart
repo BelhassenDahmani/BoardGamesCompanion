@@ -6,6 +6,7 @@ import 'package:mobx/mobx.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/constants.dart';
@@ -23,6 +24,7 @@ import '../../widgets/common/bgg_community_member_user_name_text_field_widget.da
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/import_collections_button.dart';
+import '../../widgets/common/language_button.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
 import 'bgg_section.dart';
@@ -58,7 +60,7 @@ class SettingsPageState extends State<SettingsPage> {
       builder: (_) {
         final scaffold = Scaffold(
           appBar: AppBar(
-            title: const Text(
+            title: Text(
               AppText.settingsPageTitle,
               style: AppTheme.titleTextStyle,
             ),
@@ -80,6 +82,8 @@ class SettingsPageState extends State<SettingsPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             const SizedBox(height: Dimensions.standardFontSize),
+                            const _LanguagePanel(),
+                            const Divider(color: AppColors.accentColor),
                             _UserDetailsPanel(viewModel: widget.viewModel),
                             const Divider(color: AppColors.accentColor),
                             BggSection(
@@ -147,10 +151,10 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
           user: () => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const SectionTitle(title: 'User'),
+              SectionTitle(title: tr('User', 'Utilisateur')),
               DetailsItem(
                 title: widget.viewModel.userName!,
-                subtitle: 'BGG profile page',
+                subtitle: tr('BGG profile page', 'Page de profil BGG'),
                 uri: '${Constants.boardGameGeekBaseApiUrl}user/${widget.viewModel.userName!}',
               ),
               Padding(
@@ -160,7 +164,7 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: <Widget>[
                     ElevatedIconButton(
-                      title: 'Remove',
+                      title: AppText.remove,
                       icon: const DefaultIcon(AppIcons.remove),
                       color: AppColors.redColor,
                       onPressed: () async {
@@ -182,7 +186,7 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const SectionTitle(title: 'BGG Username', padding: EdgeInsets.zero),
+                SectionTitle(title: AppText.importBggUsernameTitle, padding: EdgeInsets.zero),
                 const SizedBox(height: Dimensions.standardSpacing),
                 const BggCommunityMemberText(),
                 BggCommunityMemberUserNameTextField(
@@ -212,18 +216,16 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Column(
+          title: Column(
             children: <Widget>[
-              Text('Are you sure you want to remove your BGG user connection?'),
+              Text(AppText.settingsRemoveUserTitle),
             ],
           ),
-          content: const Text(
-            'This will delete your imported board games collection, including the history of gameplays. A backup is made first, you will find it below.',
-          ),
+          content: Text(AppText.settingsRemoveUserBody),
           elevation: Dimensions.defaultElevation,
           actions: <Widget>[
             TextButton(
-              child: const Text(
+              child: Text(
                 AppText.cancel,
                 style: TextStyle(color: AppColors.accentColor),
               ),
@@ -232,8 +234,8 @@ class _UserDetailsPanelState extends State<_UserDetailsPanel> {
             TextButton(
               style: TextButton.styleFrom(backgroundColor: AppColors.redColor),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(
-                'Remove',
+              child: Text(
+                AppText.remove,
                 style: TextStyle(color: AppColors.defaultTextColor),
               ),
             ),
@@ -309,12 +311,12 @@ class _BackupSectionState extends State<_BackupSection> with TickerProviderState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   title: AppText.settingsPageBackupAndRestoreSectionTitle,
                   padding: EdgeInsets.zero,
                 ),
                 const SizedBox(height: Dimensions.standardSpacing),
-                const Text(
+                Text(
                   AppText.settingsPageBackupAndRestoreSectionBody,
                   style: TextStyle(fontSize: Dimensions.mediumFontSize),
                 ),
@@ -354,7 +356,7 @@ class _BackupSectionState extends State<_BackupSection> with TickerProviderState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (widget.viewModel.hasAnyBackupFiles) ...[
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
                           child: Text(
                             AppText.settingsPageBackupsListTitle,
@@ -396,7 +398,7 @@ class _BackupSectionState extends State<_BackupSection> with TickerProviderState
       SnackBar(
         behavior: SnackBarBehavior.floating,
         margin: Dimensions.snackbarMargin,
-        content: const Text(AppText.settingsPageRestoreSucceededMessage),
+        content: Text(AppText.settingsPageRestoreSucceededMessage),
         action: SnackBarAction(
           label: AppText.ok,
           onPressed: () => messenger.hideCurrentSnackBar(reason: SnackBarClosedReason.dismiss),
@@ -407,7 +409,7 @@ class _BackupSectionState extends State<_BackupSection> with TickerProviderState
 
   Future<void> _showRestoreFailureSnackbar(ScaffoldMessengerState messenger) async {
     messenger.showSnackBar(
-      const SnackBar(
+      SnackBar(
         behavior: SnackBarBehavior.floating,
         margin: Dimensions.snackbarMargin,
         content: Text(AppText.settingsPageRestoreFailedMessage),
@@ -476,4 +478,21 @@ class _BackupFile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LanguagePanel extends StatelessWidget {
+  const _LanguagePanel();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+        child: Row(
+          children: [
+            Expanded(
+              child: SectionTitle(title: AppText.languageTitle, padding: EdgeInsets.zero),
+            ),
+            const LanguageButton(),
+          ],
+        ),
+      );
 }

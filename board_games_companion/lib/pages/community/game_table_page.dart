@@ -96,7 +96,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               builder: (context) {
                 final table = _details ?? _store.table(widget.tableId);
                 return table == null
-                    ? const Center(child: Text(AppText.communityClosed))
+                    ? Center(child: Text(AppText.communityClosed))
                     : RefreshIndicator(
                         onRefresh: () => _refresh(),
                         child: ListView(
@@ -226,7 +226,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
             ),
           ),
         ),
-      for (final (status, title) in const [
+      for (final (status, title) in [
         (TablePlayerStatus.joined, AppText.tablePlayers),
         (TablePlayerStatus.waiting, AppText.tableWaiting),
         (TablePlayerStatus.invited, AppText.tableInvitedPlayers),
@@ -256,7 +256,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               title: AppText.communityInviteMember,
               onTap: () => _invite(table),
             ),
-            for (final (kind, icon, title) in const [
+            for (final (kind, icon, title) in [
               (TableVoteKind.date, AppIcons.calendar, AppText.tableVoteLetVoteDate),
               (TableVoteKind.game, AppIcons.games, AppText.tableVoteLetVoteGame),
             ])

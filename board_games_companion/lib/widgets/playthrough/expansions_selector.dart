@@ -62,7 +62,7 @@ class ExpansionsSelector extends StatelessWidget {
                   if (otherExpansions.isNotEmpty)
                     InkWell(
                       onTap: () async => _pickOther(context, otherExpansions),
-                      child: const StatsFilterChip(
+                      child: StatsFilterChip(
                         label: AppText.expansionsOther,
                         icon: AppIcons.search,
                       ),

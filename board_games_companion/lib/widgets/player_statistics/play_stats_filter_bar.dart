@@ -4,6 +4,7 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -26,8 +27,8 @@ class PlayStatsFilterBar extends StatelessWidget {
     super.key,
   });
 
-  static final DateFormat _dateFormat = DateFormat('d MMM y');
-  static final DateFormat _monthFormat = DateFormat('MMMM');
+  static DateFormat get _dateFormat => DateFormat('d MMM y');
+  static DateFormat get _monthFormat => DateFormat('MMMM');
 
   final PlayStatsFilter filter;
   final List<BoardGameDetails> playedGames;
@@ -96,7 +97,7 @@ class PlayStatsFilterBar extends StatelessWidget {
             if (filter.isActive && canClear)
               InkWell(
                 onTap: () => onChanged(const PlayStatsFilter()),
-                child: const StatsFilterChip(
+                child: StatsFilterChip(
                   label: AppText.playStatsFilterClear,
                   icon: AppIcons.close,
                 ),
@@ -186,7 +187,7 @@ class PlayStatsFilterBar extends StatelessWidget {
       context: context,
       firstDate: DateTime(1970),
       lastDate: now,
-      locale: const Locale('en', 'GB'),
+      locale: appLanguage.locale,
       initialDateRange: filter.customPeriod == null || filter.customPeriod!.end.isAfter(now)
           ? null
           : filter.customPeriod,

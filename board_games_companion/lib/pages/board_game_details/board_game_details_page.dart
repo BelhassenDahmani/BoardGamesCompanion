@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -234,9 +235,9 @@ class _Error extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 const SizedBox(height: Dimensions.emptyPageTitleTopSpacing),
-                const Center(
+                Center(
                   child: Text(
-                    'Sorry, we ran into a problem',
+                    AppText.searchBoardGamesErrorTitle,
                     style: TextStyle(fontSize: Dimensions.extraLargeFontSize),
                   ),
                 ),
@@ -247,9 +248,13 @@ class _Error extends StatelessWidget {
                   color: AppColors.accentColor,
                 ),
                 const SizedBox(height: Dimensions.doubleStandardSpacing),
-                const Text(
-                  "We couldn't retrieve details of the board game at this time. "
-                  'Please check your internet connection and try again.',
+                Text(
+                  tr(
+                    'The details of this game could not be loaded. '
+                        'Check your internet connection and try again.',
+                    "Les détails de ce jeu n'ont pas pu être chargés. "
+                        'Vérifie ta connexion internet et réessaie.',
+                  ),
                   textAlign: TextAlign.justify,
                   style: TextStyle(fontSize: Dimensions.mediumFontSize),
                 ),
@@ -258,7 +263,7 @@ class _Error extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     ElevatedIconButton(
-                      title: 'Refresh',
+                      title: tr('Refresh', 'Actualiser'),
                       icon: const DefaultIcon(AppIcons.refresh),
                       onPressed: () => onRefresh(),
                     ),
@@ -491,7 +496,7 @@ class _Links extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _Link(
-            title: 'Overview',
+            title: tr('Overview', 'Aperçu'),
             icon: AppIcons.info,
             boardGameDetailsStore: _boardGameDetailsStore,
             onPressed: () async {
@@ -503,7 +508,7 @@ class _Links extends StatelessWidget {
             }),
         const SizedBox(width: Dimensions.doubleStandardSpacing),
         _Link(
-          title: 'Videos',
+          title: tr('Videos', 'Vidéos'),
           icon: AppIcons.video,
           boardGameDetailsStore: _boardGameDetailsStore,
           onPressed: () async {
@@ -590,17 +595,17 @@ class _Credits extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _CreditsItem(
-            title: 'Designer:',
+            title: tr('Designer:', 'Auteur :'),
             detail: boardGameDetails?.desingers.map((designer) => designer.name).join(', '),
           ),
           const SizedBox(height: _spacingBetweenCredits),
           _CreditsItem(
-            title: 'Artist:',
+            title: tr('Artist:', 'Illustrateur :'),
             detail: boardGameDetails?.artists.map((artist) => artist.name).join(', '),
           ),
           const SizedBox(height: _spacingBetweenCredits),
           _CreditsItem(
-            title: 'Publisher:',
+            title: tr('Publisher:', 'Éditeur :'),
             detail: boardGameDetails?.publishers.map((publisher) => publisher.name).join(', '),
           ),
         ],

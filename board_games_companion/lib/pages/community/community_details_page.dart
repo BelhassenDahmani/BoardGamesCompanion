@@ -78,7 +78,7 @@ class CommunityDetailsPage extends StatefulWidget {
 
 class _CommunityDetailsPageState extends State<CommunityDetailsPage>
     with CommunityActions, CommunityOwnerActions, WidgetsBindingObserver {
-  static const List<String> _tabs = [
+  static List<String> get _tabs => [
     AppText.communityGames,
     AppText.communityTables,
     AppText.championCrowns,
@@ -349,7 +349,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(AppText.communityClosed),
+            Text(AppText.communityClosed),
             if (widget.isHome)
               CommunityTextButton(
                 title: AppText.homeCommunityLeave,
@@ -430,7 +430,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
             value: _isPast,
             label: _isPast ? AppText.communityPast : AppText.communityUpcoming,
             isActive: _isPast,
-            options: const {false: AppText.communityUpcoming, true: AppText.communityPast},
+            options: {false: AppText.communityUpcoming, true: AppText.communityPast},
             onSelected: (isPast) => setState(() => _isPast = isPast),
           ),
           CommunityToggle(
@@ -458,7 +458,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
       ),
       ),
       const SizedBox(height: Dimensions.standardSpacing),
-      if (tables.isEmpty) _padded(const Text(AppText.communityNoTables)),
+      if (tables.isEmpty) _padded(Text(AppText.communityNoTables)),
       for (final table in tables) _padded(GameTableRow(table: table, store: _store)),
     ];
   }

@@ -14,6 +14,7 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
@@ -224,7 +225,7 @@ class _PlaysStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiSliver(
         children: [
-          const _PageLink(
+          _PageLink(
             icon: AppIcons.statistics,
             title: AppText.statisticsAll,
             pageRoute: StatisticsPage.pageRoute,
@@ -354,7 +355,7 @@ class _NoPlaysStatsSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SliverPadding(
+    return SliverPadding(
       padding: EdgeInsets.symmetric(
         vertical: Dimensions.standardSpacing,
         horizontal: Dimensions.doubleStandardSpacing,
@@ -386,7 +387,7 @@ class _NoPlaysInPeriodEmptyPageSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SliverPadding(
+    return SliverPadding(
       padding: EdgeInsets.symmetric(
         vertical: Dimensions.standardSpacing,
         horizontal: Dimensions.doubleStandardSpacing,
@@ -433,7 +434,7 @@ class _TimePeriodSection extends StatelessWidget {
   final void Function(PlayStatsPresetTimePeriod? presetTimePeriod) onPresetTimePeriodChanged;
   final void Function(DateTimeRange timePeriodDateTimeRange) onCustomTimePeriodChanged;
 
-  static final DateFormat _timePeriodDateFormat = DateFormat.yMMMd();
+  static DateFormat get _timePeriodDateFormat => DateFormat.yMMMd();
 
   @override
   Widget build(BuildContext context) {
@@ -515,7 +516,7 @@ class _TimePeriodSection extends StatelessWidget {
       lastDate: now,
       // Specifying Great Britains locale to enforce Monday as the first day
       // as that's how the periods are being calculated (Monday - Sunday)
-      locale: const Locale('en', 'GB'),
+      locale: appLanguage.locale,
       initialDateRange: DateTimeRange(
         start: timePeriod.from,
         end: timePeriod.to.isAfter(now) ? now : timePeriod.to,
@@ -1126,7 +1127,8 @@ class _PlaythroughDetails extends StatelessWidget {
         ),
         _PlaythroughGeneralStats(
           icon: const AppIcon(AppIcons.players, size: _playthroughStatsIconSize),
-          statistic: '${boardGamePlaythrough.playthrough.playerScores.length} players',
+          statistic: '${boardGamePlaythrough.playthrough.playerScores.length} '
+              '${tr('players', 'joueurs')}',
         ),
         _PlaythroughGeneralStats(
           icon: const AppIcon(AppIcons.duration, size: _playthroughStatsIconSize),
@@ -1210,7 +1212,7 @@ class _NoPlaythroughsSliver extends StatelessWidget {
   const _NoPlaythroughsSliver();
 
   @override
-  Widget build(BuildContext context) => const SliverPadding(
+  Widget build(BuildContext context) => SliverPadding(
         padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
         sliver: SliverToBoxAdapter(
           child: Column(
@@ -1266,7 +1268,7 @@ class _AppBar extends StatelessWidget {
       titleSpacing: Dimensions.standardSpacing,
       foregroundColor: AppColors.accentColor,
       centerTitle: false,
-      title: const Text(AppText.playsPageTitle, style: AppTheme.titleTextStyle),
+      title: Text(AppText.playsPageTitle, style: AppTheme.titleTextStyle),
       actions: [
         IconButton(
           tooltip: AppText.suggestionsPageTitle,

@@ -65,7 +65,7 @@ class _CommunityAccountPageState extends State<CommunityAccountPage> with Commun
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.communityAccount, style: AppTheme.titleTextStyle),
+          title: Text(AppText.communityAccount, style: AppTheme.titleTextStyle),
         ),
         body: SafeArea(
           child: PageContainer(

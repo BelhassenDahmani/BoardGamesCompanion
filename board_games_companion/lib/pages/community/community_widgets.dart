@@ -408,7 +408,7 @@ Future<String?> pickCommunityPicture(BuildContext context) async {
 
   final picture = await shrinkPicture(await file.readAsBytes());
   if (picture == null) {
-    messenger.showSnackBar(const SnackBar(content: Text(AppText.communityBadPicture)));
+    messenger.showSnackBar(SnackBar(content: Text(AppText.communityBadPicture)));
   }
 
   return picture;

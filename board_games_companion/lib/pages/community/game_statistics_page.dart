@@ -95,7 +95,7 @@ class GameStatisticsPage extends StatelessWidget {
                         store.me?.id,
                         isShared: true,
                       ) ??
-                      const [
+                      [
                         StatisticsCard(
                           title: AppText.gameMyStats,
                           children: [Text(AppText.gameMyStatsNone)],

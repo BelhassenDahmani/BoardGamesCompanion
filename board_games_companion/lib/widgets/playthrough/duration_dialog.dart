@@ -40,7 +40,7 @@ class _DurationDialogState extends State<_DurationDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text(AppText.playthroughsLogDurationSectionTitle),
+        title: Text(AppText.playthroughsLogDurationSectionTitle),
         content: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -60,7 +60,7 @@ class _DurationDialogState extends State<_DurationDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
+            child: Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, Duration(hours: _hours, minutes: _minutes)),

@@ -70,14 +70,14 @@ Future<void> askWhoIAm(
           icon: AppIcons.thatIsMe,
         ),
       if (playsStore.players.isNotEmpty)
-        const MenuOption(value: _Me.pick, title: AppText.setupPick, icon: AppIcons.allPlayers),
+        MenuOption(value: _Me.pick, title: AppText.setupPick, icon: AppIcons.allPlayers),
       if (suggestion == null)
         MenuOption(
           value: _Me.create,
           title: sprintf(AppText.setupCreateFormat, [me.name]),
           icon: AppIcons.add,
         ),
-      const MenuOption(value: _Me.later, title: AppText.setupLater, icon: AppIcons.close),
+      MenuOption(value: _Me.later, title: AppText.setupLater, icon: AppIcons.close),
     ],
   );
   if (!context.mounted) {

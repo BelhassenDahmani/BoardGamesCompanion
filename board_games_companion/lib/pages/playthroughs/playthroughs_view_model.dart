@@ -8,6 +8,7 @@ import 'package:mobx/mobx.dart';
 import 'package:tuple/tuple.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../common/app_text.dart';
 import '../../common/analytics.dart';
 import '../../common/enums/game_family.dart';
 import '../../extensions/bool_extensions.dart';
@@ -114,7 +115,7 @@ abstract class _PlaythroughsViewModel with Store {
 
     if (bggPlaysImportResult.data?.isEmpty ?? true) {
       if (bggPlaysImportResult.playsToImportTotal == 0) {
-        bggPlaysImportRaport!.errors.add(ImportError('No plays to import'));
+        bggPlaysImportRaport!.errors.add(ImportError(AppText.importPlaysReportNoPlaysToImportError));
       }
 
       return;

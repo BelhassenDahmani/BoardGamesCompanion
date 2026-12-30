@@ -51,7 +51,7 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.expansionsPageTitle, style: AppTheme.titleTextStyle),
+          title: Text(AppText.expansionsPageTitle, style: AppTheme.titleTextStyle),
         ),
         body: SafeArea(
           child: PageContainer(
@@ -77,7 +77,7 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.all(Dimensions.standardSpacing),
                             child: Text(AppText.expansionsPageExplanation),
                           ),
@@ -85,7 +85,7 @@ class _ExpansionsPageState extends State<ExpansionsPage> {
                             title: AppText.expansionsPageTitle,
                             count: expansions.length,
                             children: [
-                              if (expansions.isEmpty) const Text(AppText.expansionsEmpty),
+                              if (expansions.isEmpty) Text(AppText.expansionsEmpty),
                               PlayerStatisticsRow(
                                 title: AppText.expansionsAddNew,
                                 onTap: () async => _addNew(context),

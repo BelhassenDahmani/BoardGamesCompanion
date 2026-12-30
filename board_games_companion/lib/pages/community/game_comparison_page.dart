@@ -21,15 +21,19 @@ import 'champion_widgets.dart';
 import 'community_widgets.dart';
 
 enum _Sort {
-  winRate(AppText.gameCompareSortWinRate),
-  plays(AppText.gameCompareSortPlays),
-  best(AppText.gameCompareSortBest),
-  average(AppText.gameCompareSortAverage),
-  name(AppText.gameCompareSortName);
+  winRate,
+  plays,
+  best,
+  average,
+  name;
 
-  const _Sort(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        _Sort.winRate => AppText.gameCompareSortWinRate,
+        _Sort.plays => AppText.gameCompareSortPlays,
+        _Sort.best => AppText.gameCompareSortBest,
+        _Sort.average => AppText.gameCompareSortAverage,
+        _Sort.name => AppText.gameCompareSortName,
+      };
 }
 
 Future<void> openGameComparison(

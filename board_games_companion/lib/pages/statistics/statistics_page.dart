@@ -88,7 +88,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
         length: PlayerStatisticsPart.values.length + 5,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text(AppText.statisticsPageTitle, style: AppTheme.titleTextStyle),
+            title: Text(AppText.statisticsPageTitle, style: AppTheme.titleTextStyle),
             bottom: SectionTabBar(
               titles: [
                 AppText.reviewPageTitle,
@@ -146,7 +146,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
             if (me != null && player?.id != me.id)
               InkWell(
                 onTap: () => setState(() => _player = me),
-                child: const StatsFilterChip(
+                child: StatsFilterChip(
                   label: AppText.statisticsMe,
                   icon: AppIcons.thatIsMe,
                 ),
@@ -154,7 +154,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
           ],
         ),
         if (player == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
             child: Text(AppText.statisticsPickPlayer),
           )

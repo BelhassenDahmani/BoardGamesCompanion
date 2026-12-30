@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_language.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/constants.dart';
@@ -31,7 +32,7 @@ class AboutPageState extends BasePageState<AboutPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppText.aboutPageTitle, style: AppTheme.titleTextStyle),
+        title: Text(AppText.aboutPageTitle, style: AppTheme.titleTextStyle),
       ),
       body: SafeArea(
         child: Theme(
@@ -52,7 +53,7 @@ class AboutPageState extends BasePageState<AboutPage> {
                         ),
                       ),
                       const SliverToBoxAdapter(child: SectionText(text: AppText.appSlogan)),
-                      const SliverToBoxAdapter(child: SectionText(text: AppText.aboutPageBasedOn)),
+                      SliverToBoxAdapter(child: SectionText(text: AppText.aboutPageBasedOn)),
                       SliverPersistentHeader(
                         delegate: BgcSliverTitleHeaderDelegate.title(
                           primaryTitle: AppText.aboutPageContentAndDataSectionTitle,
@@ -104,7 +105,7 @@ class _ContentAndDataSection extends StatelessWidget {
               ),
             ),
           ),
-          const SectionText(text: AppText.aboutPageContentAndDataBggXmlApiTitle),
+          SectionText(text: AppText.aboutPageContentAndDataBggXmlApiTitle),
         ],
       ),
     );
@@ -126,8 +127,8 @@ class _LicensePageDetailsItem extends StatelessWidget {
             return Stack(
               children: <Widget>[
                 DetailsItem(
-                  title: 'Licenses',
-                  subtitle: 'Of the app and everything it is made of',
+                  title: tr('Licenses', 'Licences'),
+                  subtitle: tr('Of the app and everything it is made of', "De l'app et de tout ce qui la compose"),
                   onTap: () {
                     showLicensePage(
                       context: context,

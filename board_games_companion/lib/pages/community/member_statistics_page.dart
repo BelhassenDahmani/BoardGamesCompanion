@@ -148,7 +148,7 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
                     padding: EdgeInsets.all(Dimensions.doubleStandardSpacing),
                     child: LoadingIndicator(),
                   )
-                : const StatisticsCard(
+                : StatisticsCard(
                     title: AppText.memberStats,
                     children: [Text(AppText.memberStatsEmpty)],
                   );
@@ -170,7 +170,7 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
                   (widget.part ?? PlayerStatisticsPart.overview) == PlayerStatisticsPart.overview)
                 CrownsCard(crowns: crowns, playsStore: playsStore),
               if (player == null)
-                const StatisticsCard(
+                StatisticsCard(
                   title: AppText.memberStats,
                   children: [Text(AppText.memberStatsEmpty)],
                 )

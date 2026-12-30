@@ -61,7 +61,7 @@ class _FingerPickerPageState extends State<FingerPickerPage> with SingleTickerPr
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.fingerPickerTitle, style: AppTheme.titleTextStyle),
+          title: Text(AppText.fingerPickerTitle, style: AppTheme.titleTextStyle),
         ),
         body: SafeArea(
           child: Column(

@@ -7,6 +7,7 @@ import 'community_client.dart';
 import 'community_notifications.dart';
 import 'community_notifier.dart';
 import 'file_service.dart';
+import 'language_service.dart';
 
 const String _taskName = 'community-news';
 
@@ -37,6 +38,7 @@ void checkCommunityNews() => Workmanager().executeTask((_, __) async {
       DartPluginRegistrant.ensureInitialized();
       try {
         final fileService = FileService();
+        await loadLanguage(fileService);
         final client = CommunityClient(fileService);
         await client.load();
         final notifications = CommunityNotifications();

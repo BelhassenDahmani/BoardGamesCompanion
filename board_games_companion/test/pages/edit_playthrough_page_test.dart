@@ -109,7 +109,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       try {
         await pumpPage(tester);
-        const title = AppText.editPlaythroughPageUnsavedChangesDialogTitle;
+        final title = AppText.editPlaythroughPageUnsavedChangesDialogTitle;
 
         await tester.tap(find.byIcon(AppIcons.close).first);
         await tester.pumpAndSettle();

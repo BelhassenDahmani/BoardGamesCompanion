@@ -50,7 +50,7 @@ class PlayerPlaysPage extends StatefulWidget {
 }
 
 class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
-  static final DateFormat _dateFormat = DateFormat('d MMM y');
+  static DateFormat get _dateFormat => DateFormat('d MMM y');
 
   late PlayStatsFilter _filter = widget.initialFilter;
   _ResultFilter _resultFilter = _ResultFilter.all;

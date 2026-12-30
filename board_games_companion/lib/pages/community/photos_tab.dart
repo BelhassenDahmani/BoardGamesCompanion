@@ -47,7 +47,7 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
   static const double _maxPhotoWidth = 180;
   static const int _photoCacheWidth = 400;
   static const int _allYears = 0;
-  static final DateFormat _monthFormat = DateFormat('MMMM');
+  static DateFormat get _monthFormat => DateFormat('MMMM');
 
   late final _searchController = TextEditingController(text: widget.initialSearch);
   String _gameName = '';

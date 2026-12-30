@@ -42,7 +42,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> with CommunityAct
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.passwordResetTitle, style: AppTheme.titleTextStyle),
+          title: Text(AppText.passwordResetTitle, style: AppTheme.titleTextStyle),
         ),
         body: SafeArea(
           child: PageContainer(
@@ -52,7 +52,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> with CommunityAct
                 StatisticsCard(
                   title: AppText.passwordResetTitle,
                   children: [
-                    const Text(AppText.passwordResetIntro),
+                    Text(AppText.passwordResetIntro),
                     CommunityTextField(
                       controller: _emailController,
                       label: AppText.communityEmail,

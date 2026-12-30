@@ -165,11 +165,11 @@ Future<bool> confirmMove(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
+            child: Text(AppText.cancel, style: TextStyle(color: AppColors.accentColor)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
+            child: Text(
               AppText.expansionsMove,
               style: TextStyle(color: AppColors.accentColor),
             ),

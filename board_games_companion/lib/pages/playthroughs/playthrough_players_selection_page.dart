@@ -67,7 +67,7 @@ class _PlahtyroughPlayersSelectionPageState extends State<PlahtyroughPlayersSele
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             AppText.playthroughPlayersSelectionPageTitle,
             style: AppTheme.titleTextStyle,
           ),

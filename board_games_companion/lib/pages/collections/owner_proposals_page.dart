@@ -45,7 +45,7 @@ class _OwnerProposalsPageState extends State<OwnerProposalsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.ownersProposalsTitle, style: AppTheme.titleTextStyle),
+          title: Text(AppText.ownersProposalsTitle, style: AppTheme.titleTextStyle),
         ),
         body: SafeArea(
           child: PageContainer(
@@ -63,14 +63,14 @@ class _OwnerProposalsPageState extends State<OwnerProposalsPage> {
                 return ListView(
                   padding: const EdgeInsets.all(Dimensions.standardSpacing),
                   children: [
-                    const Text(AppText.ownersProposalsHint),
+                    Text(AppText.ownersProposalsHint),
                     BgcSearchField(
                       controller: _searchController,
                       hintText: AppText.collectionsSearchHintText,
                       onChanged: (_) => setState(() {}),
                     ),
                     if (proposals.isEmpty)
-                      const Text(AppText.ownersProposalsNone)
+                      Text(AppText.ownersProposalsNone)
                     else if (_searchController.text.trim().isEmpty)
                       Center(
                         child: ElevatedIconButton(

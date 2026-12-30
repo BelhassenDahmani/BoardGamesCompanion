@@ -249,7 +249,7 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                   ),
                   child: const SizedBox.shrink(),
                 ),
-                generatingScreenshot: () => const LoadingOverlay(
+                generatingScreenshot: () => LoadingOverlay(
                   title: AppText.homePageCollectionScreenshotGenerationTitle,
                   child: SizedBox.shrink(),
                 ),

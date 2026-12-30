@@ -92,7 +92,7 @@ class _Header extends StatelessWidget {
       TextSpan(
         children: <InlineSpan>[
           TextSpan(text: playerName ?? ''),
-          const TextSpan(text: AppText.enterScoreSheetPlayerScoredText),
+          TextSpan(text: AppText.enterScoreSheetPlayerScoredText),
           TextSpan(
             text: score.toStringAsFixed(0),
             style: AppTheme.theme.textTheme.displayLarge!.copyWith(

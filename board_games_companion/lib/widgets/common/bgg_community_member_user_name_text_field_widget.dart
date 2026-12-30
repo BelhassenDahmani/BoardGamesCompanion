@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 
 class BggCommunityMemberUserNameTextField extends StatelessWidget {
@@ -18,8 +19,8 @@ class BggCommunityMemberUserNameTextField extends StatelessWidget {
     return TextField(
       controller: _controller,
       style: AppTheme.defaultTextFieldStyle,
-      decoration: const InputDecoration(
-        hintText: "Enter your BGG's username",
+      decoration: InputDecoration(
+        hintText: AppText.importBggUsernameHint,
       ),
       onSubmitted: (username) {
         _onSubmit();

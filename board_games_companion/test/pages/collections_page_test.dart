@@ -67,7 +67,7 @@ void main() {
 
   testWidgets('GIVEN the games WHEN changing the layout THEN they become rows', (tester) async {
     await pump(tester);
-    for (final (from, to) in const [
+    for (final (from, to) in [
       (AppText.gamesLayoutPhotos, AppText.gamesLayoutSmallPhotos),
       (AppText.gamesLayoutSmallPhotos, AppText.gamesLayoutList),
     ]) {
@@ -108,7 +108,7 @@ void main() {
     await choose(tester, AppText.ownersByGame, AppText.ownersByFriend);
     expect(find.text('Sami (1)'), findsOneWidget);
     expect(find.text('${AppText.ownersUnknown} (1)'), findsOneWidget);
-    for (final (from, to) in const [
+    for (final (from, to) in [
       (AppText.gamesLayoutPhotos, AppText.gamesLayoutSmallPhotos),
       (AppText.gamesLayoutSmallPhotos, AppText.gamesLayoutPhotos),
     ]) {

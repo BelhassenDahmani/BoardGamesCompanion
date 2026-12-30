@@ -52,7 +52,7 @@ class _CommunitySettingsPageState extends State<CommunitySettingsPage>
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.communitySettings, style: AppTheme.titleTextStyle),
+          title: Text(AppText.communitySettings, style: AppTheme.titleTextStyle),
         ),
         body: SafeArea(
           child: PageContainer(
@@ -60,7 +60,7 @@ class _CommunitySettingsPageState extends State<CommunitySettingsPage>
               builder: (_) {
                 final community = store.community(_id);
                 if (community == null) {
-                  return const Center(child: Text(AppText.communityClosed));
+                  return Center(child: Text(AppText.communityClosed));
                 }
 
                 final isMine = community.ownerId == store.me?.id;
@@ -139,7 +139,7 @@ class _CommunitySettingsPageState extends State<CommunitySettingsPage>
             onTap: () async {
               final messenger = ScaffoldMessenger.of(context);
               await Clipboard.setData(ClipboardData(text: code));
-              messenger.showSnackBar(const SnackBar(content: Text(AppText.communityCopyCode)));
+              messenger.showSnackBar(SnackBar(content: Text(AppText.communityCopyCode)));
             },
           ),
           PlayerStatisticsRow(

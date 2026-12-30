@@ -36,18 +36,18 @@ class _OwnersDialogState extends State<OwnersDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text(AppText.ownersPick),
+        title: Text(AppText.ownersPick),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView(
             shrinkWrap: true,
             children: [
               Text(widget.gameName, style: AppTheme.theme.textTheme.bodyLarge),
-              if (widget.candidates.isEmpty) const Text(AppText.ownersNoPlayers),
+              if (widget.candidates.isEmpty) Text(AppText.ownersNoPlayers),
               if (widget.candidates.length > _maxPlayersWithoutSearch)
                 TextField(
                   style: AppTheme.defaultTextFieldStyle,
-                  decoration: const InputDecoration(hintText: AppText.playerPageSearchHintText),
+                  decoration: InputDecoration(hintText: AppText.playerPageSearchHintText),
                   onChanged: (query) => setState(() => _query = query),
                 ),
               for (final owner in widget.candidates)

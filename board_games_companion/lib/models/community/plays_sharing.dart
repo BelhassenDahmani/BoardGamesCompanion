@@ -2,12 +2,19 @@ import '../../common/app_text.dart';
 
 /// What a community sees of the plays of the user.
 enum PlaysSharing {
-  all(AppText.sharingAll, AppText.sharingAllHint),
-  withMembers(AppText.sharingMembers, AppText.sharingMembersHint),
-  nothing(AppText.sharingNothing, AppText.sharingNothingHint);
+  all,
+  withMembers,
+  nothing;
 
-  const PlaysSharing(this.title, this.hint);
+  String get title => switch (this) {
+        PlaysSharing.all => AppText.sharingAll,
+        PlaysSharing.withMembers => AppText.sharingMembers,
+        PlaysSharing.nothing => AppText.sharingNothing,
+      };
 
-  final String title;
-  final String hint;
+  String get hint => switch (this) {
+        PlaysSharing.all => AppText.sharingAllHint,
+        PlaysSharing.withMembers => AppText.sharingMembersHint,
+        PlaysSharing.nothing => AppText.sharingNothingHint,
+      };
 }

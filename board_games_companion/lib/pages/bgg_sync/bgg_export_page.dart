@@ -78,7 +78,7 @@ class _BggExportPageState extends State<BggExportPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(AppText.bggExportPageTitle, style: AppTheme.titleTextStyle),
+          title: Text(AppText.bggExportPageTitle, style: AppTheme.titleTextStyle),
         ),
         body: SafeArea(
           child: PageContainer(child: SizedBox.expand(child: _content(context))),
@@ -94,7 +94,7 @@ class _BggExportPageState extends State<BggExportPage> {
     }
 
     if (_games == null || _plays == null) {
-      return const Column(
+      return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           LoadingIndicator(),
@@ -113,7 +113,7 @@ class _BggExportPageState extends State<BggExportPage> {
         .toList();
     return ListView(
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(Dimensions.standardSpacing),
           child: Text(AppText.bggExportExplanation),
         ),
@@ -126,7 +126,7 @@ class _BggExportPageState extends State<BggExportPage> {
           title: AppText.bggExportGames,
           count: games.length,
           children: [
-            if (games.isEmpty) const Text(AppText.bggExportNothing),
+            if (games.isEmpty) Text(AppText.bggExportNothing),
             for (final game in games)
               PlayerStatisticsRow(title: game.name, onTap: () => _openGame(context, game.id)),
           ],
@@ -135,7 +135,7 @@ class _BggExportPageState extends State<BggExportPage> {
           title: AppText.bggExportPlays,
           count: plays.length,
           children: [
-            if (plays.isEmpty) const Text(AppText.bggExportNothing),
+            if (plays.isEmpty) Text(AppText.bggExportNothing),
             for (final play in plays)
               PlayerStatisticsRow(
                 title: widget.boardGamesStore.allBoardGamesMap[play.boardGameId]!.name,
@@ -219,7 +219,7 @@ class _BggExportPageState extends State<BggExportPage> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         behavior: SnackBarBehavior.floating,
         content: Text(AppText.bggExportCopied),
       ),

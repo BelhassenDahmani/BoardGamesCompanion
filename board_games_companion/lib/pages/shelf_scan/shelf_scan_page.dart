@@ -64,7 +64,8 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
   static const int _maxPhotos = 10;
 
   /// The last choice, when the right game isn't among the ones that were found.
-  static const _otherName = BoardGameSearchResultDto(id: '', name: AppText.shelfOtherName);
+  static BoardGameSearchResultDto get _otherName =>
+      BoardGameSearchResultDto(id: '', name: AppText.shelfOtherName);
   static const double _previewSize = 110;
 
   /// Small print has to stay readable.
@@ -112,7 +113,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         canPop: !_isBusy,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text(AppText.shelfPageTitle, style: AppTheme.titleTextStyle),
+            title: Text(AppText.shelfPageTitle, style: AppTheme.titleTextStyle),
           ),
           body: SafeArea(
             child: PageContainer(
@@ -163,7 +164,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
   Widget _key() => StatisticsCard(
         title: AppText.shelfKeyTitle,
         children: [
-          const Text(AppText.shelfKeyBody),
+          Text(AppText.shelfKeyBody),
           const SizedBox(height: Dimensions.standardSpacing),
           PlayerStatisticsRow(
             leading: const AppIcon(AppIcons.openOutside),
@@ -515,7 +516,7 @@ class _ShelfScanPageState extends State<ShelfScanPage> {
         count: _missing.length,
         children: [
           if (_missing.isEmpty)
-            const Text(AppText.shelfNothingMissing)
+            Text(AppText.shelfNothingMissing)
           else
             Text(AppText.shelfMissingHint, style: AppTheme.theme.textTheme.titleMedium),
           if (matches.length > 1)
@@ -793,7 +794,7 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text(AppText.shelfCorrect),
+        title: Text(AppText.shelfCorrect),
         content: CommunityTextField(controller: _controller, label: AppText.shelfCorrectLabel),
         actions: [
           CommunityTextButton(

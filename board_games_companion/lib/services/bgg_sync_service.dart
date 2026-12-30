@@ -54,7 +54,7 @@ class BggSyncService {
       final document = await _get('xmlapi2/plays', {'username': username, 'page': '$page'});
       final root = document.rootElement;
       if (root.name.local != 'plays') {
-        throw const BggSyncException(AppText.bggSyncUserNotFound);
+        throw BggSyncException(AppText.bggSyncUserNotFound);
       }
 
       total = int.tryParse(root.getAttribute('total') ?? '') ?? 0;
@@ -71,7 +71,7 @@ class BggSyncService {
   Future<Set<String>> fetchOwnedGameIds(String username) async {
     final document = await _get('xmlapi2/collection', {'username': username, 'own': '1'});
     if (document.rootElement.name.local != 'items') {
-      throw const BggSyncException(AppText.bggSyncUserNotFound);
+      throw BggSyncException(AppText.bggSyncUserNotFound);
     }
 
     return document.rootElement
@@ -83,7 +83,7 @@ class BggSyncService {
 
   Future<XmlDocument> _get(String path, Map<String, String> queryParameters) async {
     if (!_tokenService.hasToken) {
-      throw const BggSyncException(AppText.bggSyncTokenMissing);
+      throw BggSyncException(AppText.bggSyncTokenMissing);
     }
 
     for (var attempt = 1; attempt <= _maxNumberOfAttempts; attempt++) {
@@ -93,11 +93,11 @@ class BggSyncService {
             .get(Uri.https(_host, path, queryParameters), headers: _tokenService.headers)
             .timeout(_timeout);
       } on SocketException {
-        throw const BggSyncException(AppText.bggSyncNoConnection);
+        throw BggSyncException(AppText.bggSyncNoConnection);
       } on ClientException {
-        throw const BggSyncException(AppText.bggSyncNoConnection);
+        throw BggSyncException(AppText.bggSyncNoConnection);
       } on TimeoutException {
-        throw const BggSyncException(AppText.bggSyncNoConnection);
+        throw BggSyncException(AppText.bggSyncNoConnection);
       }
 
       switch (response.statusCode) {
@@ -105,22 +105,22 @@ class BggSyncService {
           try {
             return XmlDocument.parse(response.body);
           } on XmlException {
-            throw const BggSyncException(AppText.bggSyncUnexpectedAnswer);
+            throw BggSyncException(AppText.bggSyncUnexpectedAnswer);
           }
         case HttpStatus.unauthorized:
         case HttpStatus.forbidden:
-          throw const BggSyncException(AppText.bggSyncTokenRefused);
+          throw BggSyncException(AppText.bggSyncTokenRefused);
         // BGG prepares the answer in the background or asks to slow down
         case HttpStatus.accepted:
         case HttpStatus.tooManyRequests:
         case >= HttpStatus.internalServerError:
           await Future<void>.delayed(delayBetweenRequests * attempt);
         default:
-          throw const BggSyncException(AppText.bggSyncUnexpectedAnswer);
+          throw BggSyncException(AppText.bggSyncUnexpectedAnswer);
       }
     }
 
-    throw const BggSyncException(AppText.bggSyncBusy);
+    throw BggSyncException(AppText.bggSyncBusy);
   }
 }
 

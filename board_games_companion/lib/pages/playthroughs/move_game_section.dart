@@ -82,7 +82,7 @@ class _MoveGameSectionState extends State<MoveGameSection> with CommunityActions
         sprintf(AppText.moveGameConfirmFormat, [plays, game.name]),
         style: AppTheme.theme.textTheme.bodyMedium,
       ),
-      options: const [
+      options: [
         MenuOption(
           value: true,
           title: AppText.moveGameAll,

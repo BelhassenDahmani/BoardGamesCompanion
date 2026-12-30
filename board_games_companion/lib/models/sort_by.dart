@@ -3,6 +3,7 @@
 import 'package:hive/hive.dart';
 import 'package:mobx/mobx.dart';
 
+import '../common/app_language.dart';
 import '../common/enums/order_by.dart';
 import '../common/enums/sort_by_option.dart';
 import '../common/hive_boxes.dart';
@@ -22,21 +23,21 @@ abstract class _SortBy with Store {
   String get name {
     switch (sortByOption) {
       case SortByOption.Name:
-        return 'Name';
+        return tr('Name', 'Nom');
       case SortByOption.YearPublished:
-        return 'Year published';
+        return tr('Year published', 'Année de sortie');
       case SortByOption.LastUpdated:
-        return 'Last updated';
+        return tr('Last updated', 'Dernière mise à jour');
       case SortByOption.Rank:
-        return 'Rank';
+        return tr('Rank', 'Rang');
       case SortByOption.NumberOfPlayers:
-        return 'Number of players';
+        return tr('Number of players', 'Nombre de joueurs');
       case SortByOption.Playtime:
-        return 'Playtime';
+        return tr('Playtime', 'Durée');
       case SortByOption.Rating:
-        return 'Rating';
+        return tr('Rating', 'Note');
       case SortByOption.MostRecentlyPlayed:
-        return 'Most recently played';
+        return tr('Most recently played', 'Joués récemment');
     }
   }
 
