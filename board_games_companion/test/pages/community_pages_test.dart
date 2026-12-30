@@ -962,6 +962,17 @@ void main() {
     await settle(tester);
     expect(find.text('${AppText.crownsLeaderboard} ${year - 1}'), findsOneWidget);
     expect(find.textContaining('Games: 2, crowns: 2'), findsOneWidget);
+
+    await tester.tap(find.text('${year - 1}'));
+    await settle(tester);
+    await tester.tap(find.text(AppText.playStatsFilterPeriodAllTime).last);
+    await settle(tester);
+    expect(
+      find.text('${AppText.crownsLeaderboard} ${AppText.crownsAllTime}'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Games: 3, crowns:'), findsOneWidget);
+    expect(find.textContaining('Champion of'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
