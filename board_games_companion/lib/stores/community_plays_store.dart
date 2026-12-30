@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:mobx/mobx.dart';
 import 'package:uuid/uuid.dart';
 
-import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/community/game_champion.dart';
 import '../models/community/plays_sharing.dart';
@@ -104,22 +103,8 @@ class CommunityPlaysStore {
           ?.plays ??
       const [];
 
-  /// The photo of a game, from this phone or from somebody in a community.
-  String? photoOf(String gameName) {
-    final name = normalizeName(gameName);
-    return _boardGamesStore.allBoardGames
-            .where((game) => normalizeName(game.name) == name)
-            .map((game) => game.thumbnailUrl)
-            .nonNulls
-            .firstOrNull ??
-        _communityStore.communities
-            .expand((community) =>
-                _communityStore.details(community.id)?.games ?? const <CommunityGame>[])
-            .where((game) => normalizeName(game.name) == name)
-            .map((game) => game.imageUrl)
-            .nonNulls
-            .firstOrNull;
-  }
+  String? photoOf(String gameName, {String? gameId, String? playPhoto}) =>
+      _communityStore.photoOf(gameName, gameId: gameId, playPhoto: playPhoto);
 
   /// The plays that the user can see in all of their communities.
   Iterable<SharedPlay> get allPlays => _communityStore.communities

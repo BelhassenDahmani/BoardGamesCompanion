@@ -230,7 +230,11 @@ class _CrownsCardState extends State<CrownsCard> {
                   GameEntry(
                     id: crown.gameName,
                     name: crown.gameName,
-                    imageUrl: widget.playsStore.photoOf(crown.gameName),
+                    imageUrl: widget.playsStore.photoOf(
+                      crown.gameName,
+                      gameId: crown.gameId,
+                      playPhoto: crown.imageUrl,
+                    ),
                     badge: const CrownIcon(size: _crownSize),
                     details: formatWinsOutOf(crown.record),
                     value: formatWinRate(crown.record),

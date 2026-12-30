@@ -43,6 +43,8 @@ class GameChampion {
     required this.gameName,
     required this.record,
     this.year,
+    this.gameId,
+    this.imageUrl,
   });
 
   final CommunityUser user;
@@ -51,4 +53,6 @@ class GameChampion {
 
   /// Null for all of them.
   final int? year;
+  final String? gameId;
+  final String? imageUrl;
 }

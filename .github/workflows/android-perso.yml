@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Shown to the users. Android goes by the build number, which always goes up.
-  APP_VERSION: '1.1'
+  APP_VERSION: '1.2'
 
 jobs:
   build:

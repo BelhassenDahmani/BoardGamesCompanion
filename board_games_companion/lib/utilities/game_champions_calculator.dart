@@ -47,6 +47,8 @@ Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays, int
         gameName: gameName,
         record: best.value,
         year: year,
+        gameId: gameId,
+        imageUrl: converted.boardGamesById[gameId]!.thumbnailUrl,
       );
     }
   }

@@ -2,12 +2,15 @@ import 'dart:convert';
 
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/models/community/community_models.dart';
+import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/services/bgg_token_service.dart';
 import 'package:board_games_companion/services/community_client.dart';
 import 'package:board_games_companion/stores/community_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
+import 'package:mobx/mobx.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../mocks/fake_community_server.dart';
 
@@ -96,6 +99,22 @@ void main() {
       ownImages: {'1': 'own', '2': 'own', '3': ''},
     );
     expect(games.map((game) => game.imageUrl), ['shared', 'own', null]);
+  });
+
+  test('GIVEN games with the same name WHEN looking for the photo THEN the own one comes first', () {
+    final boardGamesStore = server.data.boardGamesStore;
+    const other = BoardGameDetails(id: '1', name: 'Inferno', thumbnailUrl: 'other');
+    const mine = BoardGameDetails(id: '2', name: 'Inferno', thumbnailUrl: 'mine', isOwned: true);
+    when(() => boardGamesStore.allBoardGames).thenReturn(ObservableList.of([other, mine]));
+    expect(server.store.photoOf('Inferno'), 'mine');
+    expect(server.store.photoOf('inferno ', gameId: '1', playPhoto: 'play'), 'mine');
+
+    // Without an own one it's the game that was played
+    when(() => boardGamesStore.allBoardGames).thenReturn(ObservableList.of([other]));
+    expect(server.store.photoOf('Inferno', gameId: '1', playPhoto: 'play'), 'other');
+    expect(server.store.photoOf('Inferno', gameId: '3', playPhoto: 'play'), 'play');
+    expect(server.store.photoOf('Inferno'), 'other');
+    expect(server.store.photoOf('Azul'), isNull);
   });
 
   test('GIVEN a session WHEN the app starts again THEN the user is still signed in', () async {

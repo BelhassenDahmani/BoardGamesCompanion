@@ -340,7 +340,11 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
     return GameEntry(
       id: game.boardGame.id,
       name: name,
-      imageUrl: widget.playsStore.photoOf(name) ?? game.boardGame.thumbnailUrl,
+      imageUrl: widget.playsStore.photoOf(
+        name,
+        gameId: game.boardGame.id,
+        playPhoto: game.boardGame.thumbnailUrl,
+      ),
       value: formatPlays(game.plays),
       badge: champion == null
           ? null

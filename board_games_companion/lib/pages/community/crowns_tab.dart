@@ -213,7 +213,11 @@ class _CrownsTabState extends State<CrownsTab> {
     return GameEntry(
       id: standing.gameId,
       name: standing.gameName,
-      imageUrl: widget.playsStore.photoOf(standing.gameName) ?? standing.imageUrl,
+      imageUrl: widget.playsStore.photoOf(
+        standing.gameName,
+        gameId: standing.gameId,
+        playPhoto: standing.imageUrl,
+      ),
       badge: standing.hasChampion ? CrownedAvatar(user: _userOf(standing)) : null,
       hasBadgeBox: false,
       value: standing.hasChampion ? name : '',

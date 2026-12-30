@@ -87,18 +87,36 @@ class CommunityStore {
   CommunityDetails? details(String communityId) => _details[communityId];
 
   /// The photo of the game on the table, from the community or from this phone.
-  String? imageUrlOf(GameTable table) {
-    final name = normalizeName(table.gameName);
-    for (final game in details(table.communityId)?.games ?? const <CommunityGame>[]) {
-      if (game.imageUrl != null &&
-          (game.ids.contains(table.gameId) || normalizeName(game.name) == name)) {
-        return game.imageUrl;
-      }
-    }
+  String? imageUrlOf(GameTable table) => photoOf(table.gameName, gameId: table.gameId);
 
-    return _boardGamesStore.allBoardGames
-        .firstWhereOrNull((game) => game.id == table.gameId || normalizeName(game.name) == name)
-        ?.thumbnailUrl;
+  /// The photo of a game, the same one as in the collections of the user.
+  ///
+  /// Different games may have the same name, and this phone also knows games that nobody here has,
+  /// so those come last. [playPhoto] is the one that came with the plays.
+  String? photoOf(String gameName, {String? gameId, String? playPhoto}) {
+    final name = normalizeName(gameName);
+    bool hasPhoto(String? url) => url != null && url.isNotEmpty;
+    final knownGames = _boardGamesStore.allBoardGames
+        .where((game) =>
+            hasPhoto(game.thumbnailUrl) &&
+            (game.id == gameId || normalizeName(game.name) == name))
+        // The exact game first
+        .sortedBy<num>((game) => game.id == gameId ? 0 : 1);
+    String? photoWhere(bool Function(BoardGameDetails game) test) =>
+        knownGames.firstWhereOrNull(test)?.thumbnailUrl;
+
+    return photoWhere((game) => game.isOwned ?? false) ??
+        photoWhere((game) => game.isInAnyCollection) ??
+        communities
+            .expand((community) => details(community.id)?.games ?? const <CommunityGame>[])
+            .where((game) =>
+                hasPhoto(game.imageUrl) &&
+                (game.ids.contains(gameId) || normalizeName(game.name) == name))
+            .firstOrNull
+            ?.imageUrl ??
+        photoWhere((game) => game.id == gameId) ??
+        (hasPhoto(playPhoto) ? playPhoto : null) ??
+        knownGames.firstOrNull?.thumbnailUrl;
   }
 
   /// Whether the user owns the game, shared or not.
