@@ -127,8 +127,19 @@ abstract class _PlaythroughsLogGameViewModel with Store {
 
   @action
   void setSelectedPlayers(List<Player> selectedPlayers) {
+    final oldPlayerScores = playersState.maybeWhen(
+      playersSelected: (_, playerScores) => playerScores,
+      orElse: () => const <String, PlayerScore>{},
+    );
     final playerScores = <String, PlayerScore>{};
     for (final player in selectedPlayers) {
+      // Whoever stays keeps the score
+      final oldPlayerScore = oldPlayerScores[player.id];
+      if (oldPlayerScore != null) {
+        playerScores[player.id] = oldPlayerScore;
+        continue;
+      }
+
       final score = Score(
         id: const Uuid().v4(),
         playerId: player.id,
@@ -263,6 +274,15 @@ abstract class _PlaythroughsLogGameViewModel with Store {
   void setPlaythroughTimeline(PlaythroughTimeline playthroughTimeline) =>
       this.playthroughTimeline = playthroughTimeline;
   Future<void> _loadPlayers() async {
+    final hasSelectedPlayers = playersState.maybeWhen(
+      playersSelected: (_, __) => true,
+      orElse: () => false,
+    );
+    if (hasSelectedPlayers) {
+      await _playersStore.loadPlayers();
+      return;
+    }
+
     playersState = const PlaythroughsLogGamePlayers.loading();
 
     await _playersStore.loadPlayers();

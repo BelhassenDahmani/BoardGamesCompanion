@@ -1,3 +1,11 @@
+import 'package:board_games_companion/models/hive/player.dart';
+import 'package:board_games_companion/models/player_score.dart';
+import 'package:board_games_companion/models/playthroughs/playthrough_players_selection_result.dart';
+import 'package:board_games_companion/pages/player/player_page.dart';
+import 'package:board_games_companion/pages/playthroughs/playthrough_players_selection_page.dart';
+import 'package:board_games_companion/widgets/common/bgc_checkbox.dart';
+import 'package:mobx/mobx.dart' show ObservableList;
+import 'package:mocktail/mocktail.dart';
 import 'package:board_games_companion/common/app_icons.dart';
 import 'package:board_games_companion/common/app_text.dart';
 import 'package:board_games_companion/common/app_theme.dart';
@@ -35,7 +43,28 @@ void main() {
       ..physicalSize = Size(width, 900)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(theme: AppTheme.theme, home: page));
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.theme,
+      home: page,
+      onGenerateRoute: (settings) => switch (settings.name) {
+        PlahtyroughPlayersSelectionPage.pageRoute =>
+          MaterialPageRoute<PlaythroughPlayersSelectionResult?>(
+            settings: settings,
+            builder: (_) => data.playersPage(settings.arguments! as List<Player>),
+          ),
+        // Creating a player
+        PlayerPage.pageRoute => MaterialPageRoute<dynamic>(
+            settings: settings,
+            builder: (_) {
+              when(() => data.playersStore.players).thenReturn(
+                ObservableList.of([...PlayTestData.players, const Player(id: 'new', name: 'Newbie')]),
+              );
+              return const Scaffold(body: BackButton());
+            },
+          ),
+        _ => null,
+      },
+    ));
     await settle(tester);
   }
 
@@ -132,6 +161,41 @@ void main() {
     await settle(tester);
     expect(find.text(AppText.playthroughsLogGameSubmitButtonText), findsOneWidget);
     expect(find.text(AppText.logGameSetDuration), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN players at the table WHEN changing one THEN the others stay with their scores',
+      (tester) async {
+    await pump(tester, data.logPage(players: PlayTestData.players.take(2).toList()));
+    PlayerScore scoreOf(String id) => data.logViewModel.playersState.maybeWhen(
+          playersSelected: (_, playerScores) => playerScores[id]!,
+          orElse: () => throw StateError('Nobody is selected'),
+        );
+    data.logViewModel.updatePlayerScore(scoreOf('awa'), 42);
+    await settle(tester);
+
+    await tester.tap(find.text(AppText.logGameChangePlayers));
+    await settle(tester);
+    final checkboxes = tester.widgetList<BgcCheckbox>(find.byType(BgcCheckbox));
+    expect(checkboxes.map((checkbox) => checkbox.isChecked), [true, true, false]);
+    await tester.tap(find.byType(BgcCheckbox).at(1));
+    await tester.tap(find.byType(BgcCheckbox).at(2));
+    await settle(tester);
+    await tester.tap(find.byIcon(AppIcons.check));
+    await settle(tester);
+    expect(find.text('Awakarma'), findsOneWidget);
+    expect(find.text('Sami'), findsOneWidget);
+    expect(find.text('NYX'), findsNothing);
+    expect(scoreOf('awa').score.score, 42);
+
+    await tester.tap(find.text(AppText.logGameNewPlayer));
+    await settle(tester);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    for (final name in ['Awakarma', 'Sami', 'Newbie']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(scoreOf('awa').score.score, 42);
     expect(tester.takeException(), isNull);
   });
 

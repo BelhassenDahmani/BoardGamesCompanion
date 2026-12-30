@@ -490,11 +490,15 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
 
           case PlahtyroughPlayersSelectionPage.pageRoute:
             final viewModel = getIt<PlaythroughPlayersSelectionViewModel>();
+            final selectedPlayers = routeSettings.arguments as List<Player>? ?? const [];
 
             return MaterialPageRoute<PlaythroughPlayersSelectionResult?>(
               settings: routeSettings,
               builder: (BuildContext context) =>
-                  PlahtyroughPlayersSelectionPage(viewModel: viewModel),
+                  PlahtyroughPlayersSelectionPage(
+                viewModel: viewModel,
+                selectedPlayers: selectedPlayers,
+              ),
             );
 
           case PlaythroughMigrationPage.pageRoute:

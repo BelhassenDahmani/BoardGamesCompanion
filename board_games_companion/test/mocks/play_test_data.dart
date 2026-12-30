@@ -22,6 +22,8 @@ import 'package:mocktail/mocktail.dart';
 import 'analytics_service_mock.dart';
 import 'expansions_test_data.dart';
 import 'game_playthroughs_details_store_mock.dart';
+import 'package:board_games_companion/pages/playthroughs/playthrough_players_selection_page.dart';
+import 'package:board_games_companion/pages/playthroughs/playthrough_players_selection_view_model.dart';
 import 'players_store_mock.dart';
 
 class _FakeDetails extends Fake implements PlaythroughDetails {}
@@ -35,6 +37,8 @@ class PlayTestData {
       thumbnailUrl: 'assets/icons/eagle.png',
     );
     when(() => playersStore.players).thenReturn(ObservableList.of(players));
+    when(() => playersStore.activePlayers).thenReturn(players);
+    when(() => data.playthroughsStore.finishedPlaythroughs).thenReturn(const []);
     when(() => playersStore.loadPlayers()).thenAnswer((_) async {});
     when(() => detailsStore.boardGameId).thenReturn('1');
     when(() => detailsStore.gameClassification).thenReturn(GameClassification.Score);
@@ -63,6 +67,11 @@ class PlayTestData {
   late final logViewModel =
       PlaythroughsLogGameViewModel(playersStore, detailsStore, MockAnalyticsService());
   PlaythroughDetails? saved;
+
+  Widget playersPage(List<Player> selectedPlayers) => PlahtyroughPlayersSelectionPage(
+        viewModel: PlaythroughPlayersSelectionViewModel(playersStore, data.playthroughsStore),
+        selectedPlayers: selectedPlayers,
+      );
 
   Widget logPage({List<Player> players = players}) => Scaffold(
         body: PlaythroughsLogGamePage(

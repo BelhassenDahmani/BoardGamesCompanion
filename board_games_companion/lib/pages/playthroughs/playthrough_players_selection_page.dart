@@ -21,10 +21,14 @@ import 'playthrough_players_selection_view_model.dart';
 class PlahtyroughPlayersSelectionPage extends StatefulWidget {
   const PlahtyroughPlayersSelectionPage({
     required this.viewModel,
+    this.selectedPlayers = const [],
     super.key,
   });
 
   final PlaythroughPlayersSelectionViewModel viewModel;
+
+  /// Whoever was picked before, ticked and shown first.
+  final List<Player> selectedPlayers;
 
   static const String pageRoute = '/playthroughPlayersSelection';
 
@@ -50,6 +54,9 @@ class _PlahtyroughPlayersSelectionPageState extends State<PlahtyroughPlayersSele
   void initState() {
     super.initState();
 
+    for (final player in widget.selectedPlayers) {
+      widget.viewModel.togglePlayerSelection(player);
+    }
     widget.viewModel.loadPlayers();
   }
 
@@ -93,7 +100,9 @@ class _PlahtyroughPlayersSelectionPageState extends State<PlahtyroughPlayersSele
                       ),
                       Expanded(
                         child: _Players(
-                          players: sortPlayers(players, _sort, widget.viewModel.playthroughs),
+                          players: _selectedFirst(
+                            sortPlayers(players, _sort, widget.viewModel.playthroughs),
+                          ),
                           selectedPlayersMap: widget.viewModel.selectedPlayersMap,
                           numberOfPlayerColumns: _numberOfPlayerColumns,
                           playerAvatarSize: playerAvatarSize,
@@ -120,6 +129,15 @@ class _PlahtyroughPlayersSelectionPageState extends State<PlahtyroughPlayersSele
         ),
       ),
     );
+  }
+
+  /// Goes by the earlier choice, so that nobody moves away under the finger.
+  List<Player> _selectedFirst(List<Player> players) {
+    final selectedIds = widget.selectedPlayers.map((player) => player.id).toSet();
+    return [
+      ...players.where((player) => selectedIds.contains(player.id)),
+      ...players.where((player) => !selectedIds.contains(player.id)),
+    ];
   }
 
   void _navigateBack() {

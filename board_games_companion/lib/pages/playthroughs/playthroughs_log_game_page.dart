@@ -240,7 +240,9 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
         ),
       );
 
+  /// Whoever is new sits down next to the others.
   Future<void> _handleCreatePlayer() async {
+    final knownIds = viewModel.players.map((player) => player.id).toSet();
     await Navigator.pushNamed(
       context,
       PlayerPage.pageRoute,
@@ -249,12 +251,18 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
 
     // MK Reload players after getting back from players page
     viewModel.loadPlayers();
+    await viewModel.futureLoadPlayers;
+    final newPlayers = viewModel.players.where((player) => !knownIds.contains(player.id)).toList();
+    if (mounted && newPlayers.isNotEmpty) {
+      viewModel.setSelectedPlayers([..._selectedPlayers, ...newPlayers]);
+    }
   }
 
   Future<void> _handleSelectPlayers() async {
     final playersSearchResult = await Navigator.pushNamed<PlaythroughPlayersSelectionResult?>(
       context,
       PlahtyroughPlayersSelectionPage.pageRoute,
+      arguments: _selectedPlayers,
     );
 
     playersSearchResult?.when(
