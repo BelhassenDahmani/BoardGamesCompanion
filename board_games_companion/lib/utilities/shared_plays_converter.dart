@@ -119,13 +119,20 @@ String _gameKeyOf(SharedPlay play) => play.gameName.trim().toLowerCase();
 class ConvertedSharedPlays {
   ConvertedSharedPlays(Iterable<SharedPlay> plays) {
     final gameIds = <String, String>{};
-    for (final play in withoutDuplicates(plays)) {
+    final uniquePlays = withoutDuplicates(plays);
+    for (final MapEntry(key: name, value: plays) in groupBy(uniquePlays, _gameKeyOf).entries) {
+      // The phones may disagree, and the order of the plays isn't the same everywhere
+      final lowest = plays.where((play) => play.isLowest).length;
+      _isLowestByName[name] = lowest * 2 > plays.length;
+    }
+    for (final play in uniquePlays) {
       final gameId = gameIds.putIfAbsent(_gameKeyOf(play), () => play.gameId);
       boardGamesById.putIfAbsent(gameId, () => _createBoardGame(gameId, play));
       _add(play, gameId);
     }
   }
 
+  final Map<String, bool> _isLowestByName = {};
   final Map<String, Player> playersById = {};
   final List<Playthrough> playthroughs = [];
   final List<Score> scores = [];
@@ -186,7 +193,9 @@ class ConvertedSharedPlays {
                 gameClassification: GameClassification.NoScore,
               )
             : BoardGameSettings(
-                gameFamily: play.isLowest ? GameFamily.LowestScore : GameFamily.HighestScore,
+                gameFamily: _isLowestByName[_gameKeyOf(play)]!
+                    ? GameFamily.LowestScore
+                    : GameFamily.HighestScore,
               ),
       );
 }

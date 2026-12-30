@@ -1,3 +1,6 @@
+import 'package:board_games_companion/widgets/common/bgc_search_field.dart';
+import 'package:board_games_companion/widgets/player_statistics/player_statistics_row.dart';
+import 'package:board_games_companion/stores/community_plays_store.dart';
 import 'package:board_games_companion/pages/community/community_header.dart';
 import 'package:board_games_companion/pages/community/game_statistics_page.dart';
 import 'package:board_games_companion/pages/community/community_widgets.dart';
@@ -893,6 +896,49 @@ void main() {
     await tester.tap(find.text(AppText.playStatsFilterTypeCoop).last);
     await settle(tester);
     expect(find.text(AppText.playStatsNoResults), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN an open page WHEN coming back to the app THEN the new scores are there',
+      (tester) async {
+    final maxAge = CommunityPlaysStore.maxAge;
+    CommunityPlaysStore.maxAge = Duration.zero;
+    addTearDown(() => CommunityPlaysStore.maxAge = maxAge);
+    await signIn(tester);
+    await pump(tester, details());
+    await openTab(tester, AppText.communityStats);
+    await settle(tester);
+    expect(find.text('Zoo'), findsNothing);
+
+    // Somebody else has played in the meantime
+    server.hasManyGames = true;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await settle(tester);
+
+    List<String?> scoredGames() => tester
+        .widgetList<PlayerStatisticsRow>(find.byType(PlayerStatisticsRow))
+        .where((row) => row.subtitle == 'alex' || row.subtitle == 'blake')
+        .map((row) => row.title)
+        .toList();
+    expect(scoredGames(), ['azul', 'Brass', 'Catan', 'Duel', 'Éclair']);
+    final search = find.widgetWithText(BgcSearchField, AppText.communityStatsSearchScores);
+    await tester.ensureVisible(search);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(
+      find.descendant(of: search, matching: find.byType(TextField)),
+      'blake',
+    );
+    await settle(tester);
+    expect(scoredGames(), ['Éclair', 'Zoo']);
     expect(tester.takeException(), isNull);
   });
 

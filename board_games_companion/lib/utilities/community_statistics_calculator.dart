@@ -11,7 +11,7 @@ import '../pages/player_statistics/player_statistics_view_model.dart';
 /// Two members against each other, seen from [player].
 typedef Duel = ({Player player, HeadToHeadRecord record});
 
-typedef BestScore = ({BoardGameDetails boardGame, Player player, String score});
+typedef BestScore = ({BoardGameDetails boardGame, Player player, String score, int plays});
 
 /// Everything about the plays of a community at once.
 class CommunityStatistics {
@@ -152,6 +152,7 @@ class CommunityStatistics {
           boardGame: game.boardGame,
           player: best.player,
           score: best.game.bestScoreFormatted!,
+          plays: game.plays,
         ));
       }
     }

@@ -972,6 +972,8 @@ class AppText {
   static const communityStatsStreakFormat = '%i wins';
   static const communityStatsLongest = 'Longest play';
   static const communityStatsBestScores = 'Best scores';
+  static const communityStatsSearchScores = 'Search for a game or a player';
+  static const communityStatsSortPlayer = 'Player';
   static const communityStatsShowAll = 'Show all';
   static const communityStatsShowLess = 'Show less';
   static const memberStatsPlaysFormat = '%i shared plays';

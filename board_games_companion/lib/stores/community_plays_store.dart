@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:injectable/injectable.dart';
+import 'package:fimber/fimber.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mobx/mobx.dart';
 import 'package:uuid/uuid.dart';
 
@@ -40,11 +42,17 @@ class CommunityPlaysStore {
     this._extrasStore,
     this._fileService,
   ) {
-    _communityStore.onSignedOut.add(() => runInAction(() => _playsByCommunityId.clear()));
+    _communityStore.onSignedOut.add(() {
+      _loadedAt.clear();
+      runInAction(() => _playsByCommunityId.clear());
+    });
   }
 
   // Text files are left out of the backups
   static const String _fileName = 'community_shared_plays.txt';
+
+  @visibleForTesting
+  static Duration maxAge = const Duration(seconds: 30);
 
   final CommunityClient _client;
   final CommunityStore _communityStore;
@@ -56,6 +64,7 @@ class CommunityPlaysStore {
   final FileService _fileService;
 
   final ObservableMap<String, CommunityPlays> _playsByCommunityId = ObservableMap();
+  final Map<String, DateTime> _loadedAt = {};
   Future<void>? _sharing;
 
   CommunityPlays? of(String communityId) => _playsByCommunityId[communityId];
@@ -110,7 +119,23 @@ class CommunityPlaysStore {
   bool get isLoaded => _communityStore.communities
       .any((community) => _playsByCommunityId.containsKey(community.id));
 
+  /// Nobody waits for this, so it stays silent without a connection. What others have played in
+  /// the meantime would otherwise only show up after the app has been closed.
+  Future<void> refreshIfOld(String communityId) async {
+    final loadedAt = _loadedAt[communityId];
+    if (loadedAt == null || DateTime.now().difference(loadedAt) < maxAge) {
+      return;
+    }
+
+    try {
+      await load(communityId);
+    } on CommunityException catch (e) {
+      Fimber.d('Community plays: $e');
+    }
+  }
+
   Future<void> load(String communityId) async {
+    _loadedAt[communityId] = DateTime.now();
     await share();
     final json = await _client.call('community_plays', {'p_community': communityId}) as Json;
     final plays = (json['plays'] as List<dynamic>)

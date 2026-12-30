@@ -77,6 +77,9 @@ class FakeCommunityServer {
   /// Whether the database already knows about sharing all plays.
   bool asksAboutPlays = false;
 
+  /// Every play is another game, and Alex scores less than Blake at the first one.
+  bool hasManyGames = false;
+
   /// The logo of the community and the photo of Blake.
   String? pictureId;
 
@@ -238,8 +241,10 @@ class FakeCommunityServer {
   Json _play(int index) => {
         'recorder_id': alexId,
         'play_id': 'play$index',
-        'game_id': index.isEven ? '1' : '2',
-        'game_name': index.isEven ? 'Brass' : 'Azul',
+        'game_id': hasManyGames ? 'many$index' : (index.isEven ? '1' : '2'),
+        'game_name': hasManyGames
+            ? const ['Zoo', 'Éclair', 'Farm', 'azul', 'Mars', 'Duel', 'Catan', 'Brass'][index]
+            : (index.isEven ? 'Brass' : 'Azul'),
         'image_url': null,
         'is_coop': false,
         'is_lowest': false,

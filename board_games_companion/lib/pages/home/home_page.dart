@@ -172,6 +172,9 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                 onTap: (int tabIndex) {
                   if (tabIndex >= _collectionsTabIndex) {
                     widget.viewModel.trackTabChange(tabIndex - _collectionsTabIndex);
+                  } else if (_communityId != null) {
+                    // Something may have been played since
+                    unawaited(getIt<CommunityPlaysStore>().refreshIfOld(_communityId!));
                   }
                 },
               ),

@@ -1,3 +1,4 @@
+import 'package:board_games_companion/common/enums/game_family.dart';
 import 'dart:typed_data';
 
 import 'package:board_games_companion/models/community/community_models.dart';
@@ -86,6 +87,29 @@ void main() {
           for (final (index, winner) in winners.split('').indexed)
             play(index, winner, isCoop: isCoop),
         ])[championKeyOf('brass')];
+
+    test('GIVEN phones that disagree WHEN converting THEN the order of the plays is not important',
+        () {
+      SharedPlay lowest(SharedPlay play) => SharedPlay(
+            recorderId: 'b',
+            playId: 'x${play.playId}',
+            gameId: play.gameId,
+            gameName: play.gameName,
+            imageUrl: null,
+            isCoop: false,
+            isLowest: true,
+            playedAt: play.playedAt.add(const Duration(days: 90)),
+            duration: play.duration,
+            players: play.players,
+          );
+      final plays = [lowest(play(0, 'a')), play(1, 'a'), play(2, 'b')];
+      for (final order in [plays, plays.reversed.toList()]) {
+        expect(
+          ConvertedSharedPlays(order).boardGamesById.values.single.settings!.gameFamily,
+          GameFamily.HighestScore,
+        );
+      }
+    });
 
     test('GIVEN plays WHEN somebody wins more than 60% THEN they wear the crown', () {
       final champion = championOf('aab')!;

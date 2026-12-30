@@ -766,7 +766,9 @@ void main() {
           await tester.tap(find.widgetWithText(Tab, tab));
         }
         if (page.key.startsWith('nyx_')) {
-          signedInServer.asksAboutPlays = false;
+          signedInServer
+            ..asksAboutPlays = false
+            ..hasManyGames = page.key == 'nyx_stats';
           for (var i = 0; i < 10; i++) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));

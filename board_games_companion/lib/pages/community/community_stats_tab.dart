@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -11,6 +13,7 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/date_time_extensions.dart';
 import '../../extensions/int_extensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/community/community_models.dart';
 import '../../models/community/shared_play.dart';
 import '../../models/hive/player.dart';
@@ -24,6 +27,7 @@ import '../../utilities/game_champions_calculator.dart';
 import '../../utilities/player_statistics_calculator.dart';
 import '../../utilities/shared_plays_converter.dart';
 import '../../widgets/board_games/games_sliver.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/stats/vertical_statistics_item.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -35,6 +39,16 @@ import '../player_statistics/players_ranking_page.dart';
 import 'champion_widgets.dart';
 import 'community_widgets.dart';
 import 'game_comparison_page.dart';
+
+enum _ScoresSort {
+  name(AppText.playerGamesSortByName),
+  player(AppText.communityStatsSortPlayer),
+  plays(AppText.playerGamesSortByPlays);
+
+  const _ScoresSort(this.label);
+
+  final String label;
+}
 
 /// Statistics of all the plays that the members share with a community.
 class CommunityStatsTab extends StatefulWidget {
@@ -75,11 +89,25 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
   bool _hasOpenFilters = false;
   bool _hasAllGames = false;
   bool _hasAllScores = false;
+  _ScoresSort _scoresSort = _ScoresSort.name;
+  final _scoresSearchController = TextEditingController();
 
   CommunityPlays? _calculatedPlays;
   PlayStatsFilter? _calculatedFilter;
   late PlayerStatisticsViewModel _viewModel;
   late CommunityStatistics _statistics;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.playsStore.refreshIfOld(widget.communityId));
+  }
+
+  @override
+  void dispose() {
+    _scoresSearchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Observer(
@@ -403,7 +431,9 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
   Widget _records() {
     final streak = _statistics.longestStreak;
     final longestPlay = _statistics.longestPlay;
-    final scores = _statistics.bestScores;
+    final allScores = _statistics.bestScores;
+    final scores = _foundScores();
+    final isSearching = _scoresSearchController.text.trim().isNotEmpty;
     return StatisticsCard(
       title: AppText.communityStatsRecords,
       children: [
@@ -425,17 +455,35 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
                 .inSeconds
                 .toPlaytimeDuration(showSeconds: false),
           ),
-        if (scores.isNotEmpty) ...[
+        if (allScores.isNotEmpty) ...[
           const SizedBox(height: Dimensions.standardSpacing),
           StatisticsTitle(title: AppText.communityStatsBestScores, count: scores.length),
-          for (final best in _hasAllScores ? scores : scores.take(_fewScores))
+          if (allScores.length > _fewScores) ...[
+            BgcSearchField(
+              controller: _scoresSearchController,
+              hintText: AppText.communityStatsSearchScores,
+              onChanged: (_) => setState(() {}),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StatsFilterMenu<_ScoresSort>(
+                value: _scoresSort,
+                label: _scoresSort.label,
+                icon: AppIcons.sort,
+                options: {for (final sort in _ScoresSort.values) sort: sort.label},
+                onSelected: (sort) => setState(() => _scoresSort = sort),
+              ),
+            ),
+            if (scores.isEmpty) _text(AppText.playStatsNoResults),
+          ],
+          for (final best in _hasAllScores || isSearching ? scores : scores.take(_fewScores))
             PlayerStatisticsRow(
               leading: _avatar(best.player, hasCrown: false),
               title: best.boardGame.name,
               subtitle: _userOf(best.player).name,
               value: best.score,
             ),
-          if (scores.length > _fewScores)
+          if (scores.length > _fewScores && !isSearching)
             _showAll(
               hasAll: _hasAllScores,
               onChanged: (hasAll) => setState(() => _hasAllScores = hasAll),
@@ -443,6 +491,24 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
         ],
       ],
     );
+  }
+
+  List<BestScore> _foundScores() {
+    String gameOf(BestScore best) => normalizeName(best.boardGame.name);
+    String playerOf(BestScore best) => normalizeName(_userOf(best.player).name);
+    return _statistics.bestScores
+        .where((best) => matchesSearchQuery(
+              '${best.boardGame.name} ${_userOf(best.player).name}',
+              _scoresSearchController.text,
+            ))
+        .sorted((best, other) {
+      final comparison = switch (_scoresSort) {
+        _ScoresSort.name => 0,
+        _ScoresSort.player => playerOf(best).compareTo(playerOf(other)),
+        _ScoresSort.plays => other.plays.compareTo(best.plays),
+      };
+      return comparison != 0 ? comparison : gameOf(best).compareTo(gameOf(other));
+    });
   }
 
   /// Whoever is the one to beat at any game wears the crown.

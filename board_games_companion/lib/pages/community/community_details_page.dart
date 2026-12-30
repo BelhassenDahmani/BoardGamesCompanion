@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
@@ -75,7 +77,7 @@ class CommunityDetailsPage extends StatefulWidget {
 }
 
 class _CommunityDetailsPageState extends State<CommunityDetailsPage>
-    with CommunityActions, CommunityOwnerActions {
+    with CommunityActions, CommunityOwnerActions, WidgetsBindingObserver {
   static const List<String> _tabs = [
     AppText.communityGames,
     AppText.communityTables,
@@ -117,11 +119,22 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    WidgetsBinding.instance
+      ..addObserver(this)
+      ..addPostFrameCallback((_) => _refresh());
+  }
+
+  /// The page may stay open for days when it's the home page.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(widget.playsStore.refreshIfOld(_id));
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tablesSearchController.dispose();
     _gamesSearchController.dispose();
     _membersSearchController.dispose();
