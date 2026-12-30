@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_icons.dart';
+import '../../common/app_styles.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
@@ -11,6 +12,8 @@ import '../../models/community/community_models.dart';
 import '../../services/community_client.dart';
 import '../../stores/community_pictures_store.dart';
 import '../../utilities/picture_shrinker.dart';
+import '../../widgets/common/app_icon.dart';
+import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/player/player_image.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
@@ -153,7 +156,7 @@ class CommunityTextField extends StatelessWidget {
 }
 
 /// A filter that is either on or off.
-class CommunityToggle extends StatelessWidget {
+class CommunityToggle extends StatelessWidget implements FilterChoice {
   const CommunityToggle({
     required this.label,
     required this.isActive,
@@ -162,6 +165,7 @@ class CommunityToggle extends StatelessWidget {
   });
 
   final String label;
+  @override
   final bool isActive;
   final ValueChanged<bool> onChanged;
 
@@ -188,6 +192,105 @@ class CommunityFilters extends StatelessWidget {
           spacing: Dimensions.standardSpacing,
           runSpacing: Dimensions.standardSpacing,
           children: children,
+        ),
+      );
+}
+
+/// A search box with the filters behind one button. The active ones stay in sight.
+class SearchFilters extends StatefulWidget {
+  const SearchFilters({
+    required this.controller,
+    required this.hintText,
+    required this.onChanged,
+    required this.filters,
+    this.icon = AppIcons.search,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final String hintText;
+  final ValueChanged<String> onChanged;
+  final CommunityFilters filters;
+  final IconData icon;
+
+  @override
+  State<SearchFilters> createState() => _SearchFiltersState();
+}
+
+class _SearchFiltersState extends State<SearchFilters> {
+  bool _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeFilters = [
+      for (final filter in widget.filters.children)
+        if (filter is FilterChoice && (filter as FilterChoice).isActive) filter,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: BgcSearchField(
+                controller: widget.controller,
+                hintText: widget.hintText,
+                icon: widget.icon,
+                onChanged: widget.onChanged,
+              ),
+            ),
+            FiltersButton(
+              numberOfFilters: activeFilters.length,
+              isOpen: _isOpen,
+              onTap: () => setState(() => _isOpen = !_isOpen),
+            ),
+            const SizedBox(width: Dimensions.standardSpacing),
+          ],
+        ),
+        if (_isOpen)
+          widget.filters
+        else if (activeFilters.isNotEmpty)
+          CommunityFilters(children: activeFilters),
+      ],
+    );
+  }
+}
+
+/// Opens and closes the filters, and counts the active ones.
+class FiltersButton extends StatelessWidget {
+  const FiltersButton({
+    required this.numberOfFilters,
+    required this.isOpen,
+    required this.onTap,
+    super.key,
+  });
+
+  final int numberOfFilters;
+  final bool isOpen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filled(
+        tooltip: AppText.filtersTitle,
+        onPressed: onTap,
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.primaryColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
+            side: BorderSide(
+              color: isOpen || numberOfFilters > 0 ? AppColors.accentColorDark : AppColors.lineColor,
+            ),
+          ),
+        ),
+        icon: Badge(
+          isLabelVisible: numberOfFilters > 0,
+          label: Text('$numberOfFilters'),
+          backgroundColor: AppColors.accentColor,
+          textColor: AppColors.onAccentColor,
+          child: AppIcon(
+            isOpen ? AppIcons.fold : AppIcons.filters,
+            color: AppColors.accentColor,
+          ),
         ),
       );
 }

@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/community/community_header.dart';
 import 'package:board_games_companion/pages/community/game_statistics_page.dart';
 import 'package:board_games_companion/pages/community/community_widgets.dart';
 import 'package:mobx/mobx.dart' show ObservableMap;
@@ -85,6 +86,17 @@ void main() {
         await server.store.loadCommunity(FakeCommunityServer.communityId);
       });
 
+  Future<void> openTab(WidgetTester tester, String title) async {
+    await tester.ensureVisible(find.widgetWithText(Tab, title));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.widgetWithText(Tab, title));
+  }
+
+  Future<void> openFilters(WidgetTester tester) async {
+    await tester.tap(find.byTooltip(AppText.filtersTitle));
+    await settle(tester);
+  }
+
   testWidgets('GIVEN no account WHEN signing up THEN a username is needed first', (tester) async {
     server.hasProfile = false;
     await pump(tester, CommunityPage(
@@ -140,6 +152,7 @@ void main() {
     );
     // The games come first
     expect(find.text('Games: 3'), findsOneWidget);
+    await openFilters(tester);
     await tester.tap(find.text(AppText.communityNotMine));
     await settle(tester);
     expect(find.text('Games: 2'), findsOneWidget);
@@ -167,7 +180,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('GIVEN members WHEN opening them THEN the owner sees the code', (tester) async {
+  testWidgets('GIVEN my community WHEN opening its settings THEN the owner sees the code', (tester) async {
     await signIn(tester);
     await pump(
       tester,
@@ -178,10 +191,14 @@ void main() {
         communityId: FakeCommunityServer.communityId,
       ),
     );
-    await tester.tap(find.widgetWithText(Tab, AppText.communityMembers));
+    await openTab(tester, AppText.communityMembers);
+    await settle(tester);
+    expect(find.text('A1B2C3D4E5'), findsNothing);
+    await tester.tap(find.byTooltip(AppText.communitySettings));
     await settle(tester);
     expect(find.text('A1B2C3D4E5'), findsOneWidget);
-    expect(find.text(AppText.communityDelete), findsOneWidget);
+    expect(find.text(AppText.communityDelete), findsNWidgets(2));
+    expect(find.text(AppText.memberStatsShare), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -361,9 +378,10 @@ void main() {
       (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.tap(find.widgetWithText(Tab, AppText.communityTables));
+    await openTab(tester, AppText.communityTables);
     await settle(tester);
     expect(find.byType(GameTableRow), findsNWidgets(3));
+    await openFilters(tester);
     await tester.tap(find.text(AppText.tableVoteFilter));
     await settle(tester);
     expect(find.byType(GameTableRow), findsNWidgets(2));
@@ -470,7 +488,7 @@ void main() {
       (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.tap(find.widgetWithText(Tab, AppText.communityPhotos));
+    await openTab(tester, AppText.communityPhotos);
     await settle(tester);
     expect(find.text('Photos: 5'), findsOneWidget);
     expect(find.textContaining('124 of 950 MB'), findsOneWidget);
@@ -487,7 +505,7 @@ void main() {
   testWidgets('GIVEN guides WHEN adding one THEN the title comes from YouTube', (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.tap(find.widgetWithText(Tab, AppText.communityGuides));
+    await openTab(tester, AppText.communityGuides);
     await settle(tester);
     expect(find.text('Guides: 2'), findsOneWidget);
     await tester.tap(find.text(AppText.guidesAdd));
@@ -515,7 +533,7 @@ void main() {
       () => server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id),
     );
     await pump(tester, details());
-    await tester.tap(find.widgetWithText(Tab, AppText.communityMembers));
+    await openTab(tester, AppText.communityMembers);
     await settle(tester);
     await tester.tap(find.text('Is it Casey?'));
     await settle(tester);
@@ -541,6 +559,7 @@ void main() {
     // Alex wins 3 out of 4 plays of both games
     expect(find.byType(CrownedAvatar), findsNWidgets(2));
     expect(find.text('alex 75%'), findsNWidgets(2));
+    await openFilters(tester);
     await tester.tap(find.text(AppText.championAnyone));
     await settle(tester);
     await tester.tap(find.text(AppText.championNobody));
@@ -757,11 +776,11 @@ void main() {
       (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.ensureVisible(find.widgetWithText(Tab, AppText.championCrowns));
-    await tester.tap(find.widgetWithText(Tab, AppText.championCrowns));
+    await openTab(tester, AppText.championCrowns);
     await settle(tester);
     expect(find.text(AppText.crownsLeaderboard), findsOneWidget);
     expect(find.textContaining('Games: 2, crowns: 2'), findsOneWidget);
+    await openFilters(tester);
     await tester.tap(find.text(AppText.crownsAll));
     await settle(tester);
     await tester.tap(find.text(AppText.crownsToTake).last);
@@ -806,11 +825,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('GIVEN shared plays WHEN opening the stats THEN every card is there', (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    await openTab(tester, AppText.communityStats);
+    await settle(tester);
+    for (final title in [
+      AppText.playerStatsOverallSectionTitle,
+      AppText.communityStatsRanking,
+      AppText.communityStatsMostPlayed,
+      AppText.communityStatsRivalries,
+      AppText.communityStatsActivity,
+      AppText.communityStatsRecords,
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+    expect(find.text('alex vs blake'), findsNWidgets(2));
+    // Alex wins the 6 older plays, then Blake the last 2
+    expect(find.text('6 - 2'), findsNWidgets(2));
+    expect(find.text('6 wins'), findsOneWidget);
+
+    await openFilters(tester);
+    await tester.tap(find.text(AppText.playStatsFilterTypeAll));
+    await settle(tester);
+    await tester.tap(find.text(AppText.playStatsFilterTypeCoop).last);
+    await settle(tester);
+    expect(find.text(AppText.playStatsNoResults), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('GIVEN my community WHEN tapping its logo THEN it can be changed', (tester) async {
     await signIn(tester);
     await pump(tester, details());
     await tester.tap(
-      find.descendant(of: find.byType(AppBar), matching: find.byType(CommunityPicture)),
+      find.descendant(of: find.byType(CommunityHeader), matching: find.byType(CommunityPicture)),
     );
     await settle(tester);
     expect(find.text(AppText.communityAddLogo), findsOneWidget);
@@ -885,6 +933,7 @@ void main() {
       ('Unplayed', true),
     ]);
     expect(find.textContaining('Games: 3, you both have: 1'), findsOneWidget);
+    await openFilters(tester);
     await tester.tap(find.text(AppText.collectionAll));
     await settle(tester);
     await tester.tap(find.text(AppText.collectionCommon).last);
@@ -923,7 +972,7 @@ void main() {
   testWidgets('GIVEN tables WHEN looking at them THEN every seat has a chair', (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.tap(find.widgetWithText(Tab, AppText.communityTables));
+    await openTab(tester, AppText.communityTables);
     await settle(tester);
     final views = tester.widgetList<SeatsView>(find.byType(SeatsView)).toList();
     expect(views.map((view) => view.seats), unorderedEquals([4, 3, 2]));

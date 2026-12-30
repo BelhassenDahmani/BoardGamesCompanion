@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
@@ -31,7 +29,11 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'champion_widgets.dart';
+import 'community_header.dart';
+import 'community_owner_actions.dart';
+import 'community_settings_page.dart';
 import 'community_statistics_card.dart';
+import 'community_stats_tab.dart';
 import 'community_widgets.dart';
 import 'crowns_tab.dart';
 import 'game_comparison_page.dart';
@@ -72,11 +74,19 @@ class CommunityDetailsPage extends StatefulWidget {
   State<CommunityDetailsPage> createState() => _CommunityDetailsPageState();
 }
 
-class _CommunityDetailsPageState extends State<CommunityDetailsPage> with CommunityActions {
+class _CommunityDetailsPageState extends State<CommunityDetailsPage>
+    with CommunityActions, CommunityOwnerActions {
+  static const List<String> _tabs = [
+    AppText.communityGames,
+    AppText.communityTables,
+    AppText.championCrowns,
+    AppText.communityStats,
+    AppText.communityPhotos,
+    AppText.communityGuides,
+    AppText.communityMembers,
+  ];
   static const int _maxNumberOfPlayers = 12;
   static const String _noChampion = '-';
-  static const double _logoSize = 36;
-  static const double _editIconSize = 18;
   static const double _menuPictureSize = 88;
   static const List<int> _timeLimits = [30, 60, 90, 120, 180];
 
@@ -95,8 +105,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   String _ownerId = '';
   String _championId = '';
   bool _isOnlyNotMine = false;
-  bool _isHidingExpansions = true;
+  bool _hasExpansions = false;
   _GamesSort _gamesSort = _GamesSort.name;
+
+  @override
+  CommunityStore get store => widget.store;
 
   CommunityStore get _store => widget.store;
   String get _id => widget.communityId;
@@ -126,59 +139,25 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
     }
   }
 
-  /// The owner changes it right there.
-  Widget _logo(Community community) {
-    final logo = CommunityPicture(
-      pictureId: community.pictureId,
-      name: community.name,
-      size: _logoSize,
-      isRound: false,
-    );
-    return community.ownerId != _store.me?.id
-        ? logo
-        : InkWell(
-            onTap: isBusy ? null : () => _showLogoMenu(community),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                logo,
-                const Positioned(
-                  right: -_editIconSize / 3,
-                  bottom: -_editIconSize / 3,
-                  child: CircleAvatar(
-                    radius: _editIconSize / 2,
-                    backgroundColor: AppColors.primaryColorExtraLight,
-                    child: AppIcon(
-                      AppIcons.edit,
-                      size: _editIconSize * 0.7,
-                      color: AppColors.accentColorLight,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-  }
-
   Future<void> _showLogoMenu(Community community) async {
     final action = await _choose(
       community.name,
       [
         MenuOption(
-          value: () => _changeLogo(),
+          value: () => changeLogo(_id),
           title: community.pictureId == null
               ? AppText.communityAddLogo
               : AppText.communityChangeLogo,
           icon: AppIcons.photo,
         ),
         MenuOption(
-          value: () => _rename(community),
+          value: () => rename(community),
           title: AppText.communityRename,
           icon: AppIcons.edit,
         ),
         if (community.pictureId != null)
           MenuOption(
-            value: () => run(() => _store.setPicture(null, communityId: _id)),
+            value: () => removeLogo(_id),
             title: AppText.communityRemoveLogo,
             icon: AppIcons.delete,
             isDangerous: true,
@@ -212,72 +191,108 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
         builder: (context) {
           final community = _store.community(_id);
           final details = _store.details(_id);
+          final numberOfCrowns = widget.playsStore.of(_id)?.champions.values.toSet().length ?? 0;
           return DefaultTabController(
-            length: 6,
+            length: _tabs.length,
             child: Scaffold(
-              appBar: AppBar(
-                title: Row(
-                  spacing: Dimensions.standardSpacing,
-                  children: [
-                    if (community != null) _logo(community),
-                    Flexible(
-                      child: Text(community?.name ?? '', style: AppTheme.titleTextStyle),
-                    ),
-                  ],
-                ),
-                leading: widget.isHome
-                    ? IconButton(
-                        icon: const AppIcon(AppIcons.menu),
-                        onPressed: () => Scaffold.of(context).openDrawer(),
-                      )
-                    : null,
-                actions: [if (community != null) _homeButton()],
-                bottom: const SectionTabBar(
-                  titles: [
-                    AppText.communityGames,
-                    AppText.communityTables,
-                    AppText.championCrowns,
-                    AppText.communityPhotos,
-                    AppText.communityGuides,
-                    AppText.communityMembers,
-                  ],
-                ),
-              ),
               body: SafeArea(
                 child: PageContainer(
-                  child: community == null
-                      ? (_store.isLoaded ? _closed() : _loading())
-                      : details == null
-                          ? _loading()
-                          : TabBarView(
-                              children: [
-                                _games(context, details),
-                                _list(_tables(context, details)),
-                                CrownsTab(
-                                  store: _store,
-                                  playsStore: widget.playsStore,
-                                  communityId: _id,
-                                  isBusy: isBusy,
-                                  onRefresh: () => _refresh(),
-                                ),
-                                PhotosTab(
-                                  store: _store,
-                                  mediaStore: widget.mediaStore,
-                                  communityId: _id,
-                                ),
-                                GuidesTab(
-                                  store: _store,
-                                  mediaStore: widget.mediaStore,
-                                  communityId: _id,
-                                ),
-                                _list(_members(community, details)),
-                              ],
+                  child: NestedScrollView(
+                    headerSliverBuilder: (_, __) => [
+                      CommunityHeader(
+                        community: community,
+                        subtitle: details == null
+                            ? ''
+                            : sprintf(AppText.communityHeaderFormat, [
+                                details.members.length,
+                                details.games.where((game) => !game.isExpansion).length,
+                                numberOfCrowns,
+                              ]),
+                        onLogoTap: community == null || community.ownerId != _store.me?.id
+                            ? null
+                            : () => _showLogoMenu(community),
+                        leading: widget.isHome
+                            ? IconButton(
+                                icon: const AppIcon(AppIcons.menu),
+                                onPressed: () => Scaffold.of(context).openDrawer(),
+                              )
+                            : null,
+                        actions: [
+                          if (community != null) ...[
+                            _homeButton(),
+                            IconButton(
+                              icon: const AppIcon(
+                                AppIcons.settings,
+                                color: AppColors.secondaryTextColor,
+                              ),
+                              tooltip: AppText.communitySettings,
+                              onPressed: () => _openSettings(),
                             ),
+                          ],
+                        ],
+                        tabs: const SectionTabBar(titles: _tabs),
+                      ),
+                    ],
+                    body: community == null
+                        ? (_store.isLoaded ? _closed() : _loading())
+                        : details == null
+                            ? _loading()
+                            : TabBarView(children: _tabViews(context, community, details)),
+                  ),
                 ),
               ),
             ),
           );
         },
+      );
+
+  /// In the order of [_tabs].
+  List<Widget> _tabViews(
+    BuildContext context,
+    Community community,
+    CommunityDetails details,
+  ) =>
+      [
+        _games(context, details),
+        _list(_tables(context, details)),
+        CrownsTab(
+          store: _store,
+          playsStore: widget.playsStore,
+          communityId: _id,
+          isBusy: isBusy,
+          onRefresh: () => _refresh(),
+        ),
+        CommunityStatsTab(
+          store: _store,
+          playsStore: widget.playsStore,
+          communityId: _id,
+          isBusy: isBusy,
+          onRefresh: () => _refresh(),
+        ),
+        PhotosTab(
+          store: _store,
+          mediaStore: widget.mediaStore,
+          communityId: _id,
+        ),
+        GuidesTab(
+          store: _store,
+          mediaStore: widget.mediaStore,
+          communityId: _id,
+        ),
+        _list(_members(community, details)),
+      ];
+
+  Future<void> _openSettings() => Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: CommunitySettingsPage.pageRoute),
+          builder: (_) => CommunitySettingsPage(
+            store: _store,
+            playsStore: widget.playsStore,
+            mediaStore: widget.mediaStore,
+            communityId: _id,
+          ),
+        ),
       );
 
   Widget _homeButton() => ValueListenableBuilder<String?>(
@@ -379,12 +394,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           ),
         ),
       ),
-      BgcSearchField(
+      SearchFilters(
         controller: _tablesSearchController,
         hintText: AppText.communitySearchTables,
         onChanged: (_) => setState(() {}),
-      ),
-      CommunityFilters(
+        filters: CommunityFilters(
         children: [
           StatsFilterMenu<bool>(
             value: _isPast,
@@ -415,6 +429,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             onSelected: (sort) => setState(() => _tablesSort = sort),
           ),
         ],
+      ),
       ),
       const SizedBox(height: Dimensions.standardSpacing),
       if (tables.isEmpty) _padded(const Text(AppText.communityNoTables)),
@@ -447,7 +462,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             (_championId.isEmpty ||
                 (championOf(game)?.user.id ?? _noChampion) == _championId) &&
             (!_isOnlyNotMine || !game.owners.contains(me)) &&
-            (!_isHidingExpansions || !game.isExpansion) &&
+            (_hasExpansions || !game.isExpansion) &&
             matchesSearchQuery(
               '${game.name} ${game.owners.map((owner) => owner.name).join(' ')}',
               _gamesSearchController.text,
@@ -480,12 +495,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
     ];
 
     final children = [
-      BgcSearchField(
+      SearchFilters(
         controller: _gamesSearchController,
         hintText: AppText.playerGamesSearchHint,
         onChanged: (_) => setState(() {}),
-      ),
-      CommunityFilters(
+        filters: CommunityFilters(
         children: [
           StatsFilterMenu<int>(
             value: _numberOfPlayers,
@@ -529,9 +543,9 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
             onChanged: (isActive) => setState(() => _isOnlyNotMine = isActive),
           ),
           CommunityToggle(
-            label: AppText.communityHideExpansions,
-            isActive: _isHidingExpansions,
-            onChanged: (isActive) => setState(() => _isHidingExpansions = isActive),
+            label: AppText.communityShowExpansions,
+            isActive: _hasExpansions,
+            onChanged: (isActive) => setState(() => _hasExpansions = isActive),
           ),
           StatsFilterMenu<_GamesSort>(
             value: _gamesSort,
@@ -541,6 +555,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           ),
           const GamesLayoutMenu(),
         ],
+      ),
       ),
       Padding(
         padding: const EdgeInsets.all(Dimensions.standardSpacing),
@@ -753,113 +768,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
           ),
         ],
       ),
-      CommunityStatisticsCard(
+      WhoIsWhoCard(
         playsStore: widget.playsStore,
-        store: _store,
         communityId: _id,
         members: details.members,
         myId: myId,
-      ),
-      if (details.code != null)
-        StatisticsCard(
-          title: AppText.communityCode,
-          children: [
-            PlayerStatisticsRow(
-              title: details.code!,
-              leading: const AppIcon(AppIcons.copy),
-              onTap: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await Clipboard.setData(ClipboardData(text: details.code!));
-                messenger.showSnackBar(const SnackBar(content: Text(AppText.communityCopyCode)));
-              },
-            ),
-            PlayerStatisticsRow(
-              title: AppText.communitySendCode,
-              leading: const AppIcon(AppIcons.share),
-              onTap: () => SharePlus.instance.share(
-                ShareParams(
-                  text: sprintf(
-                    AppText.communityInvitationFormat,
-                    [community.name, details.code],
-                  ),
-                ),
-              ),
-            ),
-            PlayerStatisticsRow(
-              title: AppText.communityRenewCode,
-              leading: const AppIcon(AppIcons.refresh),
-              hasSeparator: false,
-              onTap: () => run(() => _store.renewCode(_id)),
-            ),
-          ],
-        ),
-      StatisticsCard(
-        title: community.name,
-        children: [
-          ValueListenableBuilder<String?>(
-            valueListenable: homeCommunityId,
-            builder: (_, homeId, __) => SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              activeThumbColor: AppColors.accentColor,
-              title: Text(
-                AppText.homeCommunityOption,
-                style: AppTheme.theme.textTheme.bodyLarge,
-              ),
-              value: homeId == _id,
-              onChanged: (isHome) => _setHome(isHome: isHome),
-            ),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            activeThumbColor: AppColors.accentColor,
-            title: Text(
-              AppText.communityShareMyGames,
-              style: AppTheme.theme.textTheme.bodyLarge,
-            ),
-            value: community.sharesGames,
-            onChanged: isBusy
-                ? null
-                : (sharesGames) =>
-                    run(() => _store.setSharesGames(_id, sharesGames: sharesGames)),
-          ),
-          if (isMine) ...[
-            PlayerStatisticsRow(title: AppText.communityRename, onTap: () => _rename(community)),
-            PlayerStatisticsRow(
-              title: community.pictureId == null
-                  ? AppText.communityAddLogo
-                  : AppText.communityChangeLogo,
-              onTap: isBusy ? null : () => _changeLogo(),
-            ),
-            if (community.pictureId != null)
-              PlayerStatisticsRow(
-                title: AppText.communityRemoveLogo,
-                onTap: isBusy
-                    ? null
-                    : () => run(() => _store.setPicture(null, communityId: _id)),
-              ),
-            PlayerStatisticsRow(
-              title: AppText.communityDelete,
-              hasSeparator: false,
-              onTap: () => _confirmAndRun(
-                AppText.communityDelete,
-                AppText.communityDeleteWarning,
-                () async {
-                  await widget.mediaStore.deleteFilesOfCommunity(_id);
-                  await _store.deleteCommunity(_id);
-                },
-              ),
-            ),
-          ] else
-            PlayerStatisticsRow(
-              title: AppText.communityLeave,
-              hasSeparator: false,
-              onTap: () => _confirmAndRun(
-                AppText.communityLeave,
-                AppText.communityLeaveWarning,
-                () => _store.removeMember(_id, myId!),
-              ),
-            ),
-        ],
       ),
     ];
   }
@@ -871,24 +784,6 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage> with Commun
   ) async {
     if (await confirm(title, content) && mounted) {
       await run(action);
-    }
-  }
-
-  Future<void> _changeLogo() async {
-    final logo = await pickCommunityPicture(context);
-    if (logo != null && mounted) {
-      await run(() => _store.setPicture(logo, communityId: _id));
-    }
-  }
-
-  Future<void> _rename(Community community) async {
-    final name = await askForText(
-      AppText.communityRename,
-      AppText.communityName,
-      initialText: community.name,
-    );
-    if (name != null && mounted) {
-      await run(() => _store.renameCommunity(_id, name));
     }
   }
 

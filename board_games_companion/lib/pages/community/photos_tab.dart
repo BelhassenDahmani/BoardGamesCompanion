@@ -14,7 +14,6 @@ import '../../models/community/community_media.dart';
 import '../../models/community/community_models.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_store.dart';
-import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -102,12 +101,12 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
                 ),
               ),
               if (_isOwner) _storage(),
-              BgcSearchField(
+              SearchFilters(
                 controller: _searchController,
                 hintText: AppText.photosSearchHint,
                 onChanged: (_) => setState(() {}),
+                filters: _filters(allPhotos ?? const []),
               ),
-              _filters(allPhotos ?? const []),
               Padding(
                 padding: const EdgeInsets.all(Dimensions.standardSpacing),
                 child: Text(
@@ -192,7 +191,7 @@ class _PhotosTabState extends State<PhotosTab> with CommunityActions {
           });
   }
 
-  Widget _filters(List<CommunityPhoto> photos) {
+  CommunityFilters _filters(List<CommunityPhoto> photos) {
     final gameNames = photos
         .map((photo) => photo.gameName)
         .where((name) => name.isNotEmpty)

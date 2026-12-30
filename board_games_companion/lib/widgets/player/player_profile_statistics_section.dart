@@ -221,7 +221,7 @@ class PlayerProfileStatisticsSection extends StatelessWidget {
           StatisticsCard(
             title: AppText.playerStatsPlaysPerMonthSectionTitle,
             children: [
-              _PlaysPerMonth(
+              PlaysPerMonth(
                 playsPerMonth: statistics.playsPerMonth,
                 onTap: (month) => _showPlays(
                   context,
@@ -435,10 +435,12 @@ class _HeadToHead extends StatelessWidget {
   }
 }
 
-class _PlaysPerMonth extends StatelessWidget {
-  const _PlaysPerMonth({
+/// One bar per month.
+class PlaysPerMonth extends StatelessWidget {
+  const PlaysPerMonth({
     required this.playsPerMonth,
     required this.onTap,
+    super.key,
   });
 
   static const double _maxBarHeight = 80;

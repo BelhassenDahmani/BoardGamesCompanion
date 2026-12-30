@@ -9,7 +9,6 @@ import '../../extensions/string_extensions.dart';
 import '../../models/community/community_media.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_store.dart';
-import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -103,12 +102,12 @@ class _GuidesTabState extends State<GuidesTab> with CommunityActions {
                   ),
                 ),
               ),
-              BgcSearchField(
+              SearchFilters(
                 controller: _searchController,
                 hintText: AppText.guidesSearchHint,
                 onChanged: (_) => setState(() {}),
+                filters: _filters(allGuides),
               ),
-              _filters(allGuides),
               Padding(
                 padding: const EdgeInsets.all(Dimensions.standardSpacing),
                 child: Text(
@@ -147,7 +146,7 @@ class _GuidesTabState extends State<GuidesTab> with CommunityActions {
           });
   }
 
-  Widget _filters(List<GameGuide> guides) {
+  CommunityFilters _filters(List<GameGuide> guides) {
     final gameNames = guides.map((guide) => guide.gameName).toSet().toList()
       ..sort((name, otherName) => name.toLowerCase().compareTo(otherName.toLowerCase()));
     final authors = {

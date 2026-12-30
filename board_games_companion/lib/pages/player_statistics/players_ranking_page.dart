@@ -85,7 +85,7 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
                 ),
               ),
             StatisticsCard(
-              title: _metricLabel(_metric),
+              title: rankingMetricLabel(_metric),
               count: rankings.length,
               children: [
                 if (rankings.isEmpty) const Text(AppText.playStatsNoResults),
@@ -110,12 +110,12 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
             const SizedBox(width: Dimensions.standardSpacing),
             StatsFilterMenu<RankingMetric>(
               value: _metric,
-              label: _metricLabel(_metric),
+              label: rankingMetricLabel(_metric),
               isActive: true,
               options: {
                 for (final metric in RankingMetric.values)
-                  if (_filter.boardGameId != null ? _isForOneGame(metric) : _isForAllGames(metric))
-                    metric: _metricLabel(metric),
+                  if (_filter.boardGameId != null ? isMetricForOneGame(metric) : isMetricForAllGames(metric))
+                    metric: rankingMetricLabel(metric),
               },
               onSelected: (metric) => setState(() => _metric = metric),
             ),
@@ -154,13 +154,7 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
         else if (statistics.coopRecord.hasPlays)
           formatWinRate(statistics.coopRecord),
       ].join(', '),
-      value: switch (_metric) {
-        RankingMetric.winRate => '${(ranking.value * 100).round()}%',
-        RankingMetric.playtime => ranking.value.toInt().toPlaytimeDuration(showSeconds: false),
-        RankingMetric.bestScore => statistics.games.single.bestScoreFormatted!,
-        RankingMetric.averageScore => statistics.games.single.averageScoreFormatted!,
-        _ => '${ranking.value}',
-      },
+      value: formatRanking(_metric, ranking),
       onTap: () => Navigator.pushNamed(
         context,
         PlayerPlaysPage.pageRoute,
@@ -177,28 +171,37 @@ class _PlayersRankingPageState extends State<PlayersRankingPage> {
   void _updateFilter(PlayStatsFilter filter) => setState(() {
         _filter = filter;
         final isAvailable =
-            filter.boardGameId != null ? _isForOneGame(_metric) : _isForAllGames(_metric);
+            filter.boardGameId != null ? isMetricForOneGame(_metric) : isMetricForAllGames(_metric);
         if (!isAvailable) {
           _metric = RankingMetric.wins;
         }
       });
 
-  bool _isForOneGame(RankingMetric metric) => metric != RankingMetric.differentGames;
-
-  bool _isForAllGames(RankingMetric metric) =>
-      metric != RankingMetric.bestScore && metric != RankingMetric.averageScore;
-
   String _minimumPlaysLabel(int minimumPlays) => minimumPlays == 1
       ? AppText.playersRankingNoMinimumPlays
       : sprintf(AppText.playersRankingMinimumPlaysFormat, [minimumPlays]);
-
-  String _metricLabel(RankingMetric metric) => switch (metric) {
-        RankingMetric.wins => AppText.playersRankingWins,
-        RankingMetric.winRate => AppText.playersRankingWinRate,
-        RankingMetric.plays => AppText.playersRankingPlays,
-        RankingMetric.differentGames => AppText.playersRankingDifferentGames,
-        RankingMetric.playtime => AppText.playersRankingPlaytime,
-        RankingMetric.bestScore => AppText.playersRankingBestScore,
-        RankingMetric.averageScore => AppText.playersRankingAverageScore,
-      };
 }
+
+bool isMetricForOneGame(RankingMetric metric) => metric != RankingMetric.differentGames;
+
+/// Scores can only be compared within one game.
+bool isMetricForAllGames(RankingMetric metric) =>
+    metric != RankingMetric.bestScore && metric != RankingMetric.averageScore;
+
+String formatRanking(RankingMetric metric, PlayerRanking ranking) => switch (metric) {
+      RankingMetric.winRate => '${(ranking.value * 100).round()}%',
+      RankingMetric.playtime => ranking.value.toInt().toPlaytimeDuration(showSeconds: false),
+      RankingMetric.bestScore => ranking.statistics.games.single.bestScoreFormatted!,
+      RankingMetric.averageScore => ranking.statistics.games.single.averageScoreFormatted!,
+      _ => '${ranking.value}',
+    };
+
+String rankingMetricLabel(RankingMetric metric) => switch (metric) {
+      RankingMetric.wins => AppText.playersRankingWins,
+      RankingMetric.winRate => AppText.playersRankingWinRate,
+      RankingMetric.plays => AppText.playersRankingPlays,
+      RankingMetric.differentGames => AppText.playersRankingDifferentGames,
+      RankingMetric.playtime => AppText.playersRankingPlaytime,
+      RankingMetric.bestScore => AppText.playersRankingBestScore,
+      RankingMetric.averageScore => AppText.playersRankingAverageScore,
+    };

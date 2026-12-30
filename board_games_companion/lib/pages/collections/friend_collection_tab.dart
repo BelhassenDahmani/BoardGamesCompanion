@@ -20,7 +20,6 @@ import '../../stores/board_games_store.dart';
 import '../../stores/game_owners_store.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_icon.dart';
-import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../board_game_details/board_game_details_page.dart';
 import '../community/community_widgets.dart';
@@ -125,12 +124,11 @@ class _FriendCollectionTabState extends State<FriendCollectionTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (games.isNotEmpty) ...[
-          BgcSearchField(
+          SearchFilters(
             controller: _searchController,
             hintText: AppText.playerGamesSearchHint,
             onChanged: (_) => setState(() {}),
-          ),
-          CommunityFilters(
+            filters: CommunityFilters(
             children: [
               StatsFilterMenu<_Filter>(
                 value: _filter,
@@ -169,6 +167,7 @@ class _FriendCollectionTabState extends State<FriendCollectionTab> {
               ),
               const GamesLayoutMenu(),
             ],
+          ),
           ),
         ],
         Padding(

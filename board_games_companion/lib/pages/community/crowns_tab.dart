@@ -15,7 +15,6 @@ import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../utilities/game_champions_calculator.dart';
 import '../../widgets/board_games/games_sliver.dart';
-import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
@@ -120,12 +119,11 @@ class _CrownsTabState extends State<CrownsTab> {
                     ),
                   ],
                 ),
-              BgcSearchField(
+              SearchFilters(
                 controller: _searchController,
                 hintText: AppText.playerGamesSearchHint,
                 onChanged: (_) => setState(() {}),
-              ),
-              CommunityFilters(
+                filters: CommunityFilters(
                 children: [
                   StatsFilterMenu<String>(
                     value: _filter,
@@ -154,6 +152,7 @@ class _CrownsTabState extends State<CrownsTab> {
                   ),
                   const GamesLayoutMenu(),
                 ],
+              ),
               ),
               Padding(
                 padding: const EdgeInsets.all(Dimensions.standardSpacing),

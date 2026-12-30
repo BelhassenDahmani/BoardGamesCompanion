@@ -210,6 +210,9 @@ class PlayerStatisticsViewModel {
   int? get firstYear =>
       _source.finishedPlaythroughs.map((playthrough) => playthrough.startDate.year).minOrNull;
 
+  /// The plays of everybody.
+  List<Playthrough> everyPlay(PlayStatsFilter filter) => _playthroughs(filter, const []);
+
   /// Every game that anybody has played.
   List<PlayedGame> gamesOfEveryone(PlayStatsFilter filter) => [
         for (final plays in groupBy(

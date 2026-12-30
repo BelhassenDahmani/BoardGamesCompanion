@@ -229,7 +229,12 @@ class PlayStatsFilterBar extends StatelessWidget {
       };
 }
 
-class StatsFilterMenu<T> extends StatelessWidget {
+/// A filter that knows whether it leaves anything out.
+abstract interface class FilterChoice {
+  bool get isActive;
+}
+
+class StatsFilterMenu<T> extends StatelessWidget implements FilterChoice {
   const StatsFilterMenu({
     required this.value,
     required this.label,
@@ -244,6 +249,7 @@ class StatsFilterMenu<T> extends StatelessWidget {
   final String label;
   final Map<T, String> options;
   final ValueChanged<T> onSelected;
+  @override
   final bool isActive;
   final IconData icon;
 

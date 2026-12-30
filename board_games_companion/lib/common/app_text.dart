@@ -861,7 +861,9 @@ class AppText {
   static const communityCreate = 'Create a community';
   static const communityName = 'Name';
   static const communityJoin = 'Join with a code';
-  static const communityCode = 'Code';
+  static const communityCode = 'Invitation code';
+  static const communityCodeHint =
+      'Whoever has this code can join the community. Only you see it, as its owner.';
   static const communitySharingNotice =
       'Members see your username, the games you own and the plays that members log with you. You can stop sharing them at any time.';
   static const communityFriends = 'Friends';
@@ -920,6 +922,34 @@ class AppText {
   static const memberStatsEmpty =
       'No shared plays yet. Someone who logs plays with this member has to link them to a player, in the members of the community.';
   static const memberStatsShare = 'Show my plays here';
+  static const memberWhoIsWho = 'Who is who?';
+  static const filtersTitle = 'Filters';
+  static const communitySettings = 'Community settings';
+  static const communityShareTitle = 'What I share';
+  static const communityHeaderFormat = 'Members: %i  ·  Games: %i  ·  Crowns: %i';
+  static const communityStats = 'Stats';
+  static const communityStatsNone =
+      'No plays here yet. They come from the members who turn on "Show my plays here" in the community settings.';
+  static const communityStatsNotShared =
+      'Your own plays are not shared here. Turn them on in the community settings.';
+  static const communityStatsPlayers = 'Players';
+  static const communityStatsRanking = 'Ranking';
+  static const communityStatsMostPlayed = 'Most played';
+  static const communityStatsRivalries = 'Rivalries';
+  static const communityStatsMostPlayedDuel = 'Most plays together';
+  static const communityStatsClosestDuel = 'Closest duel';
+  static const communityStatsDuelFormat = '%s vs %s';
+  static const communityStatsActivity = 'Activity';
+  static const communityStatsMostActive = 'Plays the most';
+  static const communityStatsFavouriteDay = 'Favourite day';
+  static const communityStatsBusiestDay = 'Busiest day';
+  static const communityStatsRecords = 'Records';
+  static const communityStatsStreak = 'Longest winning streak';
+  static const communityStatsStreakFormat = '%i wins';
+  static const communityStatsLongest = 'Longest play';
+  static const communityStatsBestScores = 'Best scores';
+  static const communityStatsShowAll = 'Show all';
+  static const communityStatsShowLess = 'Show less';
   static const memberStatsPlaysFormat = '%i shared plays';
   static const championFormat = '%s is the one to beat';
   static const championWinRateFormat = '%s %i%%';
@@ -1157,7 +1187,7 @@ class AppText {
   static const communitySortSeats = 'Most free seats';
   static const communityAnyOwner = 'Any owner';
   static const communityNotMine = "I don't own";
-  static const communityHideExpansions = 'Hide expansions';
+  static const communityShowExpansions = 'Show expansions';
   static const communitySortOwners = 'Most owners';
   static const communityAnyPlayers = 'Any players';
   static const communityMinutesFormat = '%i min';

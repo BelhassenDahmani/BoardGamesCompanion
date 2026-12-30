@@ -3,26 +3,104 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
-import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../models/community/community_models.dart';
 import '../../models/hive/player.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
-import '../../utilities/shared_plays_converter.dart';
-import '../../widgets/common/app_icon.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
-import '../player_statistics/player_statistics_view_model.dart';
-import '../player_statistics/players_ranking_page.dart';
 import 'community_widgets.dart';
 
-/// Shares the plays with the other members: who is who on this phone, and the ranking.
-class CommunityStatisticsCard extends StatefulWidget {
-  const CommunityStatisticsCard({
+/// What the user lets the other members see.
+class CommunitySharingCard extends StatefulWidget {
+  const CommunitySharingCard({
     required this.store,
+    required this.playsStore,
+    required this.communityId,
+    super.key,
+  });
+
+  final CommunityStore store;
+  final CommunityPlaysStore playsStore;
+  final String communityId;
+
+  @override
+  State<CommunitySharingCard> createState() => _CommunitySharingCardState();
+}
+
+class _CommunitySharingCardState extends State<CommunitySharingCard> with CommunityActions {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        run(() => widget.playsStore.load(widget.communityId));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (_) {
+          final playsStore = widget.playsStore;
+          final id = widget.communityId;
+          final plays = playsStore.of(id);
+          final community = widget.store.community(id);
+          final isShared = plays?.isShared ?? false;
+          return StatisticsCard(
+            title: AppText.communityShareTitle,
+            children: [
+              if (isBusy) const LinearProgressIndicator(),
+              _switch(
+                AppText.communityShareMyGames,
+                value: community?.sharesGames ?? false,
+                onChanged: community == null
+                    ? null
+                    : (sharesGames) => widget.store.setSharesGames(id, sharesGames: sharesGames),
+              ),
+              _switch(
+                AppText.memberStatsShare,
+                value: isShared,
+                onChanged:
+                    plays == null ? null : (isShared) => playsStore.setShared(id, isShared: isShared),
+              ),
+              if (community?.canShareAllPlays ?? false)
+                _switch(
+                  AppText.shareAllSwitch,
+                  hint: AppText.shareAllSwitchHint,
+                  value: isShared && (community!.sharesAllPlays ?? false),
+                  onChanged: isShared
+                      ? (isShared) => playsStore.setAllShared(id, isShared: isShared)
+                      : null,
+                ),
+            ],
+          );
+        },
+      );
+
+  Widget _switch(
+    String title, {
+    required bool value,
+    required Future<void> Function(bool value)? onChanged,
+    String? hint,
+  }) =>
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        activeThumbColor: AppColors.accentColor,
+        title: Text(title, style: AppTheme.theme.textTheme.bodyLarge),
+        subtitle: hint == null ? null : Text(hint, style: AppTheme.theme.textTheme.titleMedium),
+        value: value,
+        onChanged:
+            isBusy || onChanged == null ? null : (value) => run(() => onChanged(value)),
+      );
+}
+
+/// Asks which players of this phone the members are, as long as somebody is unknown.
+class WhoIsWhoCard extends StatefulWidget {
+  const WhoIsWhoCard({
     required this.playsStore,
     required this.communityId,
     required this.members,
@@ -30,103 +108,33 @@ class CommunityStatisticsCard extends StatefulWidget {
     super.key,
   });
 
-  final CommunityStore store;
   final CommunityPlaysStore playsStore;
   final String communityId;
   final List<CommunityUser> members;
   final String? myId;
 
   @override
-  State<CommunityStatisticsCard> createState() => _CommunityStatisticsCardState();
+  State<WhoIsWhoCard> createState() => _WhoIsWhoCardState();
 }
 
-class _CommunityStatisticsCardState extends State<CommunityStatisticsCard>
-    with CommunityActions {
+class _WhoIsWhoCardState extends State<WhoIsWhoCard> with CommunityActions {
   CommunityPlaysStore get _store => widget.playsStore;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        run(() => _store.load(widget.communityId));
-      }
-    });
-  }
-
-  @override
   Widget build(BuildContext context) => Observer(
-        builder: (context) {
-          final plays = _store.of(widget.communityId);
-          final community = widget.store.community(widget.communityId);
+        builder: (_) {
           final unknownMembers =
               widget.members.where((member) => _store.playerOf(member) == null).toList();
-          return StatisticsCard(
-            title: AppText.memberStats,
-            children: [
-              if (isBusy) const LinearProgressIndicator(),
-              Text(
-                '${AppText.memberStatsIntro}\n\n${AppText.championHint}',
-                style: AppTheme.theme.textTheme.titleMedium,
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                activeThumbColor: AppColors.accentColor,
-                title: Text(
-                  AppText.memberStatsShare,
-                  style: AppTheme.theme.textTheme.bodyLarge,
-                ),
-                value: plays?.isShared ?? false,
-                onChanged: isBusy || plays == null
-                    ? null
-                    : (isShared) =>
-                        run(() => _store.setShared(widget.communityId, isShared: isShared)),
-              ),
-              if (community?.canShareAllPlays ?? false)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  activeThumbColor: AppColors.accentColor,
-                  title: Text(
-                    AppText.shareAllSwitch,
-                    style: AppTheme.theme.textTheme.bodyLarge,
-                  ),
-                  subtitle: Text(
-                    AppText.shareAllSwitchHint,
-                    style: AppTheme.theme.textTheme.titleMedium,
-                  ),
-                  value: (plays?.isShared ?? false) && (community!.sharesAllPlays ?? false),
-                  onChanged: isBusy || !(plays?.isShared ?? false)
-                      ? null
-                      : (isShared) =>
-                          run(() => _store.setAllShared(widget.communityId, isShared: isShared)),
-                ),
-              for (final member in unknownMembers) _question(member),
-              PlayerStatisticsRow(
-                leading: const AppIcon(AppIcons.ranking),
-                title: AppText.playersRankingPageTitle,
-                subtitle: plays == null
-                    ? null
-                    : sprintf(
-                        AppText.memberStatsPlaysFormat,
-                        [withoutDuplicates(plays.plays).length],
-                      ),
-                hasSeparator: false,
-                onTap: plays == null || plays.plays.isEmpty
-                    ? null
-                    : () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute<void>(
-                            settings: const RouteSettings(name: PlayersRankingPage.pageRoute),
-                            builder: (_) => PlayersRankingPage(
-                              viewModel: PlayerStatisticsViewModel.shared(
-                                ConvertedSharedPlays(plays.plays),
-                              ),
-                            ),
-                          ),
-                        ),
-              ),
-            ],
-          );
+          return unknownMembers.isEmpty
+              ? const SizedBox.shrink()
+              : StatisticsCard(
+                  title: AppText.memberWhoIsWho,
+                  children: [
+                    if (isBusy) const LinearProgressIndicator(),
+                    Text(AppText.memberStatsIntro, style: AppTheme.theme.textTheme.titleMedium),
+                    for (final member in unknownMembers) _question(member),
+                  ],
+                );
         },
       );
 

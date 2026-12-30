@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/community/community_settings_page.dart';
 import 'package:board_games_companion/pages/community/game_statistics_page.dart';
 import 'package:board_games_companion/pages/community/game_comparison_page.dart';
 import 'package:board_games_companion/common/app_icons.dart';
@@ -491,6 +492,33 @@ void main() {
           ),
       800
     ),
+    'nyx_stats': (
+      () => CommunityDetailsPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            mediaStore: signedInServer.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      2300
+    ),
+    'nyx_home': (
+      () => CommunityDetailsPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            mediaStore: signedInServer.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      700
+    ),
+    'nyx_settings': (
+      () => CommunitySettingsPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            mediaStore: signedInServer.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      1100
+    ),
     'nyx_compare': (
       () => GameComparisonPage(
             store: signedInServer.store,
@@ -733,6 +761,8 @@ void main() {
         };
         final tab = tabs[page.key];
         if (tab != null) {
+          await tester.ensureVisible(find.widgetWithText(Tab, tab));
+          await tester.pump(const Duration(seconds: 1));
           await tester.tap(find.widgetWithText(Tab, tab));
         }
         if (page.key.startsWith('nyx_')) {
@@ -746,6 +776,7 @@ void main() {
             'nyx_crowns' => find.widgetWithText(Tab, AppText.championCrowns),
             'nyx_question' => find.text(AppText.communityAccept),
             'nyx_menu' => find.text('Brass'),
+            'nyx_stats' => find.widgetWithText(Tab, AppText.communityStats),
             _ => null,
           };
           if (target != null) {

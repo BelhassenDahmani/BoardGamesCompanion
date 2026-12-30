@@ -11,7 +11,6 @@ import '../../models/hive/board_game_details.dart';
 import '../../stores/board_games_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../widgets/board_games/games_sliver.dart';
-import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
@@ -122,13 +121,12 @@ class _PickGamePageState extends State<PickGamePage> {
   Widget _filters() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BgcSearchField(
+          SearchFilters(
             controller: _searchController,
             hintText: AppText.playerGamesSearchHint,
             icon: AppIcons.gameShelf,
             onChanged: (_) => setState(() {}),
-          ),
-          CommunityFilters(
+            filters: CommunityFilters(
             children: [
               StatsFilterMenu<_Filter>(
                 value: _filter,
@@ -156,6 +154,7 @@ class _PickGamePageState extends State<PickGamePage> {
               ),
               const GamesLayoutMenu(),
             ],
+          ),
           ),
         ],
       );
