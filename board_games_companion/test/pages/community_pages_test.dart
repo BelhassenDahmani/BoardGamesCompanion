@@ -809,7 +809,9 @@ void main() {
   testWidgets('GIVEN my community WHEN tapping its logo THEN it can be changed', (tester) async {
     await signIn(tester);
     await pump(tester, details());
-    await tester.tap(find.byType(CommunityPicture).first);
+    await tester.tap(
+      find.descendant(of: find.byType(AppBar), matching: find.byType(CommunityPicture)),
+    );
     await settle(tester);
     expect(find.text(AppText.communityAddLogo), findsOneWidget);
     expect(find.text(AppText.communityRename), findsOneWidget);
