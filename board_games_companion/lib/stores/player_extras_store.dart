@@ -8,6 +8,7 @@ import 'package:mobx/mobx.dart';
 import '../models/bgg/bgg_play_record.dart';
 import '../models/community/community_media.dart';
 import '../models/hive/board_game_details.dart';
+import '../models/play_pause.dart';
 import '../services/file_service.dart';
 
 /// Keeps what the original app has no place for: which player is the user, who started a play,
@@ -37,10 +38,15 @@ class PlayerExtrasStore {
   final ObservableMap<String, String> _ownerNames = ObservableMap.of({});
   final ObservableMap<String, List<String>> _refusedOwners = ObservableMap.of({});
 
+  final ObservableMap<String, PlayPause> _playPauses = ObservableMap.of({});
+
   String? get myPlayerId => _myPlayerId.value;
 
   /// Ids of the players who started, by the id of the playthrough.
   Map<String, String> get firstPlayerIds => _firstPlayerIds;
+
+  /// The pauses of the running plays, by the id of the playthrough.
+  Map<String, PlayPause> get playPauses => _playPauses;
 
   /// Ids of the expansions used in a play, by the id of the playthrough.
   Map<String, List<String>> get expansionIds => _expansionIds;
@@ -112,7 +118,14 @@ class PlayerExtrasStore {
       final refusedOwners = (json['refusedOwners'] as Map<String, dynamic>? ?? {}).map(
         (gameId, ids) => MapEntry(gameId, (ids as List<dynamic>).cast<String>()),
       );
+      final playPauses = (json['playPauses'] as Map<String, dynamic>? ?? {}).map(
+        (playthroughId, pause) =>
+            MapEntry(playthroughId, PlayPause.fromJson(pause as Map<String, dynamic>)),
+      );
       runInAction(() {
+        _playPauses
+          ..clear()
+          ..addAll(playPauses);
         _gameOwners
           ..clear()
           ..addAll(gameOwners);
@@ -163,6 +176,21 @@ class PlayerExtrasStore {
         _firstPlayerIds.remove(playthroughId);
       } else {
         _firstPlayerIds[playthroughId] = playerId;
+      }
+    });
+    await _save();
+  }
+
+  Future<void> setPlayPause(String playthroughId, PlayPause? pause) async {
+    if (pause == null && !_playPauses.containsKey(playthroughId)) {
+      return;
+    }
+
+    runInAction(() {
+      if (pause == null) {
+        _playPauses.remove(playthroughId);
+      } else {
+        _playPauses[playthroughId] = pause;
       }
     });
     await _save();
@@ -253,6 +281,9 @@ class PlayerExtrasStore {
       jsonEncode(<String, dynamic>{
         'myPlayerId': myPlayerId,
         'firstPlayerIds': Map<String, String>.of(_firstPlayerIds),
+        'playPauses': <String, dynamic>{
+          for (final entry in _playPauses.entries) entry.key: entry.value.toJson(),
+        },
         'expansionIds': Map<String, List<String>>.of(_expansionIds),
         'baseGameIds': Map<String, String>.of(_baseGameIds),
         'movedFrom': Map<String, String>.of(_movedFrom),

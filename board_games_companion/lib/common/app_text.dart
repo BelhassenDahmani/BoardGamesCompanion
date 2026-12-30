@@ -54,7 +54,7 @@ class AppText {
   static const profileReviewHint = 'Recap, games, rivals, ranking and comparison';
   static const homePagePlaysTabTitle = 'Plays';
   static const homePageGamesPlayersTabTitle = 'All players';
-  static const homePageSearchCollectionsDialOptionText = 'Search my games';
+  static const homePageLogGameDialOptionText = 'Log game';
   static const homePageSearchOnlineDialOptionText = 'Search online';
   static const homePageCollectionScreenshotGenerationTitle = 'Creating the picture of your games...';
   static const homePageCollectionScreenshotGenerationProgressFormat = 'Downloading images %s%%...';
@@ -212,18 +212,10 @@ class AppText {
 
   static const filterGamesPanelClearFiltersButtonText = 'Clear filters';
 
-  static const playthroughsLogGamePageHeader = 'Log a game';
-  static const playthroughsLogGameplayTimelineTitle = 'Gameplay timeline';
-  static const playthroughsLogTimelineTitle = 'Timeline';
-  static const playthroughsLogTimelineInThePastName = 'In the past';
-  static const playthroughsLogDateSectionTitle = 'Date';
+  static const playthroughsLogTimelineInThePastName = 'Old play';
   static const playthroughsLogDurationSectionTitle = 'Duration';
-  static const playthroughsLogPlayersSectionTitle = 'Players';
   static const playthroughsLogNotesSectionTitle = 'Notes';
   static const playthroughsLogCooperativeResultSectionTitle = 'Result';
-  static const playthroughsLogPlayersPlayingNowButtonText = 'Select players that are playing';
-  static const playthroughsLogPlayersPlayedInThePastButtonText = 'Select players that played';
-  static const playthroughsLogPlayersChangePlayerSelectionButtonText = 'Change player selection';
   static const playthroughsLogPlayersSelectedPlayersHeader = 'You have selected the below players';
   static const playthroughsLogTimelineNowName = 'Now';
   static const playthroughsLogGamePlayingNowOption = 'Playing now';
@@ -233,8 +225,29 @@ class AppText {
   static const playthroughsLogGamePageCreatePlayerButtonText = 'Create Player';
   static const playthroughsLogGamePageCreatePlayerTitle = 'No players to log a game';
   static const playthroughsLogGamePageCreatePlayerSubtitle =
-      "To log a game, you need to create players first. Use the plus button in this section's header to add new players or go back and select players bottom tab and start adding players";
+      'Add yourself and your friends first.';
   static const playthroughsLogGameSubmitButtonText = 'Log game';
+  static const logGameStart = 'Start the game';
+  static const logGamePickPlayers = 'Pick the players';
+  static const logGameChangePlayers = 'Change players';
+  static const logGameNewPlayer = 'New player';
+  static const logGameTableHint = 'Tap the table to pick who plays.';
+  static const logGameSeatsFormat = 'Players: %i of %i';
+  static const logGameSetDuration = 'Set the duration';
+  static const logGamePickGame = 'Which game?';
+  static const logGameFilterAll = 'All games';
+  static const logGameFilterMine = 'My games';
+  static const logGameFilterFriends = 'Friends games';
+  static const logGameSortRecent = 'Recently played';
+  static const logGameSortMostPlayed = 'Most played';
+  static const logGameSortName = 'Name';
+  static const playPause = 'Pause';
+  static const playResume = 'Resume';
+  static const playPaused = 'Paused';
+  static const playDurationHoursFormat = '%i h %02i min';
+  static const playDurationMinutesFormat = '%i min';
+  static const expansionsAdd = 'Add expansion';
+  static const expansionsCountFormat = 'Expansions: %i';
 
   static const importCollectionsSucceeded = 'Your games have been imported from BGG!';
   static const importCollectionsButtonText = 'Import';

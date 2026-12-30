@@ -1,3 +1,4 @@
+import 'package:board_games_companion/stores/player_extras_store.dart';
 import 'package:board_games_companion/common/enums/game_classification.dart';
 import 'package:board_games_companion/common/enums/game_family.dart';
 import 'package:board_games_companion/models/hive/no_score_game_result.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' show ObservableList;
 import 'package:mocktail/mocktail.dart';
 
+import '../mocks/temporary_file_service.dart';
 import '../mocks/game_playthroughs_details_store_mock.dart';
 
 class _FakePlaythroughDetails extends Fake implements PlaythroughDetails {}
@@ -60,6 +62,7 @@ void main() {
 
     editPlaythrouhgViewModel = EditPlaythoughViewModel(
       mockGamePlaythroughsDetailsStore,
+      PlayerExtrasStore(TemporaryFileService()),
     );
   });
 

@@ -13,12 +13,14 @@ class BgcSearchField extends StatelessWidget {
     required this.controller,
     required this.hintText,
     required this.onChanged,
+    this.icon = AppIcons.search,
     super.key,
   });
 
   final TextEditingController controller;
   final String hintText;
   final ValueChanged<String> onChanged;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -34,7 +36,7 @@ class BgcSearchField extends StatelessWidget {
             filled: true,
             fillColor: AppColors.primaryColor,
             hintText: hintText,
-            prefixIcon: const AppIcon(AppIcons.search, color: AppColors.accentColor),
+            prefixIcon: AppIcon(icon, color: AppColors.accentColor),
             suffixIcon: controller.text.isEmpty
                 ? null
                 : IconButton(

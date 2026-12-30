@@ -14,7 +14,7 @@ import '../../models/hive/board_game_details.dart';
 import '../../models/home_community.dart';
 import '../../models/navigation/board_game_details_page_arguments.dart';
 import '../../models/navigation/create_board_game_page_arguments.dart';
-import '../../models/navigation/playthroughs_page_arguments.dart';
+import '../../models/navigation/play_now_arguments.dart';
 import '../../models/results/board_game_creation_result.dart';
 import '../../services/bgg_token_service.dart';
 import '../../stores/bgg_ranking_store.dart';
@@ -31,7 +31,6 @@ import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/search/bgg_search.dart';
-import '../../widgets/search/collections_search.dart';
 import '../base_page_state.dart';
 import '../bgg/bgg_page.dart';
 import '../board_game_details/board_game_details_page.dart';
@@ -42,7 +41,7 @@ import '../create_board_game/create_board_game_page.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import '../players/players_page.dart';
 import '../plays/plays_page.dart';
-import '../playthroughs/playthroughs_page.dart';
+import '../playthroughs/pick_game_page.dart';
 import '../profile/profile_page.dart';
 import '../shelf_scan/shelf_scan_page.dart';
 import 'home_page_drawer.dart';
@@ -180,7 +179,7 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                   ? Observer(
                       builder: (_) {
                         return SpeedDial(
-                          icon: AppIcons.search,
+                          icon: AppIcons.play,
                           foregroundColor: AppColors.onAccentColor,
                           backgroundColor: AppColors.accentColor,
                           activeBackgroundColor: AppColors.redColor,
@@ -192,41 +191,41 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
                           children: [
                             if (widget.viewModel.anyBoardGamesInCollections)
                               SpeedDialChild(
-                                child: const AppIcon(AppIcons.gameShelf),
+                                child: const AppIcon(AppIcons.play),
                                 backgroundColor: AppColors.accentColor,
                                 foregroundColor: AppColors.onAccentColor,
                                 labelStyle: const TextStyle(
                                   color: AppColors.onAccentColor,
                                   fontWeight: FontWeight.bold,
                                 ),
-                                label: AppText.homePageSearchCollectionsDialOptionText,
+                                label: AppText.homePageLogGameDialOptionText,
                                 labelBackgroundColor: AppColors.accentColor,
                                 shape: const CircleBorder(),
-                                onTap: () => _searchCollections(),
+                                onTap: () => _logGame(),
                               ),
                             SpeedDialChild(
                               child: const AppIcon(AppIcons.online),
-                              backgroundColor: AppColors.greenColor,
-                              foregroundColor: AppColors.onAccentColor,
+                              backgroundColor: AppColors.primaryColorExtraLight,
+                              foregroundColor: AppColors.accentColor,
                               labelStyle: const TextStyle(
-                                color: AppColors.onAccentColor,
+                                color: AppColors.defaultTextColor,
                                 fontWeight: FontWeight.bold,
                               ),
                               label: AppText.homePageSearchOnlineDialOptionText,
-                              labelBackgroundColor: AppColors.greenColor,
+                              labelBackgroundColor: AppColors.primaryColorExtraLight,
                               shape: const CircleBorder(),
                               onTap: () => _searchBgg(),
                             ),
                             SpeedDialChild(
                               child: const AppIcon(AppIcons.scan),
-                              backgroundColor: AppColors.accentColor,
-                              foregroundColor: AppColors.onAccentColor,
+                              backgroundColor: AppColors.primaryColorExtraLight,
+                              foregroundColor: AppColors.accentColor,
                               labelStyle: const TextStyle(
-                                color: AppColors.onAccentColor,
+                                color: AppColors.defaultTextColor,
                                 fontWeight: FontWeight.bold,
                               ),
                               label: AppText.shelfPageTitle,
-                              labelBackgroundColor: AppColors.accentColor,
+                              labelBackgroundColor: AppColors.primaryColorExtraLight,
                               shape: const CircleBorder(),
                               onTap: () => Navigator.pushNamed(context, ShelfScanPage.pageRoute),
                             ),
@@ -286,52 +285,27 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
     );
   }
 
-  Future<void> _searchCollections() async {
-    final navigatorState = Navigator.of(context);
-    await widget.viewModel.rateAndReviewService.increaseNumberOfSignificantActions();
-    if (!navigatorState.mounted) {
+  /// Picks the game first, then opens the page to log it.
+  Future<void> _logGame() async {
+    final boardGame = await Navigator.push<BoardGameDetails>(
+      context,
+      MaterialPageRoute<BoardGameDetails>(
+        settings: const RouteSettings(name: PickGamePage.pageRoute),
+        builder: (_) => PickGamePage(
+          boardGamesStore: getIt<BoardGamesStore>(),
+          playthroughsStore: getIt<PlaythroughsStore>(),
+        ),
+      ),
+    );
+    if (boardGame == null || !mounted) {
       return;
     }
 
-    await showSearch(
-      context: navigatorState.context,
-      delegate: CollectionsSearch(
-        allBoardGames: widget.viewModel.allBoardGames,
-        searchHistory: widget.viewModel.searchHistory,
-        onResultAction: (boardGame, actionType) async =>
-            _handleSearchCollectionsResultAction(boardGame, actionType),
-        onSearch: (query) => widget.viewModel.searchCollections(query),
-      ),
+    await Navigator.pushNamed(
+      context,
+      PlayNowArguments.route,
+      arguments: PlayNowArguments(boardGame: boardGame),
     );
-  }
-
-  Future<void> _handleSearchCollectionsResultAction(
-    BoardGameDetails boardGameDetails,
-    BoardGameResultActionType actionType,
-  ) async {
-    switch (actionType) {
-      case BoardGameResultActionType.details:
-        unawaited(Navigator.pushNamed(
-          context,
-          BoardGamesDetailsPage.pageRoute,
-          arguments: BoardGameDetailsPageArguments(
-            boardGameId: boardGameDetails.id,
-            boardGameImageHeroId: boardGameDetails.id,
-            navigatingFromType: CollectionsPage,
-          ),
-        ));
-        break;
-      case BoardGameResultActionType.playthroughs:
-        unawaited(Navigator.pushNamed(
-          context,
-          PlaythroughsPage.pageRoute,
-          arguments: PlaythroughsPageArguments(
-            boardGameDetails: boardGameDetails,
-            boardGameImageHeroId: boardGameDetails.id,
-          ),
-        ));
-        break;
-    }
   }
 
   Future<void> _handleBggSearchResultAction(

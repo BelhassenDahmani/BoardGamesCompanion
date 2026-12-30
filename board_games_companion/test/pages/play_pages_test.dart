@@ -1,0 +1,178 @@
+import 'package:board_games_companion/common/app_icons.dart';
+import 'package:board_games_companion/common/app_text.dart';
+import 'package:board_games_companion/common/app_theme.dart';
+import 'package:board_games_companion/injectable.dart';
+import 'package:board_games_companion/models/hive/board_game_details.dart';
+import 'package:board_games_companion/models/play_pause.dart';
+import 'package:board_games_companion/pages/playthroughs/pick_game_page.dart';
+import 'package:board_games_companion/stores/player_extras_store.dart';
+import 'package:board_games_companion/widgets/playthrough/expansions_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:numberpicker/numberpicker.dart';
+
+import '../mocks/app_fonts.dart';
+import '../mocks/play_test_data.dart';
+import '../mocks/temporary_file_service.dart';
+
+void main() {
+  late PlayTestData data;
+
+  setUpAll(() => loadAppFonts());
+  setUp(() => data = PlayTestData());
+  tearDownAll(() => getIt.reset());
+
+  /// Pauses are kept in a real file, which needs real time.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  Future<void> pump(WidgetTester tester, Widget page, {double width = 360}) async {
+    tester.view
+      ..physicalSize = Size(width, 900)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.theme, home: page));
+    await settle(tester);
+  }
+
+  test('GIVEN pauses WHEN playing on THEN they do not count', () async {
+    final start = DateTime.utc(2026, 1, 1, 20);
+    DateTime after(int minutes) => start.add(Duration(minutes: minutes));
+    var pause = const PlayPause().toggledAt(after(10));
+    expect(pause.isPaused, isTrue);
+    expect(pause.playtime(start, after(50)), const Duration(minutes: 10));
+
+    // The app is closed during the pause
+    final fileService = TemporaryFileService();
+    await PlayerExtrasStore(fileService).setPlayPause('play', pause);
+    final restored = PlayerExtrasStore(fileService);
+    await restored.load();
+    pause = restored.playPauses['play']!.toggledAt(after(40));
+    expect(pause.isPaused, isFalse);
+    expect(pause.playtime(start, after(45)), const Duration(minutes: 15));
+    expect(
+      pause.toggledAt(after(45)).toggledAt(after(60)).playtime(start, after(61)),
+      const Duration(minutes: 16),
+    );
+  });
+
+  testWidgets('GIVEN a running play WHEN pausing and stopping THEN only the playtime is kept',
+      (tester) async {
+    await pump(tester, data.playPage(const Duration(hours: 1, minutes: 2)));
+    expect(find.textContaining(RegExp(r'^1:02:\d\d$')), findsOneWidget);
+    await tester.tap(find.text(AppText.playPause));
+    await settle(tester);
+    expect(find.text(AppText.playPaused), findsOneWidget);
+    expect(find.text(AppText.playResume), findsOneWidget);
+    expect(data.data.extrasStore.playPauses[PlayTestData.playId]!.isPaused, isTrue);
+
+    // As if the pause had started half an hour ago
+    await tester.runAsync(() => data.data.extrasStore.setPlayPause(
+          PlayTestData.playId,
+          PlayPause(since: DateTime.now().subtract(const Duration(minutes: 30))),
+        ));
+    await settle(tester);
+    expect(find.textContaining(RegExp(r'^0:32:\d\d$')), findsOneWidget);
+
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await settle(tester);
+    await tester.tap(find.text(AppText.stop));
+    await settle(tester);
+    expect(data.saved!.duration.inMinutes, 32);
+    expect(data.data.extrasStore.playPauses, isEmpty);
+    expect(find.text(AppText.playPause), findsNothing);
+    expect(find.text('32 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a play WHEN opening the menu THEN expansions can be added', (tester) async {
+    await pump(tester, data.playPage(const Duration(minutes: 5)), width: 320);
+    expect(find.byType(ExpansionsSelector), findsNothing);
+    await tester.tap(find.text('Sami').first);
+    await settle(tester);
+    expect(data.data.extrasStore.firstPlayerIds[PlayTestData.playId], 'sami');
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await settle(tester);
+    await tester.tap(find.text(AppText.expansionsAdd));
+    await settle(tester);
+    await tester.tap(find.text('Settlers: Seafarers'));
+    await settle(tester);
+    expect(data.data.expansionsService.expansionIds(PlayTestData.playId), {'2'});
+    await tester.tap(find.text(AppText.ok));
+    await settle(tester);
+    expect(find.byType(ExpansionsSelector), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a finished play WHEN tapping its duration THEN it can be changed',
+      (tester) async {
+    await pump(tester, data.playPage(const Duration(hours: 1, minutes: 5), hasEnded: true));
+    await tester.tap(find.text('1 h 05 min'));
+    await settle(tester);
+    expect(find.byType(NumberPicker), findsNWidgets(2));
+    await tester.tap(find.text(AppText.cancel));
+    await settle(tester);
+    expect(find.text('1 h 05 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN players WHEN logging THEN they sit at the table', (tester) async {
+    await pump(tester, data.logPage(), width: 320);
+    expect(find.text('NYX'), findsOneWidget);
+    expect(find.text('Players: 3 of 5'), findsOneWidget);
+    expect(find.text(AppText.logGameStart), findsOneWidget);
+    await tester.tap(find.text(AppText.playthroughsLogTimelineInThePastName));
+    await settle(tester);
+    expect(find.text(AppText.playthroughsLogGameSubmitButtonText), findsOneWidget);
+    expect(find.text(AppText.logGameSetDuration), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN no players yet WHEN logging THEN picking them comes first', (tester) async {
+    await pump(tester, data.logPage(players: const []));
+    expect(find.text(AppText.logGamePickPlayers), findsOneWidget);
+    expect(find.text(AppText.logGameTableHint), findsOneWidget);
+    expect(find.text(AppText.logGameStart), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN games WHEN picking one to log THEN expansions only show up when searched',
+      (tester) async {
+    BoardGameDetails? picked;
+    await pump(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => picked = await Navigator.push<BoardGameDetails>(
+            context,
+            MaterialPageRoute<BoardGameDetails>(
+              builder: (_) => PickGamePage(
+                boardGamesStore: data.data.boardGamesStore,
+                playthroughsStore: data.data.playthroughsStore,
+              ),
+            ),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    expect(find.text('Settlers'), findsOneWidget);
+    expect(find.text('Another'), findsOneWidget);
+    expect(find.text('Settlers: Seafarers'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'sea');
+    await settle(tester);
+    expect(find.text('Settlers: Seafarers'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'another');
+    await settle(tester);
+    await tester.tap(find.text('Another'));
+    await settle(tester);
+    expect(picked?.id, '5');
+    expect(tester.takeException(), isNull);
+  });
+}

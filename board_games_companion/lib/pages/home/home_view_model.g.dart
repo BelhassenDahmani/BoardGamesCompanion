@@ -87,15 +87,6 @@ mixin _$HomeViewModel on _HomeViewModelBase, Store {
     });
   }
 
-  late final _$searchCollectionsAsyncAction =
-      AsyncAction('_HomeViewModelBase.searchCollections', context: context);
-
-  @override
-  Future<List<BoardGameDetails>> searchCollections(String query) {
-    return _$searchCollectionsAsyncAction
-        .run(() => super.searchCollections(query));
-  }
-
   late final _$_HomeViewModelBaseActionController =
       ActionController(name: '_HomeViewModelBase', context: context);
 

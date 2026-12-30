@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:math';
 
 import 'package:basics/basics.dart';
@@ -9,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
-import 'package:numberpicker/numberpicker.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/app_colors.dart';
@@ -30,21 +28,19 @@ import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
-import '../../utilities/periodic_boardcast_stream.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/tile_positioned_rank_ribbon.dart';
 import '../../widgets/player/player_avatar.dart';
-import '../../widgets/player_statistics/play_stats_filter_bar.dart';
-import '../../widgets/player_statistics/statistics_card.dart';
-import '../../widgets/playthrough/calendar_card.dart';
+import '../../widgets/player/player_image.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
-import '../../widgets/playthrough/expansions_selector.dart';
+import '../../widgets/playthrough/expansions_sheet.dart';
 import '../../widgets/playthrough/playthrough_note_list_item.dart';
 import '../community/add_photos_page.dart';
 import '../enter_score/enter_score_view_model.dart';
 import 'edit_playthrough_view_model.dart';
+import 'play_header.dart';
 import 'playthrough_note_page.dart';
 
 class EditPlaythroughPage extends StatefulWidget {
@@ -92,15 +88,58 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
     );
   }
 
+  bool get _hasExpansions =>
+      widget.expansionsService?.expansionsOf(widget.viewModel.playthrough.boardGameId).isNotEmpty ??
+      false;
+
+  Set<String> get _expansionIds =>
+      widget.expansionsService!.expansionIds(widget.viewModel.playthrough.id);
+
+  Future<void> _pickExpansions() => showExpansionsSheet(
+        context,
+        baseGameId: widget.viewModel.playthrough.boardGameId,
+        expansionsService: widget.expansionsService!,
+        selectedIds: _expansionIds,
+        onChanged: (expansionIds) => widget.expansionsService!
+            .setExpansionIds(widget.viewModel.playthrough.id, expansionIds),
+      );
+
+  Future<void> _pickStartDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime? newStartDate = await showDatePicker(
+      context: context,
+      initialDate: widget.viewModel.playthroughStartTime,
+      firstDate: now.add(const Duration(days: -Constants.daysInTenYears)),
+      lastDate: now,
+      currentDate: now,
+      helpText: 'Pick a playthrough date',
+      builder: (_, Widget? child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+                  primary: AppColors.accentColor,
+                ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (newStartDate == null) {
+      return;
+    }
+
+    widget.viewModel.updateStartDate(newStartDate);
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) async => _handleOnPop(context, didPop: didPop),
         child: Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            centerTitle: true,
-            title: const Text(AppText.editPlaythroughPageTitle),
+          appBar: PlayHeader(
+            viewModel: widget.viewModel,
+            onPickDate: () => _pickStartDate(),
             actions: [
               if (widget.mediaStore != null && (widget.communityStore?.isSignedIn ?? false))
                 IconButton(
@@ -119,7 +158,12 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               child: Observer(builder: (_) {
                 return CustomScrollView(
                   slivers: [
-                    _PlayDateTimeSection(viewModel: widget.viewModel),
+                    if (widget.extrasStore != null && widget.viewModel.players.length > 1)
+                      _FirstPlayerSection(
+                        playthroughId: widget.viewModel.playthrough.id,
+                        players: widget.viewModel.players,
+                        extrasStore: widget.extrasStore!,
+                      ),
                     widget.viewModel.editPlaythroughPageVisualState.when(
                       init: () => const SizedBox.shrink(),
                       editScoreGame: (_) => Observer(
@@ -146,27 +190,6 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                             widget.viewModel.updateCooperativeGameResult(cooperativeGameResult),
                       ),
                     ),
-                    if (widget.extrasStore != null && widget.viewModel.players.length > 1)
-                      _FirstPlayerSection(
-                        playthroughId: widget.viewModel.playthrough.id,
-                        players: widget.viewModel.players,
-                        extrasStore: widget.extrasStore!,
-                      ),
-                    if (widget.expansionsService != null)
-                      SliverToBoxAdapter(
-                        child: Observer(
-                          builder: (_) {
-                            final playthrough = widget.viewModel.playthrough;
-                            return ExpansionsSelector(
-                              baseGameId: playthrough.boardGameId,
-                              expansionsService: widget.expansionsService!,
-                              selectedIds: widget.expansionsService!.expansionIds(playthrough.id),
-                              onChanged: (expansionIds) => widget.expansionsService!
-                                  .setExpansionIds(playthrough.id, expansionIds),
-                            );
-                          },
-                        ),
-                      ),
                     if (widget.viewModel.hasNotes)
                       _NotesSection(
                         notes: widget.viewModel.notes!,
@@ -181,7 +204,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               }),
             ),
           ),
-          floatingActionButton: SpeedDial(
+          floatingActionButton: Observer(builder: (context) => SpeedDial(
             icon: AppIcons.menu,
             foregroundColor: AppColors.onAccentColor,
             backgroundColor: AppColors.accentColor,
@@ -232,6 +255,20 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                 shape: const CircleBorder(),
                 onTap: () async => _addNote(),
               ),
+              if (_hasExpansions)
+                SpeedDialChild(
+                  child: const AppIcon(AppIcons.expansions),
+                  backgroundColor: AppColors.accentColorLight,
+                  foregroundColor: AppColors.onAccentColor,
+                  labelStyle: const TextStyle(
+                    color: AppColors.onAccentColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  label: expansionsLabel(_expansionIds.length),
+                  labelBackgroundColor: AppColors.accentColorLight,
+                  shape: const CircleBorder(),
+                  onTap: () => _pickExpansions(),
+                ),
               SpeedDialChild(
                 child: const AppIcon(AppIcons.delete),
                 backgroundColor: AppColors.redColor,
@@ -246,7 +283,7 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                 onTap: () async => _showDeletePlaythroughDialog(context),
               ),
             ],
-          ),
+          )),
         ),
       );
 
@@ -690,6 +727,7 @@ class _NoScoreSection extends StatelessWidget {
   }
 }
 
+/// One thin line, the players scroll sideways when they don't fit.
 class _FirstPlayerSection extends StatelessWidget {
   const _FirstPlayerSection({
     required this.playthroughId,
@@ -703,35 +741,94 @@ class _FirstPlayerSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SliverToBoxAdapter(
-        child: StatisticsCard(
-          title: AppText.editPlaythroughFirstPlayer,
-          children: [
-            Observer(
-              builder: (_) {
-                final firstPlayerId = extrasStore.firstPlayerIds[playthroughId];
-                return Wrap(
-                  spacing: Dimensions.standardSpacing,
-                  runSpacing: Dimensions.standardSpacing,
-                  children: [
-                    for (final player in players)
-                      InkWell(
-                        onTap: () => extrasStore.setFirstPlayerId(
-                          playthroughId,
-                          player.id == firstPlayerId ? null : player.id,
-                        ),
-                        child: StatsFilterChip(
-                          label: player.name ?? '',
-                          isActive: player.id == firstPlayerId,
-                          icon: player.id == firstPlayerId
-                              ? AppIcons.picked
-                              : AppIcons.notPicked,
-                        ),
-                      ),
-                  ],
-                );
-              },
+        child: Padding(
+          padding: const EdgeInsets.only(left: Dimensions.standardSpacing),
+          child: Row(
+            spacing: Dimensions.standardSpacing,
+            children: [
+              Text(
+                AppText.editPlaythroughFirstPlayer,
+                style: AppTheme.theme.textTheme.titleMedium,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Observer(
+                    builder: (_) {
+                      final firstPlayerId = extrasStore.firstPlayerIds[playthroughId];
+                      return Row(
+                        children: [
+                          for (final player in players)
+                            _FirstPlayerButton(
+                              player: player,
+                              isFirst: player.id == firstPlayerId,
+                              onTap: () => extrasStore.setFirstPlayerId(
+                                playthroughId,
+                                player.id == firstPlayerId ? null : player.id,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _FirstPlayerButton extends StatelessWidget {
+  const _FirstPlayerButton({required this.player, required this.isFirst, required this.onTap});
+
+  static const double _avatarSize = 24;
+
+  final Player player;
+  final bool isFirst;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          // Makes a thin button easy to hit
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.quarterStandardSpacing,
+            vertical: Dimensions.standardSpacing,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.primaryColor,
+              borderRadius: BorderRadius.circular(_avatarSize),
+              border: Border.all(
+                color: isFirst ? AppColors.accentColor : AppColors.lineColor,
+              ),
             ),
-          ],
+            child: Padding(
+              padding: const EdgeInsets.only(right: Dimensions.standardSpacing),
+              child: Row(
+                spacing: Dimensions.halfStandardSpacing,
+                children: [
+                  ClipOval(
+                    child: SizedBox.square(
+                      dimension: _avatarSize,
+                      child: PlayerImage(
+                        imageUri: player.avatarImageUri,
+                        avatarImageSize: const Size.square(_avatarSize),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    player.name ?? '',
+                    style: AppTheme.theme.textTheme.titleMedium?.copyWith(
+                      color: isFirst ? AppColors.accentColorLight : AppColors.defaultTextColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
 }
@@ -896,186 +993,5 @@ class _PlayerScore extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _PlayDateTimeSection extends StatefulWidget {
-  const _PlayDateTimeSection({
-    required this.viewModel,
-  });
-
-  final EditPlaythoughViewModel viewModel;
-
-  @override
-  _PlayDateTimeSectionState createState() => _PlayDateTimeSectionState();
-}
-
-class _PlayDateTimeSectionState extends State<_PlayDateTimeSection> {
-  static const int _maxHours = 99;
-
-  late Duration playthroughDuration;
-  int? playthroughDurationInSeconds;
-  late int hoursPlayed;
-  late int minutesPlyed;
-
-  late int minHours;
-  late int maxHours;
-  late int minMinutes;
-  late int maxMinutes;
-
-  // MK An arbitrary number of seconds to refresh the duration
-  final PeriodicBroadcastStream _refreshPlayDurationPeriodicStream =
-      PeriodicBroadcastStream(const Duration(seconds: 10));
-
-  @override
-  void initState() {
-    super.initState();
-
-    if (!widget.viewModel.playthoughEnded) {
-      _refreshPlayDurationPeriodicStream.stream.listen(_updateDuration);
-    }
-  }
-
-  @override
-  void dispose() {
-    _refreshPlayDurationPeriodicStream.dispose();
-
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    playthroughDuration = widget.viewModel.playthoughDuration;
-    playthroughDurationInSeconds = playthroughDuration.inSeconds;
-    hoursPlayed = playthroughDuration.inHours;
-    minutesPlyed = playthroughDuration.inMinutes - hoursPlayed * Duration.minutesPerHour;
-
-    _setHourseAndMinutesRange();
-    return MultiSliver(
-      children: [
-        SliverPersistentHeader(
-          delegate: BgcSliverTitleHeaderDelegate.titles(
-            primaryTitle: AppText.editPlaythroughDateHeaderTitle,
-            secondaryTitle: AppText.editPlaythroughDurationHeaderTitle,
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
-            child: Row(
-              children: [
-                Center(
-                  child: Observer(
-                    builder: (_) {
-                      return CalendarCard(
-                        widget.viewModel.playthroughStartTime,
-                        onTap: widget.viewModel.playthoughEnded ? () => _pickStartDate() : null,
-                      );
-                    },
-                  ),
-                ),
-                const Expanded(child: SizedBox.shrink()),
-                AbsorbPointer(
-                  absorbing: !widget.viewModel.playthoughEnded,
-                  child: Row(
-                    children: <Widget>[
-                      NumberPicker(
-                        value: math.min(hoursPlayed, _maxHours),
-                        minValue: minHours,
-                        maxValue: maxHours,
-                        onChanged: (num value) => _updateDurationHours(value),
-                        itemWidth: 46,
-                        selectedTextStyle: const TextStyle(
-                          color: AppColors.accentColor,
-                          fontSize: Dimensions.doubleExtraLargeFontSize,
-                        ),
-                      ),
-                      Text('h', style: AppTheme.theme.textTheme.bodyMedium),
-                      const SizedBox(width: Dimensions.halfStandardSpacing),
-                      NumberPicker(
-                        value: minutesPlyed,
-                        infiniteLoop: true,
-                        minValue: minMinutes,
-                        maxValue: maxMinutes,
-                        onChanged: (num value) => _updateDurationMinutes(value),
-                        itemWidth: 46,
-                        selectedTextStyle: const TextStyle(
-                          color: AppColors.accentColor,
-                          fontSize: Dimensions.doubleExtraLargeFontSize,
-                        ),
-                      ),
-                      Text('min ', style: AppTheme.theme.textTheme.bodyMedium),
-                    ],
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _updateDuration(void _) {
-    if (mounted && !widget.viewModel.playthoughEnded) {
-      setState(() {});
-    }
-  }
-
-  void _updateDurationHours(num value) {
-    if (!widget.viewModel.playthoughEnded) {
-      return;
-    }
-
-    setState(() {
-      hoursPlayed = value.toInt();
-      widget.viewModel.updateDuration(hoursPlayed, minutesPlyed);
-    });
-  }
-
-  void _updateDurationMinutes(num value) {
-    if (!widget.viewModel.playthoughEnded) {
-      return;
-    }
-
-    setState(() {
-      minutesPlyed = value.toInt();
-      widget.viewModel.updateDuration(hoursPlayed, minutesPlyed);
-    });
-  }
-
-  Future<void> _pickStartDate() async {
-    final DateTime now = DateTime.now();
-    final DateTime? newStartDate = await showDatePicker(
-      context: context,
-      initialDate: widget.viewModel.playthroughStartTime,
-      firstDate: now.add(const Duration(days: -Constants.daysInTenYears)),
-      lastDate: now,
-      currentDate: now,
-      helpText: 'Pick a playthrough date',
-      builder: (_, Widget? child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.accentColor,
-                ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (newStartDate == null) {
-      return;
-    }
-
-    widget.viewModel.updateStartDate(newStartDate);
-  }
-
-  void _setHourseAndMinutesRange() {
-    minHours = 0;
-    maxHours = _maxHours;
-    minMinutes = 0;
-    maxMinutes = Duration.minutesPerHour - 1;
   }
 }

@@ -17,9 +17,11 @@ import '../../models/hive/no_score_game_result.dart';
 import '../../models/hive/player.dart';
 import '../../models/hive/playthrough.dart';
 import '../../models/hive/playthrough_note.dart';
+import '../../models/play_pause.dart';
 import '../../models/player_score.dart';
 import '../../models/playthroughs/playthrough_details.dart';
 import '../../stores/game_playthroughs_details_store.dart';
+import '../../stores/player_extras_store.dart';
 import 'edit_playthrough_page_visual_states.dart';
 import 'playthrough_scores_visual_state.dart';
 
@@ -29,9 +31,10 @@ part 'edit_playthrough_view_model.g.dart';
 class EditPlaythoughViewModel = _EditPlaythoughViewModel with _$EditPlaythoughViewModel;
 
 abstract class _EditPlaythoughViewModel with Store {
-  _EditPlaythoughViewModel(this._gamePlaythroughsDetailsStore);
+  _EditPlaythoughViewModel(this._gamePlaythroughsDetailsStore, this._extrasStore);
 
   final GamePlaythroughsDetailsStore _gamePlaythroughsDetailsStore;
+  final PlayerExtrasStore _extrasStore;
 
   late final String _playthroughId;
 
@@ -90,8 +93,23 @@ abstract class _EditPlaythoughViewModel with Store {
   bool get playthoughEnded => _playthroughDetailsWorkingCopy!.playthoughEnded;
 
   @computed
-  Duration get playthoughDuration => (_playthroughDetailsWorkingCopy!.endDate ?? DateTime.now())
-      .difference(_playthroughDetailsWorkingCopy!.startDate);
+  Duration get playthoughDuration => durationAt(DateTime.now());
+
+  PlayPause get _pause => _extrasStore.playPauses[_playthroughId] ?? const PlayPause();
+
+  bool get isPaused => !playthoughEnded && _pause.isPaused;
+
+  /// Without the pauses. The end of a finished play already leaves them out.
+  Duration durationAt(DateTime now) {
+    final endDate = _playthroughDetailsWorkingCopy!.endDate;
+    return endDate == null
+        ? _pause.playtime(playthroughStartTime, now)
+        : endDate.difference(playthroughStartTime);
+  }
+
+  Future<void> togglePause() => playthoughEnded
+      ? Future.value()
+      : _extrasStore.setPlayPause(_playthroughId, _pause.toggledAt(DateTime.now()));
 
   @computed
   bool get hasNotes => _playthroughDetailsWorkingCopy!.notes?.isNotEmpty ?? false;
@@ -131,11 +149,12 @@ abstract class _EditPlaythoughViewModel with Store {
   Future<void> stopPlaythrough() async {
     final updatedPlaythrough = playthrough.copyWith(
       status: PlaythroughStatus.Finished,
-      endDate: DateTime.now().toUtc(),
+      endDate: playthroughStartTime.add(durationAt(DateTime.now())).toUtc(),
     );
     _playthroughDetailsWorkingCopy =
         _playthroughDetailsWorkingCopy?.copyWith(playthrough: updatedPlaythrough);
     await _gamePlaythroughsDetailsStore.updatePlaythrough(_playthroughDetailsWorkingCopy);
+    await _extrasStore.setPlayPause(_playthroughId, null);
   }
 
   @action
@@ -152,7 +171,7 @@ abstract class _EditPlaythoughViewModel with Store {
     final updatedPlaythrough = playthrough.copyWith(
       startDate: newStartDate,
       status: PlaythroughStatus.Finished,
-      endDate: newStartDate.add(playthoughDuration),
+      endDate: newStartDate.add(durationAt(DateTime.now())),
     );
     _playthroughDetailsWorkingCopy =
         _playthroughDetailsWorkingCopy?.copyWith(playthrough: updatedPlaythrough);
@@ -162,7 +181,7 @@ abstract class _EditPlaythoughViewModel with Store {
   void updateDuration(int hoursPlayed, int minutesPlyed) {
     final updatedPlaythrough = playthrough.copyWith(
         endDate:
-            playthroughDetails?.startDate.add(Duration(hours: hoursPlayed, minutes: minutesPlyed)));
+            playthroughStartTime.add(Duration(hours: hoursPlayed, minutes: minutesPlyed)));
 
     _playthroughDetailsWorkingCopy =
         _playthroughDetailsWorkingCopy?.copyWith(playthrough: updatedPlaythrough);
@@ -329,6 +348,7 @@ abstract class _EditPlaythoughViewModel with Store {
     }
 
     await _gamePlaythroughsDetailsStore.deletePlaythrough(playthroughDetails!.id);
+    await _extrasStore.setPlayPause(_playthroughId, null);
   }
 
   @action

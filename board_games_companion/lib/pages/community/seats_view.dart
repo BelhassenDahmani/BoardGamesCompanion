@@ -7,6 +7,7 @@ import '../../common/app_styles.dart';
 import '../../common/app_theme.dart';
 import '../../models/community/community_models.dart';
 import '../../widgets/board_games/games_sliver.dart';
+import '../../widgets/player/player_image.dart';
 import 'champion_widgets.dart';
 
 /// A table seen from above with its chairs. A chair fills up when somebody takes the seat.
@@ -21,6 +22,7 @@ class SeatsView extends StatelessWidget {
     this.myId,
     this.championId,
     this.hasNames = false,
+    this.photoUris = const {},
     this.onFreeSeatTap,
     super.key,
   });
@@ -41,6 +43,9 @@ class SeatsView extends StatelessWidget {
   /// The one to beat has a crown on the chair.
   final String? championId;
   final bool hasNames;
+
+  /// Photos on this phone, by the id of the player.
+  final Map<String, String> photoUris;
   final VoidCallback? onFreeSeatTap;
 
   @override
@@ -108,6 +113,7 @@ class SeatsView extends StatelessWidget {
       isTaken: player != null,
       isMe: player != null && player.id == myId,
       isChampion: player != null && player.id == championId,
+      photoUri: photoUris[player?.id],
     );
     final name = SizedBox(
       height: nameHeight,
@@ -222,9 +228,11 @@ class _Chair extends StatelessWidget {
     required this.isTaken,
     required this.isMe,
     required this.isChampion,
+    this.photoUri,
   });
 
   static const double _crownRatio = 0.34;
+  static const double _photoRatio = 0.62;
   static const Duration _duration = Duration(milliseconds: 500);
 
   final double size;
@@ -232,6 +240,7 @@ class _Chair extends StatelessWidget {
   final bool isTaken;
   final bool isMe;
   final bool isChampion;
+  final String? photoUri;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -251,7 +260,25 @@ class _Chair extends StatelessWidget {
                     ),
                   ),
                 )
-              : null,
+              : photoUri == null
+                  ? null
+                  : SizedBox.square(
+                      dimension: size,
+                      child: Center(
+                        child: Opacity(
+                          opacity: taken,
+                          child: ClipOval(
+                            child: SizedBox.square(
+                              dimension: size * _photoRatio,
+                              child: PlayerImage(
+                                imageUri: photoUri,
+                                avatarImageSize: Size.square(size * _photoRatio),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
         ),
       );
 }

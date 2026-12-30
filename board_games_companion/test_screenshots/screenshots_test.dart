@@ -1,3 +1,5 @@
+import 'package:board_games_companion/common/app_icons.dart';
+import 'package:board_games_companion/pages/playthroughs/pick_game_page.dart';
 import 'package:board_games_companion/stores/game_owners_store.dart';
 import 'package:board_games_companion/pages/collections/game_owners_row.dart';
 // Renders the main statistics screens into build/screenshots, to review them without a phone.
@@ -62,6 +64,7 @@ import 'package:mobx/mobx.dart' show ObservableList;
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../test/mocks/play_test_data.dart';
 import '../test/mocks/temporary_file_service.dart';
 import '../test/mocks/fake_bgg_ranking.dart';
 import '../test/mocks/app_fonts.dart';
@@ -442,6 +445,24 @@ void main() {
       () => Scaffold(body: createCollectionsPage(friendsGames, players: const [Player(id: 'sami', name: 'Sami')])),
       800
     ),
+    'play_log': (() => PlayTestData().logPage(), 640),
+    'play_log_old': (() => PlayTestData().logPage(), 900),
+    'play_running': (() => PlayTestData().playPage(const Duration(hours: 1, minutes: 2)), 640),
+    'play_paused': (() => PlayTestData().playPage(const Duration(minutes: 47)), 640),
+    'play_finished': (
+      () => PlayTestData().playPage(const Duration(hours: 1, minutes: 35), hasEnded: true),
+      640
+    ),
+    'play_pick': (
+      () {
+        final data = PlayTestData().data;
+        return PickGamePage(
+          boardGamesStore: data.boardGamesStore,
+          playthroughsStore: data.playthroughsStore,
+        );
+      },
+      640
+    ),
     'games_crowns': (
       () => Scaffold(
             body: createCollectionsPage(
@@ -756,6 +777,26 @@ void main() {
           await tester.tap(find.text(AppText.suggestionsRandomTab));
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
+        }
+        if (page.key.startsWith('play_')) {
+          Future<void> wait() async {
+            for (var i = 0; i < 6; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+              await tester.pump(const Duration(milliseconds: 300));
+            }
+          }
+
+          await wait();
+          final target = switch (page.key) {
+            'play_log_old' => find.text(AppText.playthroughsLogTimelineInThePastName),
+            'play_paused' => find.text(AppText.playPause),
+            'play_running' => find.byIcon(AppIcons.menu),
+            _ => null,
+          };
+          if (target != null) {
+            await tester.tap(target);
+            await wait();
+          }
         }
         if (page.key == 'games_crowns') {
           await tester.tap(find.text(AppText.championCrowns));

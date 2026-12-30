@@ -20,6 +20,7 @@ import '../../models/play_search.dart';
 import '../../models/playthroughs/playthrough_details.dart';
 import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/player_extras_store.dart';
 import '../../utilities/periodic_boardcast_stream.dart';
 import '../../utilities/players_sorting.dart';
 import '../../widgets/common/app_icon.dart';
@@ -459,9 +460,15 @@ class _PlaythroughDurationState extends State<_PlaythroughDuration> {
 
   @override
   Widget build(BuildContext context) {
+    final playthroughDetails = widget.playthroughDetails;
+    final pause = playthroughDetails.playthoughEnded
+        ? null
+        : getIt<PlayerExtrasStore>().playPauses[playthroughDetails.id];
+    final duration = pause?.playtime(playthroughDetails.startDate, DateTime.now()) ??
+        playthroughDetails.duration;
     return _PlaythroughItemDetail(
-      widget.playthroughDetails.duration.inSeconds.toPlaytimeDuration(),
-      'duration',
+      duration.inSeconds.toPlaytimeDuration(),
+      pause?.isPaused ?? false ? AppText.playPaused.toLowerCase() : 'duration',
     );
   }
 

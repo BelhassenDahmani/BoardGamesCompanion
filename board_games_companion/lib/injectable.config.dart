@@ -343,7 +343,10 @@ _i174.GetIt $initGetIt(
         analyticsService: gh<_i385.AnalyticsService>(),
       ));
   gh.factory<_i368.EditPlaythoughViewModel>(() =>
-      _i368.EditPlaythoughViewModel(gh<_i791.GamePlaythroughsDetailsStore>()));
+      _i368.EditPlaythoughViewModel(
+        gh<_i791.GamePlaythroughsDetailsStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+      ));
   gh.singleton<_i730.PlaythroughStatisticsViewModel>(
       () => _i730.PlaythroughStatisticsViewModel(
             gh<_i29.PlayerService>(),

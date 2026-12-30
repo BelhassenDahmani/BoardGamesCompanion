@@ -9,6 +9,7 @@ import 'package:board_games_companion/models/player_score.dart';
 import 'package:board_games_companion/models/playthroughs/playthrough_details.dart';
 import 'package:board_games_companion/pages/edit_playthrough/edit_playthrough_page.dart';
 import 'package:board_games_companion/pages/edit_playthrough/edit_playthrough_view_model.dart';
+import 'package:board_games_companion/stores/player_extras_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ import 'package:mobx/mobx.dart' show ObservableList;
 import 'package:mocktail/mocktail.dart';
 
 import '../mocks/game_playthroughs_details_store_mock.dart';
+import '../mocks/temporary_file_service.dart';
 
 void main() {
   final mockStore = MockGamePlaythroughsDetailsStore();
@@ -44,7 +46,10 @@ void main() {
     when(() => mockStore.gameClassification).thenReturn(GameClassification.Score);
     when(() => mockStore.gameGameFamily).thenReturn(GameFamily.HighestScore);
 
-    viewModel = EditPlaythoughViewModel(mockStore)..setPlaythroughId(playthroughId);
+    viewModel = EditPlaythoughViewModel(
+      mockStore,
+      PlayerExtrasStore(TemporaryFileService()),
+    )..setPlaythroughId(playthroughId);
     viewModel.updateStartDate(DateTime(2024, 1, 2));
   });
 

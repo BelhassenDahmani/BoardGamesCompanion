@@ -126,21 +126,6 @@ abstract class _HomeViewModelBase with Store {
   void loadData() => futureloadData = ObservableFuture<void>(_loadData());
 
   @action
-  Future<List<BoardGameDetails>> searchCollections(String query) async {
-    if (query.isEmpty) {
-      return [];
-    }
-
-    await _captureSearchDetailsEvent(query);
-
-    final queryLowercased = query.toLowerCase();
-    return allBoardGames
-        .where(
-            (BoardGameDetails boardGame) => boardGame.name.toLowerCase().contains(queryLowercased))
-        .toList();
-  }
-
-  @action
   void updateBggSearchSortByOption(SortBy sortBy) {
     // MK If already selected, update ordering direction
     if (sortBy.selected) {

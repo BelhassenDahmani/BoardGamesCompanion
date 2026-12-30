@@ -397,6 +397,7 @@ class _Collection extends StatelessWidget {
             child: BgcSearchField(
               controller: searchController,
               hintText: AppText.collectionsSearchHintText,
+              icon: AppIcons.gameShelf,
               onChanged: (_) => onSearchChanged(),
             ),
           ),

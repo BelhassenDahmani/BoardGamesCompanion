@@ -5,7 +5,7 @@ import '../hive/player.dart';
 class PlayNowArguments {
   const PlayNowArguments({
     required this.boardGame,
-    required this.players,
+    this.players = const [],
     this.expansionIds = const {},
   });
 

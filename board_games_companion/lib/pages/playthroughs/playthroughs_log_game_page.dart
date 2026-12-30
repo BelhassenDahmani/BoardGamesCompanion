@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:math';
 
 import 'package:board_games_companion/models/hive/playthrough_note.dart';
@@ -6,7 +5,6 @@ import 'package:board_games_companion/pages/playthroughs/playthrough_notes_state
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart';
-import 'package:numberpicker/numberpicker.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 import '../../common/app_colors.dart';
@@ -31,28 +29,29 @@ import '../../models/player_score.dart';
 import '../../models/playthroughs/playthrough_players_selection_result.dart';
 import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/player_extras_store.dart';
 import '../../widgets/common/app_icon.dart';
-import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
-import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_button.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_buttons_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/text/item_property_value_widget.dart';
 import '../../widgets/player/player_avatar.dart';
+import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/playthrough/calendar_card.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
-import '../../widgets/playthrough/expansions_selector.dart';
+import '../../widgets/playthrough/duration_dialog.dart';
+import '../../widgets/playthrough/expansions_sheet.dart';
 import '../../widgets/playthrough/playthrough_note_list_item.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
 import '../edit_playthrough/playthrough_note_page.dart';
 import '../enter_score/enter_score_view_model.dart';
 import '../expansions/expansion_actions.dart';
 import '../player/player_page.dart';
+import 'log_game_table.dart';
 import 'playthrough_players_selection_page.dart';
 import 'playthrough_timeline.dart';
-import 'playthroughs_log_game_players.dart';
 import 'playthroughs_log_game_view_model.dart';
 import 'playthroughs_page.dart';
 
@@ -73,6 +72,8 @@ class PlaythroughsLogGamePage extends StatefulWidget {
 }
 
 class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
+  static const double _submitButtonHeight = 48;
+
   late PlaythroughsLogGameViewModel viewModel;
   late Set<String> _expansionIds = widget.initialExpansionIds;
 
@@ -98,94 +99,136 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
           case FutureStatus.rejected:
             return const SizedBox.shrink();
           case FutureStatus.fulfilled:
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: ExpansionNotice(
-                    boardGame: getIt<BoardGamesStore>().allBoardGamesMap[viewModel.boardGameId],
-                    expansionsService: _expansionsService,
-                    onChanged: (boardGame) => _reopen(boardGame),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: ExpansionsSelector(
-                    baseGameId: viewModel.boardGameId,
-                    expansionsService: _expansionsService,
-                    selectedIds: _expansionIds,
-                    onChanged: (expansionIds) => setState(() => _expansionIds = expansionIds),
-                  ),
-                ),
-                Observer(
-                  builder: (_) {
-                    return _TimelineSection(
-                      playthroughTimeline: viewModel.playthroughTimeline,
-                      onPlaythroughTimelineChanged: (playthroughTimeline) =>
-                          viewModel.setPlaythroughTimeline(playthroughTimeline),
-                    );
-                  },
-                ),
-                Observer(
-                  builder: (_) {
-                    return viewModel.playthroughTimeline.maybeWhen(
-                      inThePast: () => MultiSliver(
-                        children: [
-                          _DateAndDurationSection(
-                            playthroughDate: viewModel.playthroughDate,
-                            playthroughDuration: viewModel.playthroughDuration,
-                            onPlaythroughTimeChanged: (playthoughDate) =>
-                                viewModel.playthroughDate = playthoughDate,
-                            onPlaythroughDurationChanged: (playthoughDuration) =>
-                                viewModel.playthroughDuration = playthoughDuration,
-                          ),
-                          _NotesSection(
-                            noteState: viewModel.notesState,
-                            onCreateNote: () => _createNote(),
-                            onDeleteNote: (note) => viewModel.deleteNote(note),
-                            onEditNote: (note) => _editNote(note),
-                          ),
-                        ],
-                      ),
-                      orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
-                    );
-                  },
-                ),
-                Observer(
-                  builder: (_) {
-                    if (viewModel.gameFamily == GameFamily.Cooperative &&
-                        viewModel.playthroughTimeline == const PlaythroughTimeline.inThePast()) {
-                      return _CooperativeResultSection(
-                        cooperativeGameResult: viewModel.cooperativeGameResult,
-                        onCooperativeGameResultChanged: (cooperativeGameResult) =>
-                            viewModel.updateCooperativeGameResult(cooperativeGameResult),
-                      );
-                    }
-
-                    return const SliverToBoxAdapter(child: SizedBox.shrink());
-                  },
-                ),
-                Observer(
-                  builder: (_) => _PlayersSection(
-                    playthroughTimeline: viewModel.playthroughTimeline,
-                    gameFamily: viewModel.gameFamily,
-                    players: viewModel.playersState,
-                    onCreatePlayer: () => _handleCreatePlayer(),
-                    onSelectPlayers: () => _handleSelectPlayers(),
-                    onPlayerScoreUpdated: (playerScore, score) =>
-                        _handlePlayerScoreUpdate(playerScore, score),
-                  ),
-                ),
-                Observer(
-                  builder: (_) => _SubmitSection(
-                    players: viewModel.playersState,
-                    onLogPlaythrough: () => _handleLoggingPlaythrough(),
-                  ),
-                ),
+            return Column(
+              children: [
+                Expanded(child: CustomScrollView(slivers: _slivers())),
+                Observer(builder: (_) => _submitButton()),
               ],
             );
         }
       },
     );
   }
+
+  List<Player> get _selectedPlayers => viewModel.playersState.maybeWhen(
+        playersSelected: (players, _) => players,
+        orElse: () => const [],
+      );
+
+  List<Widget> _slivers() => [
+        SliverToBoxAdapter(
+          child: ExpansionNotice(
+            boardGame: getIt<BoardGamesStore>().allBoardGamesMap[viewModel.boardGameId],
+            expansionsService: _expansionsService,
+            onChanged: (boardGame) => _reopen(boardGame),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Observer(
+            builder: (_) => LogGameTable(
+              boardGame: getIt<BoardGamesStore>().allBoardGamesMap[viewModel.boardGameId],
+              players: _selectedPlayers,
+              myPlayerId: getIt<PlayerExtrasStore>().myPlayerId,
+              onPickPlayers: () => _pickPlayers(),
+              onCreatePlayer: () => _handleCreatePlayer(),
+              numberOfExpansions: _expansionIds.length,
+              onPickExpansions: _expansionsService.expansionsOf(viewModel.boardGameId).isEmpty
+                  ? null
+                  : () => _pickExpansions(),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Observer(
+            builder: (_) => _TimelineSection(
+              playthroughTimeline: viewModel.playthroughTimeline,
+              onPlaythroughTimelineChanged: (playthroughTimeline) =>
+                  viewModel.setPlaythroughTimeline(playthroughTimeline),
+            ),
+          ),
+        ),
+        Observer(
+          builder: (_) => viewModel.playthroughTimeline.when(
+            now: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+            inThePast: () => MultiSliver(children: _oldPlay()),
+          ),
+        ),
+        Observer(
+          builder: (_) => viewModel.playersState.maybeWhen(
+            noPlayers: () => const SliverToBoxAdapter(child: _NoPlayers()),
+            orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+          ),
+        ),
+      ];
+
+  List<Widget> _oldPlay() => [
+        _DateAndDurationSection(
+          playthroughDate: viewModel.playthroughDate,
+          playthroughDuration: viewModel.playthroughDuration,
+          onPlaythroughTimeChanged: (playthoughDate) => viewModel.playthroughDate = playthoughDate,
+          onPlaythroughDurationChanged: (playthoughDuration) =>
+              viewModel.playthroughDuration = playthoughDuration,
+        ),
+        if (viewModel.gameFamily == GameFamily.Cooperative)
+          _CooperativeResultSection(
+            cooperativeGameResult: viewModel.cooperativeGameResult,
+            onCooperativeGameResultChanged: (cooperativeGameResult) =>
+                viewModel.updateCooperativeGameResult(cooperativeGameResult),
+          ),
+        viewModel.playersState.maybeWhen(
+          playersSelected: (players, playerScores) => _SelectedPlayersList(
+            selectedPlayers: players,
+            selectedPlayerScores: playerScores,
+            onPlayerScoreUpdated: (playerScore, score) =>
+                _handlePlayerScoreUpdate(playerScore, score),
+            gameFamily: viewModel.gameFamily,
+          ),
+          orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+        ),
+        _NotesSection(
+          noteState: viewModel.notesState,
+          onCreateNote: () => _createNote(),
+          onDeleteNote: (note) => viewModel.deleteNote(note),
+          onEditNote: (note) => _editNote(note),
+        ),
+      ];
+
+  /// Without players, the first step is to pick them.
+  Widget _submitButton() {
+    final hasPlayers = _selectedPlayers.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.all(Dimensions.standardSpacing),
+      child: SizedBox(
+        width: double.infinity,
+        height: _submitButtonHeight,
+        child: ElevatedIconButton(
+          title: !hasPlayers
+              ? AppText.logGamePickPlayers
+              : viewModel.playthroughTimeline.when(
+                  now: () => AppText.logGameStart,
+                  inThePast: () => AppText.playthroughsLogGameSubmitButtonText,
+                ),
+          icon: AppIcon(
+            hasPlayers ? AppIcons.play : AppIcons.players,
+            color: AppColors.onAccentColor,
+          ),
+          onPressed: () => hasPlayers ? _handleLoggingPlaythrough() : _pickPlayers(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPlayers() => viewModel.players.isEmpty
+      ? _handleCreatePlayer()
+      : _handleSelectPlayers();
+
+  Future<void> _pickExpansions() => showExpansionsSheet(
+        context,
+        baseGameId: viewModel.boardGameId,
+        expansionsService: _expansionsService,
+        selectedIds: _expansionIds,
+        onChanged: (expansionIds) => setState(() => _expansionIds = expansionIds),
+      );
 
   /// Opens the base game once the expansion has no plays of its own anymore.
   void _reopen(BoardGameDetails boardGame) => Navigator.pushReplacementNamed(
@@ -314,88 +357,39 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
   }
 }
 
-class _SubmitSection extends StatelessWidget {
-  const _SubmitSection({
-    required this.players,
-    required this.onLogPlaythrough,
-  });
-
-  final PlaythroughsLogGamePlayers players;
-  final VoidCallback onLogPlaythrough;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.all(Dimensions.standardSpacing),
-      sliver: SliverToBoxAdapter(
-        child: Row(
-          children: [
-            const Spacer(),
-            ElevatedIconButton(
-              title: AppText.playthroughsLogGameSubmitButtonText,
-              icon: const DefaultIcon(AppIcons.check),
-              onPressed: () => onLogPlaythrough(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _TimelineSection extends StatelessWidget {
   const _TimelineSection({
     required this.playthroughTimeline,
     required this.onPlaythroughTimelineChanged,
   });
 
+  static const double _width = 240;
+
   final PlaythroughTimeline playthroughTimeline;
   final void Function(PlaythroughTimeline) onPlaythroughTimelineChanged;
 
   @override
-  Widget build(BuildContext context) => MultiSliver(
-        children: [
-          SliverPersistentHeader(
-            delegate: BgcSliverTitleHeaderDelegate.title(
-              primaryTitle: AppText.playthroughsLogTimelineTitle,
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
+        child: Center(
+          child: BgcSegmentedButtonsContainer(
+            width: _width,
+            height: Dimensions.defaultSegmentedButtonsContainerHeight,
+            child: Row(
+              children: [
+                for (final timeline in const [
+                  PlaythroughTimeline.now(),
+                  PlaythroughTimeline.inThePast(),
+                ])
+                  _PlaythroughTimelineSegmentedButton.chronology(
+                    isSelected: playthroughTimeline == timeline,
+                    playthroughTimeline: timeline,
+                    onSelected: (timeline) => onPlaythroughTimelineChanged(timeline),
+                  ),
+              ],
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(Dimensions.standardSpacing),
-              child: Row(
-                children: [
-                  const Text(
-                    AppText.playthroughsLogGameplayTimelineTitle,
-                    style: AppTheme.defaultTextFieldStyle,
-                  ),
-                  const Spacer(),
-                  BgcSegmentedButtonsContainer(
-                    // MK An arbitrary number to have the text on segmented buttons fit
-                    width: 160,
-                    height: Dimensions.defaultSegmentedButtonsContainerHeight,
-                    child: Row(
-                      children: [
-                        _PlaythroughTimelineSegmentedButton.chronology(
-                          isSelected: playthroughTimeline == const PlaythroughTimeline.now(),
-                          playthroughTimeline: const PlaythroughTimeline.now(),
-                          onSelected: (playthroughTimeline) =>
-                              onPlaythroughTimelineChanged(playthroughTimeline),
-                        ),
-                        _PlaythroughTimelineSegmentedButton.chronology(
-                          isSelected: playthroughTimeline == const PlaythroughTimeline.inThePast(),
-                          playthroughTimeline: const PlaythroughTimeline.inThePast(),
-                          onSelected: (playthroughTimeline) =>
-                              onPlaythroughTimelineChanged(playthroughTimeline),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       );
 }
 
@@ -413,38 +407,37 @@ class _DateAndDurationSection extends StatelessWidget {
   final Function(Duration) onPlaythroughDurationChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return MultiSliver(
-      children: [
-        SliverPersistentHeader(
-          delegate: BgcSliverTitleHeaderDelegate.titles(
-            primaryTitle: AppText.playthroughsLogDateSectionTitle,
-            secondaryTitle: AppText.playthroughsLogDurationSectionTitle,
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(Dimensions.standardSpacing),
-            child: Row(
-              children: [
-                _SelectPlaythroughDate(
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+          child: Row(
+            children: [
+              Expanded(
+                child: _SelectPlaythroughDate(
                   playthroughDate: playthroughDate,
                   onPlaythroughTimeChanged: (playthroughDate) =>
                       onPlaythroughTimeChanged(playthroughDate),
                 ),
-                const Spacer(),
-                _SetPlaythroughDuration(
-                  playthroughDuration: playthroughDuration,
-                  onDurationChanged: (playthroughDuration) =>
-                      onPlaythroughDurationChanged(playthroughDuration),
+              ),
+              InkWell(
+                onTap: () async {
+                  final duration = await pickDuration(context, playthroughDuration);
+                  if (duration != null) {
+                    onPlaythroughDurationChanged(duration);
+                  }
+                },
+                child: StatsFilterChip(
+                  label: playthroughDuration == Duration.zero
+                      ? AppText.logGameSetDuration
+                      : formatPlayDuration(playthroughDuration),
+                  icon: AppIcons.duration,
+                  isActive: playthroughDuration > Duration.zero,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      ],
-    );
-  }
+      );
 }
 
 class _NotesSection extends StatelessWidget {
@@ -503,61 +496,6 @@ class _NotesSection extends StatelessWidget {
   }
 }
 
-class _SetPlaythroughDuration extends StatelessWidget {
-  const _SetPlaythroughDuration({
-    required this.playthroughDuration,
-    required this.onDurationChanged,
-  });
-
-  final Duration playthroughDuration;
-  final void Function(Duration) onDurationChanged;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: <Widget>[
-          NumberPicker(
-            value: playthroughDuration.inHours,
-            minValue: 0,
-            maxValue: 99,
-            onChanged: (num value) => _updateDurationHours(value),
-            itemWidth: 46,
-            selectedTextStyle: const TextStyle(
-              color: AppColors.accentColor,
-              fontSize: Dimensions.doubleExtraLargeFontSize,
-            ),
-          ),
-          Text('h', style: AppTheme.theme.textTheme.bodyMedium),
-          const SizedBox(width: Dimensions.halfStandardSpacing),
-          NumberPicker(
-            value: math.min(
-              Duration.minutesPerHour - 1,
-              playthroughDuration.inMinutes % Duration.minutesPerHour,
-            ),
-            infiniteLoop: true,
-            minValue: 0,
-            maxValue: Duration.minutesPerHour - 1,
-            onChanged: (num value) => _updateDurationMinutes(value),
-            itemWidth: 46,
-            selectedTextStyle: const TextStyle(
-              color: AppColors.accentColor,
-              fontSize: Dimensions.doubleExtraLargeFontSize,
-            ),
-          ),
-          Text('min ', style: AppTheme.theme.textTheme.bodyMedium),
-        ],
-      );
-
-  void _updateDurationMinutes(num value) =>
-      onDurationChanged(Duration(hours: playthroughDuration.inHours, minutes: value.toInt()));
-
-  void _updateDurationHours(num value) => onDurationChanged(
-        Duration(
-          hours: value.toInt(),
-          minutes: playthroughDuration.inMinutes % Duration.minutesPerHour,
-        ),
-      );
-}
-
 class _CooperativeResultSection extends StatelessWidget {
   const _CooperativeResultSection({
     required this.cooperativeGameResult,
@@ -596,167 +534,6 @@ class _CooperativeResultSection extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PlayersSection extends StatelessWidget {
-  const _PlayersSection({
-    required this.playthroughTimeline,
-    required this.gameFamily,
-    required this.players,
-    required this.onCreatePlayer,
-    required this.onSelectPlayers,
-    required this.onPlayerScoreUpdated,
-  });
-
-  final PlaythroughTimeline playthroughTimeline;
-  final GameFamily gameFamily;
-  final PlaythroughsLogGamePlayers players;
-  final VoidCallback onCreatePlayer;
-  final VoidCallback onSelectPlayers;
-  final void Function(PlayerScore, double) onPlayerScoreUpdated;
-
-  @override
-  Widget build(BuildContext context) => MultiSliver(
-        children: [
-          SliverPersistentHeader(
-            delegate: BgcSliverTitleHeaderDelegate.action(
-              primaryTitle: AppText.playthroughsLogPlayersSectionTitle,
-              action: IconButton(
-                icon: const AppIcon(AppIcons.add),
-                onPressed: () => onCreatePlayer(),
-              ),
-            ),
-          ),
-          players.when(
-            loading: () => const SliverFillRemaining(child: LoadingIndicator()),
-            noPlayers: () => const SliverFillRemaining(child: _NoPlayers()),
-            noPlayersSelected: () => SliverToBoxAdapter(
-              child: _NoPlayersSelected(
-                playthroughTimeline: playthroughTimeline,
-                onSelectPlayers: onSelectPlayers,
-              ),
-            ),
-            playersSelected: (selectedPlayers, selectedPlayerScores) {
-              return _SelectedPlayers(
-                selectedPlayers: selectedPlayers,
-                selectedPlayerScores: selectedPlayerScores,
-                playthroughTimeline: playthroughTimeline,
-                onSelectPlayers: onSelectPlayers,
-                onPlayerScoreUpdated: onPlayerScoreUpdated,
-                gameFamily: gameFamily,
-              );
-            },
-          ),
-        ],
-      );
-}
-
-class _SelectedPlayers extends StatelessWidget {
-  const _SelectedPlayers({
-    required this.selectedPlayers,
-    required this.selectedPlayerScores,
-    required this.playthroughTimeline,
-    required this.gameFamily,
-    required this.onSelectPlayers,
-    required this.onPlayerScoreUpdated,
-  });
-
-  final List<Player> selectedPlayers;
-  final Map<String, PlayerScore> selectedPlayerScores;
-  final PlaythroughTimeline playthroughTimeline;
-  final GameFamily gameFamily;
-  final VoidCallback onSelectPlayers;
-  final void Function(PlayerScore playerScore, double score) onPlayerScoreUpdated;
-
-  @override
-  Widget build(BuildContext context) {
-    return MultiSliver(
-      children: [
-        _SelectPlayersButton(
-          text: AppText.playthroughsLogPlayersChangePlayerSelectionButtonText,
-          playthroughTimeline: playthroughTimeline,
-          onSelectPlayers: () => onSelectPlayers(),
-        ),
-        const Padding(
-          padding: EdgeInsets.only(
-            top: Dimensions.standardSpacing,
-            left: Dimensions.standardSpacing,
-          ),
-        ),
-        playthroughTimeline.when(
-          inThePast: () => _SelectedPlayersList(
-            selectedPlayers: selectedPlayers,
-            selectedPlayerScores: selectedPlayerScores,
-            onPlayerScoreUpdated: (playerScore, score) => onPlayerScoreUpdated(playerScore, score),
-            gameFamily: gameFamily,
-          ),
-          now: () => _SelectedPlayersGrid(selectedPlayers: selectedPlayers),
-        ),
-      ],
-    );
-  }
-}
-
-class _NoPlayersSelected extends StatelessWidget {
-  const _NoPlayersSelected({
-    required this.playthroughTimeline,
-    required this.onSelectPlayers,
-  });
-
-  final PlaythroughTimeline playthroughTimeline;
-  final VoidCallback onSelectPlayers;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(height: Dimensions.standardSpacing),
-        _SelectPlayersButton(
-          text: playthroughTimeline.when(
-            now: () => AppText.playthroughsLogPlayersPlayingNowButtonText,
-            inThePast: () => AppText.playthroughsLogPlayersPlayedInThePastButtonText,
-          ),
-          playthroughTimeline: playthroughTimeline,
-          onSelectPlayers: () => onSelectPlayers(),
-        ),
-      ],
-    );
-  }
-}
-
-class _SelectPlayersButton extends StatelessWidget {
-  const _SelectPlayersButton({
-    required this.text,
-    required this.playthroughTimeline,
-    required this.onSelectPlayers,
-  });
-
-  final String text;
-  final PlaythroughTimeline playthroughTimeline;
-  final VoidCallback onSelectPlayers;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => onSelectPlayers(),
-        child: Padding(
-          padding: const EdgeInsets.all(Dimensions.standardSpacing),
-          child: Row(
-            children: [
-              Text(
-                text,
-                style: AppTheme.defaultTextFieldStyle,
-              ),
-              const Spacer(),
-              const AppIcon(AppIcons.next),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -815,7 +592,7 @@ class _SelectPlaythroughDateState extends State<_SelectPlaythroughDate> {
         const SizedBox(
           width: Dimensions.standardSpacing,
         ),
-        ItemPropertyValue(_playthroughDate.toDaysAgo()),
+        Flexible(child: ItemPropertyValue(_playthroughDate.toDaysAgo())),
       ],
     );
   }
@@ -890,39 +667,6 @@ class _SelectedPlayersList extends StatelessWidget with EnterScoreSheetMixin {
           },
           childCount: max(0, selectedPlayers.length * 2 - 1),
         ),
-      ),
-    );
-  }
-}
-
-class _SelectedPlayersGrid extends StatelessWidget {
-  const _SelectedPlayersGrid({
-    required this.selectedPlayers,
-  });
-
-  static const int _numberOfPlayerColumns = 3;
-
-  final List<Player> selectedPlayers;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.all(Dimensions.standardSpacing),
-      sliver: SliverGrid.count(
-        crossAxisCount: _numberOfPlayerColumns,
-        crossAxisSpacing: Dimensions.standardSpacing,
-        mainAxisSpacing: Dimensions.standardSpacing,
-        children: [
-          for (final player in selectedPlayers)
-            Stack(
-              children: <Widget>[
-                PlayerAvatar(
-                  player: player,
-                  avatarImageSize: Dimensions.smallPlayerAvatarSize,
-                ),
-              ],
-            ),
-        ],
       ),
     );
   }
