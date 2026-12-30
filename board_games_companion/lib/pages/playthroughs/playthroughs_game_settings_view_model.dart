@@ -46,6 +46,8 @@ abstract class _PlaythroughsGameSettingsViewModel with Store {
     }
   }
 
+  String get boardGameId => _gamePlaythroughsStore.boardGameId;
+
   @computed
   GameClassification get gameClassification => _gamePlaythroughsStore.gameClassification;
 

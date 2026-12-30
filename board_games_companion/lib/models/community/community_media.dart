@@ -86,6 +86,18 @@ class GameGuide {
 
   bool get isPrivate => communityId == null;
 
+  GameGuide withGame(String gameId, String gameName) => GameGuide(
+        id: id,
+        gameId: gameId,
+        gameName: gameName,
+        url: url,
+        title: title,
+        language: language,
+        createdAt: createdAt,
+        communityId: communityId,
+        user: user,
+      );
+
   bool isFor(String gameId, String gameName) =>
       this.gameId == gameId || this.gameName.toLowerCase() == gameName.trim().toLowerCase();
 

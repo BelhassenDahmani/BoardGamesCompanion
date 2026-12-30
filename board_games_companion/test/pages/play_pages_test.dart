@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/playthroughs/move_game_section.dart';
 import 'package:board_games_companion/models/hive/player.dart';
 import 'package:board_games_companion/models/player_score.dart';
 import 'package:board_games_companion/models/playthroughs/playthrough_players_selection_result.dart';
@@ -240,6 +241,34 @@ void main() {
     await tester.tap(find.text('Another'));
     await settle(tester);
     expect(picked?.id, '5');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a new edition WHEN moving everything to it THEN the plays are there',
+      (tester) async {
+    await pump(
+      tester,
+      Scaffold(
+        body: MoveGameSection(
+          boardGameId: '1',
+          boardGamesStore: data.data.boardGamesStore,
+          playthroughsStore: data.data.playthroughsStore,
+          expansionsService: data.data.expansionsService,
+        ),
+      ),
+    );
+    await tester.tap(find.text(AppText.moveGameTitle));
+    await settle(tester);
+    expect(find.text(AppText.moveGamePick), findsOneWidget);
+    expect(find.text('Settlers'), findsNothing);
+    await tester.tap(find.text('Another'));
+    await settle(tester);
+    expect(find.text(AppText.moveGamePlays), findsOneWidget);
+    await tester.tap(find.text(AppText.moveGameAll));
+    await settle(tester);
+    expect(find.textContaining('moved to Another'), findsOneWidget);
+    expect(data.data.expansionsService.separatePlays('5'), hasLength(1));
+    expect(data.data.boardGames['1']!.isOwned, isFalse);
     expect(tester.takeException(), isNull);
   });
 }

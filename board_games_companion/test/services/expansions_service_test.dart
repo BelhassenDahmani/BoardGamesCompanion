@@ -1,6 +1,8 @@
 import 'package:board_games_companion/common/enums/game_family.dart';
+import 'package:board_games_companion/models/bgg/bgg_play_record.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/models/hive/board_game_settings.dart';
+import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/services/expansions_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,6 +69,58 @@ void main() {
     expect(data.scores.single.boardGameId, '2');
     expect(service.expansionNames('onExpansion'), isEmpty);
     expect(service.canUndoMerge, isFalse);
+  });
+
+  test('GIVEN another edition WHEN moving the whole game THEN everything follows', () async {
+    const settings = BoardGameSettings(gameFamily: GameFamily.LowestScore);
+    data.boardGames['1'] = ExpansionsTestData.settlers.copyWith(settings: settings);
+    data.boardGames['5'] = ExpansionsTestData.another.copyWith(isOwned: false, isOnWishlist: true);
+    data.scores.add(
+      const Score(id: 't', playerId: 'p', boardGameId: '1', playthroughId: 'onBase'),
+    );
+    await data.extrasStore.setGameOwners({'1': ['p']});
+    expect(await service.moveGame('1', '5', isWholeGame: true), isTrue);
+
+    expect(gameOf('onBase'), '5');
+    expect(gameOf('onExpansion'), '2');
+    expect(data.scores.last.boardGameId, '5');
+    expect(data.playthroughs, hasLength(2));
+    expect(data.boardGames['1']!.isInAnyCollection, isFalse);
+    expect(data.boardGames['5']!.isOwned, isTrue);
+    expect(data.boardGames['5']!.isOnWishlist, isFalse);
+    expect(data.boardGames['5']!.settings, settings);
+    // Only the expansions that the user has
+    expect(service.baseGameOf('2')?.id, '5');
+    expect(service.baseGameOf('3')?.id, '1');
+    expect(data.extrasStore.gameOwners, {'5': ['p']});
+
+    // BGG still has them on the old edition
+    final record = BggPlayRecord(
+      id: 1,
+      boardGameId: '1',
+      boardGameName: 'Settlers',
+      date: DateTime(2020),
+      players: const [],
+    );
+    final replaced =
+        data.extrasStore.withReplacedGames([record], service.boardGamesById).single;
+    expect(replaced.boardGameId, '5');
+    expect(replaced.boardGameName, 'Another');
+
+    // And back again
+    expect(await service.moveGame('5', '1', isWholeGame: true), isTrue);
+    expect(gameOf('onBase'), '1');
+    expect(data.extrasStore.replacedGames, {'5': '1'});
+  });
+
+  test('GIVEN another edition WHEN moving only the plays THEN both stay in the collections',
+      () async {
+    expect(await service.moveGame('1', '5', isWholeGame: false), isTrue);
+    expect(gameOf('onBase'), '5');
+    expect(data.boardGames['1']!.isOwned, isTrue);
+    expect(data.extrasStore.replacedGames, isEmpty);
+    expect(service.baseGameOf('2')?.id, '1');
+    expect(await service.moveGame('1', '1', isWholeGame: false), isFalse);
   });
 
   test('GIVEN another way of scoring WHEN moving plays THEN they stay where they are', () async {

@@ -38,12 +38,20 @@ enum _Sort {
 
 /// The first step of logging a play. Pops with the picked game.
 class PickGamePage extends StatefulWidget {
-  const PickGamePage({required this.boardGamesStore, required this.playthroughsStore, super.key});
+  const PickGamePage({
+    required this.boardGamesStore,
+    required this.playthroughsStore,
+    this.title = AppText.logGamePickGame,
+    this.hiddenGameId,
+    super.key,
+  });
 
   static const String pageRoute = '/pickGame';
 
   final BoardGamesStore boardGamesStore;
   final PlaythroughsStore playthroughsStore;
+  final String title;
+  final String? hiddenGameId;
 
   @override
   State<PickGamePage> createState() => _PickGamePageState();
@@ -65,7 +73,7 @@ class _PickGamePageState extends State<PickGamePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text(AppText.logGamePickGame, style: AppTheme.titleTextStyle)),
+        appBar: AppBar(title: Text(widget.title, style: AppTheme.titleTextStyle)),
         body: SafeArea(
           child: PageContainer(
             child: Observer(
@@ -165,6 +173,7 @@ class _PickGamePageState extends State<PickGamePage> {
         _Filter.mine => game.isOwned ?? false,
         _Filter.friends => game.isFriends ?? false,
       } &&
+      game.id != widget.hiddenGameId &&
       // An expansion is played with its base game, but whoever looks for one finds it
       (!(game.isExpansion ?? false) || _searchController.text.trim().isNotEmpty) &&
       (_numberOfPlayers == 0 ||

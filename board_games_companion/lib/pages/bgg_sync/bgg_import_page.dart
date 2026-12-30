@@ -185,7 +185,10 @@ class _BggImportPageState extends State<BggImportPage> {
         setState(() {
           _progress = null;
           _plan = planBggImport(
-            records: records,
+            records: widget.extrasStore.withReplacedGames(
+              records,
+              widget.expansionsService.boardGamesById,
+            ),
             owner: widget.player,
             me: me,
             playthroughs: widget.playthroughsStore.playthroughs,

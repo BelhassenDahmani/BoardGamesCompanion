@@ -10,11 +10,15 @@ import '../../common/enums/game_classification.dart';
 import '../../common/enums/game_family.dart';
 import '../../extensions/average_score_precision_extensions.dart';
 import '../../injectable.dart';
+import '../../services/expansions_service.dart';
+import '../../stores/board_games_store.dart';
+import '../../stores/playthroughs_store.dart';
 import '../../widgets/common/coop_icon.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_button.dart';
 import '../../widgets/common/segmented_buttons/bgc_segmented_buttons_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import 'average_score_precision.dart';
+import 'move_game_section.dart';
 import 'playthroughs_game_settings_view_model.dart';
 
 class PlaythroughsGameSettingsPage extends StatefulWidget {
@@ -105,6 +109,20 @@ class _PlaythroughsGameSettingsPageState extends State<PlaythroughsGameSettingsP
               ),
             );
           }),
+          SliverPersistentHeader(
+            delegate: BgcSliverTitleHeaderDelegate.title(primaryTitle: AppText.moveGameSection),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(Dimensions.standardSpacing),
+              child: MoveGameSection(
+                boardGameId: viewModel.boardGameId,
+                boardGamesStore: getIt<BoardGamesStore>(),
+                playthroughsStore: getIt<PlaythroughsStore>(),
+                expansionsService: getIt<ExpansionsService>(),
+              ),
+            ),
+          ),
         ],
       );
 

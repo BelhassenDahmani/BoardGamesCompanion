@@ -39,6 +39,7 @@ class PlayerExtrasStore {
   final ObservableMap<String, List<String>> _refusedOwners = ObservableMap.of({});
 
   final ObservableMap<String, List<String>> _hiddenSetups = ObservableMap.of({});
+  final ObservableMap<String, String> _replacedGames = ObservableMap.of({});
   final ObservableMap<String, PlayPause> _playPauses = ObservableMap.of({});
 
   String? get myPlayerId => _myPlayerId.value;
@@ -48,6 +49,9 @@ class PlayerExtrasStore {
 
   /// Members that the user doesn't want to link for now, by the id of the community.
   Map<String, List<String>> get hiddenSetups => _hiddenSetups;
+
+  /// Ids of the editions that took over the history of a game, by the id of that game.
+  Map<String, String> get replacedGames => _replacedGames;
 
   /// The pauses of the running plays, by the id of the playthrough.
   Map<String, PlayPause> get playPauses => _playPauses;
@@ -129,7 +133,12 @@ class PlayerExtrasStore {
       final hiddenSetups = (json['hiddenSetups'] as Map<String, dynamic>? ?? {}).map(
         (communityId, ids) => MapEntry(communityId, (ids as List<dynamic>).cast<String>()),
       );
+      final replacedGames =
+          (json['replacedGames'] as Map<String, dynamic>? ?? {}).cast<String, String>();
       runInAction(() {
+        _replacedGames
+          ..clear()
+          ..addAll(replacedGames);
         _hiddenSetups
           ..clear()
           ..addAll(hiddenSetups);
@@ -279,6 +288,63 @@ class PlayerExtrasStore {
     await _save();
   }
 
+  /// The [records] from BGG, with the games that the user has replaced with another edition.
+  List<BggPlayRecord> withReplacedGames(
+    List<BggPlayRecord> records,
+    Map<String, BoardGameDetails> boardGamesById,
+  ) =>
+      records.map((record) {
+        final game = boardGamesById[_replacedGames[record.boardGameId]];
+        return game == null ? record : record.withGame(game.id, game.name);
+      }).toList();
+
+  /// Everything noted about a game now belongs to [newGame], and so do the [expansionIds].
+  Future<void> replaceGame(
+    String gameId,
+    BoardGameDetails newGame, {
+    Iterable<String> expansionIds = const [],
+  }) async {
+    void merge(ObservableMap<String, List<String>> idsByGameId) {
+      final ids = idsByGameId.remove(gameId);
+      if (ids != null) {
+        idsByGameId[newGame.id] = {...?idsByGameId[newGame.id], ...ids}.toList();
+      }
+    }
+
+    runInAction(() {
+      merge(_gameOwners);
+      merge(_refusedOwners);
+      for (final expansionId in [
+        ...expansionIds,
+        for (final entry in _baseGameIds.entries)
+          if (entry.value == gameId) entry.key,
+      ]) {
+        _baseGameIds[expansionId] = newGame.id;
+      }
+      for (final (index, guide) in _guides.toList().indexed) {
+        if (guide.gameId == gameId) {
+          _guides[index] = guide.withGame(newGame.id, newGame.name);
+        }
+      }
+      for (final playerId in _elsewherePlays.keys.toList()) {
+        _elsewherePlays[playerId] = [
+          for (final play in _elsewherePlays[playerId]!)
+            play.boardGameId == gameId ? play.withGame(newGame.id, newGame.name) : play,
+        ];
+      }
+
+      // It may be the way back, or not the first time
+      _replacedGames.remove(newGame.id);
+      for (final id in _replacedGames.keys.toList()) {
+        if (_replacedGames[id] == gameId) {
+          _replacedGames[id] = newGame.id;
+        }
+      }
+      _replacedGames[gameId] = newGame.id;
+    });
+    await _save();
+  }
+
   Future<void> addGuide(GameGuide guide) async {
     runInAction(() => _guides.insert(0, guide));
     await _save();
@@ -296,6 +362,7 @@ class PlayerExtrasStore {
       jsonEncode(<String, dynamic>{
         'myPlayerId': myPlayerId,
         'firstPlayerIds': Map<String, String>.of(_firstPlayerIds),
+        'replacedGames': Map<String, String>.of(_replacedGames),
         'hiddenSetups': Map<String, List<String>>.of(_hiddenSetups),
         'playPauses': <String, dynamic>{
           for (final entry in _playPauses.entries) entry.key: entry.value.toJson(),

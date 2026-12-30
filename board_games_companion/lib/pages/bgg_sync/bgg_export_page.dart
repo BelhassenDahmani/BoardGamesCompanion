@@ -173,7 +173,10 @@ class _BggExportPageState extends State<BggExportPage> {
           ..sort((game, otherGame) =>
               game.name.toLowerCase().compareTo(otherGame.name.toLowerCase()));
         _plays = findPlaysMissingOnBgg(
-          records: records,
+          records: widget.extrasStore.withReplacedGames(
+            records,
+            widget.boardGamesStore.allBoardGamesMap,
+          ),
           me: me,
           expansionIds: widget.extrasStore.expansionIds,
           baseGameIdOf: (id) => widget.expansionsService.baseGameOf(id)?.id,

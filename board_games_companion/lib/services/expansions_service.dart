@@ -29,6 +29,8 @@ class ExpansionsService {
   final ScoresStore _scoresStore;
   final PlayerExtrasStore _extrasStore;
 
+  Map<String, BoardGameDetails> get boardGamesById => _boardGamesStore.allBoardGamesMap;
+
   /// The base game of an expansion.
   ///
   /// Null when the game isn't an expansion, its base game isn't in the app or the user wants to
@@ -184,13 +186,63 @@ class ExpansionsService {
     return numberOfPlays;
   }
 
-  Future<void> _movePlay(Playthrough playthrough, String boardGameId) async {
+  /// Results only keep their meaning in a game that is scored in the same way.
+  bool canMoveGame(BoardGameDetails game, BoardGameDetails newGame) =>
+      game.id != newGame.id &&
+      (separatePlays(newGame.id).isEmpty || _gameFamilyOf(game) == _gameFamilyOf(newGame));
+
+  /// Moves the plays to another edition of the game, and with [isWholeGame] also its place in the
+  /// collections, its owners, guides and expansions. When it fails, it can be done again.
+  Future<bool> moveGame(String gameId, String newGameId, {required bool isWholeGame}) async {
+    final game = _boardGamesStore.allBoardGamesMap[gameId];
+    var newGame = _boardGamesStore.allBoardGamesMap[newGameId];
+    if (game == null || newGame == null || !canMoveGame(game, newGame)) {
+      return false;
+    }
+
+    final playthroughs = separatePlays(gameId);
+    final playedExpansionIds = playthroughs.expand((play) => expansionIds(play.id)).toSet();
+    final movedExpansionIds = expansionsOf(gameId)
+        .where((expansion) =>
+            expansion.isInAnyCollection || playedExpansionIds.contains(expansion.id))
+        .map((expansion) => expansion.id)
+        .where((id) => id != newGameId)
+        .toList();
+    if (separatePlays(newGameId).isEmpty && game.settings != null) {
+      newGame = newGame.copyWith(settings: game.settings);
+      await _boardGamesStore.addOrUpdateBoardGame(newGame);
+    }
+
+    for (final playthrough in playthroughs) {
+      if (!await _movePlay(playthrough, newGameId)) {
+        return false;
+      }
+    }
+    if (!isWholeGame) {
+      return true;
+    }
+
+    await _extrasStore.replaceGame(gameId, newGame, expansionIds: movedExpansionIds);
+    final isOwned = (newGame.isOwned ?? false) || (game.isOwned ?? false);
+    final isFriends = !isOwned && ((newGame.isFriends ?? false) || (game.isFriends ?? false));
+    await _boardGamesStore.addOrUpdateBoardGame(newGame.copyWith(
+      isOwned: isOwned,
+      isFriends: isFriends,
+      isOnWishlist: !isOwned && ((newGame.isOnWishlist ?? false) || (game.isOnWishlist ?? false)),
+    ));
+    await _boardGamesStore.addOrUpdateBoardGame(
+      game.copyWith(isOwned: false, isFriends: false, isOnWishlist: false),
+    );
+    return true;
+  }
+
+  Future<bool> _movePlay(Playthrough playthrough, String boardGameId) async {
     final scores =
         _scoresStore.scores.where((score) => score.playthroughId == playthrough.id).toList();
     for (final score in scores) {
       await _scoresStore.addOrUpdateScore(score.copyWith(boardGameId: boardGameId));
     }
-    await _playthroughsStore.updatePlaythrough(playthrough.copyWith(boardGameId: boardGameId));
+    return _playthroughsStore.updatePlaythrough(playthrough.copyWith(boardGameId: boardGameId));
   }
 
   List<BoardGameDetails> _baseGamesFromBgg(String boardGameId) {

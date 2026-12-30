@@ -182,6 +182,22 @@ class AppText {
   static const playthroughsGameSettingsGameFamilyLowestScore = 'Lowest score wins';
   static const playthroughsGameSettingsGameFamilyCoop = 'Cooperative';
 
+  static const moveGameSection = 'Another edition';
+  static const moveGameTitle = 'Move the plays to another game';
+  static const moveGameHint = 'For a new edition, or when they were logged on the wrong game.';
+  static const moveGamePick = 'Move to which game?';
+  static const moveGameConfirmFormat =
+      '%s of %s will be added to this game, with their scores, dates and notes. Make a backup first, in the settings of the app.';
+  static const moveGameAll = 'Move everything';
+  static const moveGameAllHint =
+      'Also your expansions, private guides and owners. The old edition leaves your games.';
+  static const moveGamePlays = 'Move the plays only';
+  static const moveGamePlaysHint = 'Both editions stay in your games.';
+  static const moveGameDoneFormat = '%s moved to %s';
+  static const moveGameFailed = 'Not everything could be moved. Nothing is lost, please try again.';
+  static const moveGameScoredDifferently =
+      'These games are scored in different ways. Change the family in the settings of one of them first.';
+
   static const searchBoardGamesPageSearchInstructions =
       'To search for board games, please type a board game title in the above search bar.';
   static const searchBoardGamesPageHotBoardGamesErrorPartOne =

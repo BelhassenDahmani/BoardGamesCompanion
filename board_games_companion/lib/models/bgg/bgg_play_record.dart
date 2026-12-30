@@ -37,6 +37,16 @@ class BggPlayRecord {
   final int quantity;
   final List<BggRecordPlayer> players;
 
+  BggPlayRecord withGame(String boardGameId, String boardGameName) => BggPlayRecord(
+        id: id,
+        boardGameId: boardGameId,
+        boardGameName: boardGameName,
+        date: date,
+        players: players,
+        playtimeInMinutes: playtimeInMinutes,
+        quantity: quantity,
+      );
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         'boardGameId': boardGameId,

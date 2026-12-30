@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/playthroughs/move_game_section.dart';
 import 'package:board_games_companion/pages/community/community_settings_page.dart';
 import 'package:board_games_companion/pages/community/game_statistics_page.dart';
 import 'package:board_games_companion/pages/community/game_comparison_page.dart';
@@ -466,6 +467,20 @@ void main() {
         );
       },
       640
+    ),
+    'game_move': (
+      () {
+        final data = PlayTestData().data;
+        return Scaffold(
+          body: MoveGameSection(
+            boardGameId: '1',
+            boardGamesStore: data.boardGamesStore,
+            playthroughsStore: data.playthroughsStore,
+            expansionsService: data.expansionsService,
+          ),
+        );
+      },
+      200
     ),
     'games_crowns': (
       () => Scaffold(
