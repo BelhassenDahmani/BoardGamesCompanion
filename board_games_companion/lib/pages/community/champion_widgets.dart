@@ -86,13 +86,16 @@ Future<void> showChampionPlays(
 ) =>
     showPlaysOf(context, playsStore.playsAround(champion), champion);
 
-/// The [plays] of a game that the one with the crown, or closest to it, took part in.
+/// The [plays] of a game that the one with the crown, or closest to it, took part in. Only the
+/// ones from the year of the crown.
 Future<void> showPlaysOf(
   BuildContext context,
   List<SharedPlay> plays,
   GameChampion champion,
 ) async {
-  final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(plays));
+  final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(
+    plays.where((play) => champion.year == null || play.year == champion.year),
+  ));
   final player = viewModel.player(champion.user.id);
   final boardGame = viewModel.playedGames.firstWhereOrNull(
     (boardGame) => championKeyOf(boardGame.name) == championKeyOf(champion.gameName),
@@ -130,12 +133,53 @@ class ChampionRow extends StatelessWidget {
       );
 }
 
+/// Chooses between the current year and the former ones.
+class CrownYearMenu extends StatelessWidget implements FilterChoice {
+  const CrownYearMenu({
+    required this.year,
+    required this.years,
+    required this.onSelected,
+    this.hasAllTime = false,
+    super.key,
+  });
+
+  /// Null for all time.
+  final int? year;
+  final Iterable<int> years;
+  final ValueChanged<int?> onSelected;
+  final bool hasAllTime;
+
+  /// A menu can't return null.
+  static const int _allTime = 0;
+
+  @override
+  bool get isActive => year != (hasAllTime ? null : DateTime.now().year);
+
+  @override
+  Widget build(BuildContext context) {
+    final currentYear = DateTime.now().year;
+    return StatsFilterMenu<int>(
+      value: year ?? _allTime,
+      label: year?.toString() ?? AppText.playStatsFilterPeriodAllTime,
+      icon: AppIcons.calendar,
+      isActive: isActive,
+      options: {
+        if (hasAllTime) _allTime: AppText.playStatsFilterPeriodAllTime,
+        for (final year in {currentYear, ...years}.sorted((year, other) => other - year))
+          year: '$year',
+      },
+      onSelected: (year) => onSelected(year == _allTime ? null : year),
+    );
+  }
+}
+
 enum _CrownsSort { name, winRate, plays }
 
-/// The crowns of a member.
+/// The crowns of a member, of the current year or of a former one.
 class CrownsCard extends StatefulWidget {
   const CrownsCard({required this.crowns, required this.playsStore, super.key});
 
+  /// Of all years.
   final List<GameChampion> crowns;
   final CommunityPlaysStore playsStore;
 
@@ -147,18 +191,30 @@ class _CrownsCardState extends State<CrownsCard> {
   static const double _crownSize = 18;
 
   _CrownsSort _sort = _CrownsSort.name;
+  int _year = DateTime.now().year;
+
+  List<GameChampion> get _crowns =>
+      widget.crowns.where((crown) => crown.year == _year).toList();
 
   @override
   Widget build(BuildContext context) => Observer(
         builder: (_) => StatisticsCard(
           title: AppText.championCrowns,
-          count: widget.crowns.length,
+          count: _crowns.length,
           children: [
-            Text(AppText.crownsHint, style: AppTheme.theme.textTheme.titleMedium),
+            Text(
+              _crowns.isEmpty ? AppText.crownsNoneThisYear : AppText.crownsHint,
+              style: AppTheme.theme.textTheme.titleMedium,
+            ),
             Wrap(
               spacing: Dimensions.standardSpacing,
               runSpacing: Dimensions.standardSpacing,
               children: [
+                CrownYearMenu(
+                  year: _year,
+                  years: widget.crowns.map((crown) => crown.year).nonNulls,
+                  onSelected: (year) => setState(() => _year = year!),
+                ),
                 StatsFilterMenu<_CrownsSort>(
                   value: _sort,
                   label: _label(_sort),
@@ -188,10 +244,10 @@ class _CrownsCardState extends State<CrownsCard> {
 
   /// They come sorted by name.
   List<GameChampion> _sortedCrowns() => switch (_sort) {
-        _CrownsSort.name => widget.crowns,
+        _CrownsSort.name => _crowns,
         _CrownsSort.winRate =>
-          widget.crowns.sortedBy<num>((crown) => -crown.record.winRate),
-        _CrownsSort.plays => widget.crowns.sortedBy<num>((crown) => -crown.record.plays),
+          _crowns.sortedBy<num>((crown) => -crown.record.winRate),
+        _CrownsSort.plays => _crowns.sortedBy<num>((crown) => -crown.record.plays),
       };
 
   String _label(_CrownsSort sort) => switch (sort) {

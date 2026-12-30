@@ -109,6 +109,7 @@ void main() {
   );
   final signedInServer = FakeCommunityServer();
   final crownsServer = FakeCommunityServer()
+    ..hasLastYear = true
     ..blakeName = 'NYX'
     ..pictureId = 'picture';
   final shelf = FakeShelfServer();

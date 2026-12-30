@@ -80,18 +80,27 @@ class CommunityPlaysStore {
           .toSet()
           .sortedBy((champion) => championKeyOf(champion.gameName));
 
-  /// The crowns in all communities of the user, a game counts once.
+  /// The crowns of all years in one community, sorted by name.
+  List<GameChampion> crownsOfAllYears(String communityId, String userId) => [
+        for (final champions
+            in of(communityId)?.championsByYear.values ?? const <Map<String, GameChampion>>[])
+          ...champions.values.where((champion) => champion.user.id == userId).toSet(),
+      ].sortedBy((champion) => championKeyOf(champion.gameName));
+
+  /// The crowns of all years in all communities of the user, a game counts once a year.
   List<GameChampion> allCrownsOf(String userId) => {
         for (final community in _communityStore.communities)
-          for (final champion in crownsOf(community.id, userId))
-            championKeyOf(champion.gameName): champion,
+          for (final champion in crownsOfAllYears(community.id, userId))
+            (champion.year, championKeyOf(champion.gameName)): champion,
       }.values.sortedBy((champion) => championKeyOf(champion.gameName));
 
   /// The plays of the community where the [champion] has the crown.
   List<SharedPlay> playsAround(GameChampion champion) =>
       _playsByCommunityId.values
           .firstWhereOrNull((plays) =>
-              plays.champions.values.any((other) => identical(other, champion)))
+              plays.championsByYear[champion.year]?.values
+                  .any((other) => identical(other, champion)) ??
+              false)
           ?.plays ??
       const [];
 
@@ -144,7 +153,7 @@ class CommunityPlaysStore {
     runInAction(() => _playsByCommunityId[communityId] = CommunityPlays(
           isShared: json['is_shared'] as bool? ?? false,
           plays: plays,
-          champions: calculateGameChampions(plays),
+          championsByYear: calculateChampionsByYear(plays),
         ));
   }
 

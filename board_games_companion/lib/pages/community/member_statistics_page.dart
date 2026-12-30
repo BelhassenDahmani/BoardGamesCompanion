@@ -161,7 +161,7 @@ class _MemberStatisticsState extends State<MemberStatistics> with CommunityActio
           final player = viewModel.player(widget.userId);
           final crowns = communityId == null
               ? const <GameChampion>[]
-              : playsStore.crownsOf(communityId, widget.userId);
+              : playsStore.crownsOfAllYears(communityId, widget.userId);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

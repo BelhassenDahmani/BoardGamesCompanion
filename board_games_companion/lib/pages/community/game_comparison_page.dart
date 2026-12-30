@@ -11,6 +11,7 @@ import '../../models/community/community_models.dart';
 import '../../models/community/game_champion.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../utilities/game_champions_calculator.dart';
 import '../../utilities/game_comparison_calculator.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -80,6 +81,9 @@ class _GameComparisonPageState extends State<GameComparisonPage> with CommunityA
   late String? _communityId = widget.communityId ?? widget.store.communities.firstOrNull?.id;
   _Sort _sort = _Sort.winRate;
 
+  /// Null for all time.
+  int? _year;
+
   @override
   void initState() {
     super.initState();
@@ -104,7 +108,10 @@ class _GameComparisonPageState extends State<GameComparisonPage> with CommunityA
                 final community =
                     communities.firstWhereOrNull((community) => community.id == _communityId);
                 final plays = widget.playsStore.of(_communityId ?? '')?.plays ?? const [];
-                final records = _sorted(compareAtGame(plays, widget.gameName));
+                final records = _sorted(compareAtGame(
+                  plays.where((play) => _year == null || play.year == _year),
+                  widget.gameName,
+                ));
                 final myPosition =
                     records.indexWhere((record) => record.user.id == widget.store.me?.id);
                 return ListView(
@@ -126,6 +133,12 @@ class _GameComparisonPageState extends State<GameComparisonPage> with CommunityA
                               _load();
                             },
                           ),
+                        CrownYearMenu(
+                          year: _year,
+                          years: plays.map((play) => play.year),
+                          hasAllTime: true,
+                          onSelected: (year) => setState(() => _year = year),
+                        ),
                         StatsFilterMenu<_Sort>(
                           value: _sort,
                           label: _sort.label,
@@ -166,7 +179,9 @@ class _GameComparisonPageState extends State<GameComparisonPage> with CommunityA
 
   Widget _row(BuildContext context, GameRecord record, {required bool hasSeparator}) {
     final user = widget.store.user(record.user.id) ?? record.user;
-    final champion = widget.playsStore.championOf(_communityId!, widget.gameName);
+    final champion = widget.playsStore
+        .of(_communityId!)
+        ?.championsByYear[_year ?? DateTime.now().year]?[championKeyOf(widget.gameName)];
     return PlayerStatisticsRow(
       leading: champion?.user.id == user.id
           ? CrownedAvatar(user: user, size: _avatarSize)
@@ -193,7 +208,12 @@ class _GameComparisonPageState extends State<GameComparisonPage> with CommunityA
       showPlaysOf(
         context,
         widget.playsStore.of(_communityId!)!.plays,
-        GameChampion(user: user, gameName: widget.gameName, record: record.record),
+        GameChampion(
+          user: user,
+          gameName: widget.gameName,
+          record: record.record,
+          year: _year,
+        ),
       );
 
   /// They come sorted by win rate.

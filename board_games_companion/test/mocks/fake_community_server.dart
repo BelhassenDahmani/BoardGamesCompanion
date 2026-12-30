@@ -80,6 +80,9 @@ class FakeCommunityServer {
   /// Every play is another game, and Alex scores less than Blake at the first one.
   bool hasManyGames = false;
 
+  /// Three plays of the year before, that Blake has won.
+  bool hasLastYear = false;
+
   /// The logo of the community and the photo of Blake.
   String? pictureId;
 
@@ -196,6 +199,8 @@ class FakeCommunityServer {
           'is_shared': true,
           'plays': [
             for (var i = 0; i < 8; i++) _play(i),
+            if (hasLastYear)
+              for (var i = 0; i < 6; i++) _oldPlay(i),
           ],
         },
       'photos_size' => 123456789,
@@ -238,6 +243,22 @@ class FakeCommunityServer {
         'addressee': {'id': alexId, 'username': 'alex'},
       };
 
+  Json _oldPlay(int index) => {
+        ..._play(0),
+        'play_id': 'old$index',
+        'game_id': index.isEven ? '1' : '9',
+        'game_name': index.isEven ? 'Brass' : 'Root',
+        'played_at': DateTime(DateTime.now().year - 1, 6, index + 1).toUtc().toIso8601String(),
+      };
+
+  /// In the current year, also in January.
+  DateTime _dayOf(int index) {
+    final now = DateTime.now();
+    final day = now.subtract(Duration(days: 20 * index + 1));
+    final earliest = DateTime(now.year, 1, 1, 0, 8 - index);
+    return day.isBefore(earliest) ? earliest : day;
+  }
+
   Json _play(int index) => {
         'recorder_id': alexId,
         'play_id': 'play$index',
@@ -248,10 +269,7 @@ class FakeCommunityServer {
         'image_url': null,
         'is_coop': false,
         'is_lowest': false,
-        'played_at': DateTime.now()
-            .toUtc()
-            .subtract(Duration(days: 20 * index + 1))
-            .toIso8601String(),
+        'played_at': _dayOf(index).toUtc().toIso8601String(),
         'seconds': 5400,
         'players': [
           {'user_id': alexId, 'username': 'alex', 'points': index > 1 ? 50 : 40},

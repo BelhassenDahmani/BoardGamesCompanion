@@ -823,7 +823,7 @@ void main() {
     await pump(tester, details());
     await openTab(tester, AppText.championCrowns);
     await settle(tester);
-    expect(find.text(AppText.crownsLeaderboard), findsOneWidget);
+    expect(find.textContaining(AppText.crownsLeaderboard), findsOneWidget);
     expect(find.textContaining('Games: 2, crowns: 2'), findsOneWidget);
     await openFilters(tester);
     await tester.tap(find.text(AppText.crownsAll));
@@ -942,6 +942,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('GIVEN plays of last year WHEN choosing it THEN its crowns are there',
+      (tester) async {
+    server.hasLastYear = true;
+    final year = DateTime.now().year;
+    await signIn(tester);
+    await pump(tester, details());
+    await openTab(tester, AppText.championCrowns);
+    await settle(tester);
+    expect(find.text('${AppText.crownsLeaderboard} $year'), findsOneWidget);
+    // Root was only played last year
+    expect(find.textContaining('Games: 3, crowns: 2'), findsOneWidget);
+    expect(find.textContaining('Not played yet in $year'), findsOneWidget);
+    expect(find.textContaining('Champion of ${year - 1}: blake'), findsNWidgets(2));
+    await openFilters(tester);
+    await tester.tap(find.text('$year'));
+    await settle(tester);
+    await tester.tap(find.text('${year - 1}').last);
+    await settle(tester);
+    expect(find.text('${AppText.crownsLeaderboard} ${year - 1}'), findsOneWidget);
+    expect(find.textContaining('Games: 2, crowns: 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('GIVEN my community WHEN tapping its logo THEN it can be changed', (tester) async {
     await signIn(tester);
     await pump(tester, details());
@@ -967,11 +990,11 @@ void main() {
     );
     await tester.tap(find.text(AppText.championCrowns));
     await settle(tester);
-    expect(find.text(AppText.crownsLeaderboard), findsOneWidget);
+    expect(find.textContaining(AppText.crownsLeaderboard), findsOneWidget);
     expect(find.textContaining('Games: 2, crowns: 2'), findsOneWidget);
     await tester.tap(find.text(AppText.wishlistCollectionToggleButtonText));
     await settle(tester);
-    expect(find.text(AppText.crownsLeaderboard), findsNothing);
+    expect(find.textContaining(AppText.crownsLeaderboard), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

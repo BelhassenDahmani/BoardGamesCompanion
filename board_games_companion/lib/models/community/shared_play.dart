@@ -82,6 +82,8 @@ class SharedPlay {
 
   String get id => '$recorderId-$playId';
 
+  int get year => playedAt.year;
+
   int get numberOfMembers => players.where((player) => player.user != null).length;
 }
 
@@ -90,13 +92,22 @@ class CommunityPlays {
   const CommunityPlays({
     required this.isShared,
     required this.plays,
-    this.champions = const {},
+    this.championsByYear = const {},
   });
 
   /// Whether the user lets the others see their plays.
   final bool isShared;
   final List<SharedPlay> plays;
 
-  /// By the championKeyOf the name of the game.
-  final Map<String, GameChampion> champions;
+  /// The crowns start again every first of January. By the championKeyOf the name of the game.
+  final Map<int, Map<String, GameChampion>> championsByYear;
+
+  /// Who wears the crowns now.
+  Map<String, GameChampion> get champions => championsByYear[DateTime.now().year] ?? const {};
+
+  /// Newest first, always with the current one.
+  List<int> get years =>
+      ({DateTime.now().year, for (final play in plays) play.year}.toList()..sort())
+          .reversed
+          .toList();
 }

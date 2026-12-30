@@ -20,6 +20,7 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'champion_widgets.dart';
 import 'community_widgets.dart';
+import 'game_comparison_page.dart';
 
 enum _Sort { name, winRate, mostPlayed, closest }
 
@@ -57,8 +58,10 @@ class _CrownsTabState extends State<CrownsTab> {
   final _searchController = TextEditingController();
   String _filter = _all;
   _Sort _sort = _Sort.name;
+  int _year = DateTime.now().year;
 
   CommunityPlays? _calculatedPlays;
+  int? _calculatedYear;
   List<GameStanding> _standings = const [];
 
   @override
@@ -75,7 +78,7 @@ class _CrownsTabState extends State<CrownsTab> {
           final myId = widget.store.me?.id;
           final crownsByUserId = groupBy(
             standings.where((standing) => standing.hasChampion),
-            (GameStanding standing) => standing.best.user.id,
+            (GameStanding standing) => standing.best!.user.id,
           );
           final leaders = crownsByUserId.entries.sorted((entry, otherEntry) {
             final comparison = otherEntry.value.length.compareTo(entry.value.length);
@@ -87,10 +90,10 @@ class _CrownsTabState extends State<CrownsTab> {
               .where((standing) => switch (_filter) {
                     _all => true,
                     _toTake => !standing.hasChampion,
-                    _ => standing.hasChampion && standing.best.user.id == _filter,
+                    _ => standing.hasChampion && standing.best!.user.id == _filter,
                   })
               .where((standing) => matchesSearchQuery(
-                    '${standing.gameName} ${_userOf(standing).name}',
+                    '${standing.gameName} ${standing.best == null ? '' : _userOf(standing).name}',
                     _searchController.text,
                   ))
               .toList());
@@ -99,13 +102,13 @@ class _CrownsTabState extends State<CrownsTab> {
             isBusy: widget.isBusy,
             onRefresh: widget.onRefresh,
             sliver: GamesSliver(
-              maxDetailLines: 4,
+              maxDetailLines: 5,
               games: [for (final standing in shownStandings) _entry(context, plays!, standing)],
             ),
             children: [
               if (leaders.isNotEmpty)
                 StatisticsCard(
-                  title: AppText.crownsLeaderboard,
+                  title: '${AppText.crownsLeaderboard} $_year',
                   children: [
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -125,6 +128,14 @@ class _CrownsTabState extends State<CrownsTab> {
                 onChanged: (_) => setState(() {}),
                 filters: CommunityFilters(
                 children: [
+                  CrownYearMenu(
+                    year: _year,
+                    years: plays?.years ?? const [],
+                    onSelected: (year) => setState(() {
+                      _year = year!;
+                      _filter = _all;
+                    }),
+                  ),
                   StatsFilterMenu<String>(
                     value: _filter,
                     label: switch (_filter) {
@@ -196,7 +207,9 @@ class _CrownsTabState extends State<CrownsTab> {
       );
 
   GameEntry _entry(BuildContext context, CommunityPlays plays, GameStanding standing) {
-    final name = _userOf(standing).name;
+    final best = standing.best;
+    final name = best == null ? '' : _userOf(standing).name;
+    final previous = standing.previousChampion;
     return GameEntry(
       id: standing.gameId,
       name: standing.gameName,
@@ -204,24 +217,42 @@ class _CrownsTabState extends State<CrownsTab> {
       badge: standing.hasChampion ? CrownedAvatar(user: _userOf(standing)) : null,
       hasBadgeBox: false,
       value: standing.hasChampion ? name : '',
-      details: standing.hasChampion
-          ? sprintf(AppText.crownsKingFormat, [
-              formatWinRate(standing.best.record),
-              formatWinsOutOf(standing.best.record),
-            ])
-          : [
-              AppText.championNobody,
-              standing.missingWins == 1
-                  ? sprintf(AppText.crownsClosestOneFormat, [name])
-                  : sprintf(AppText.crownsClosestFormat, [name, standing.missingWins]),
-            ].join('\n'),
-      onTap: () => showPlaysOf(context, plays.plays, standing.best),
+      details: [
+        if (standing.hasChampion)
+          sprintf(AppText.crownsKingFormat, [
+            formatWinRate(best!.record),
+            formatWinsOutOf(best.record),
+          ])
+        else ...[
+          AppText.championNobody,
+          if (best == null)
+            sprintf(AppText.crownsNotPlayedFormat, [_year])
+          else if (standing.missingWins == 1)
+            sprintf(AppText.crownsClosestOneFormat, [name])
+          else
+            sprintf(AppText.crownsClosestFormat, [name, standing.missingWins]),
+        ],
+        if (previous != null)
+          sprintf(AppText.crownsPreviousFormat, [
+            _year - 1,
+            (widget.store.user(previous.user.id) ?? previous.user).name,
+          ]),
+      ].join('\n'),
+      onTap: () => best == null
+          ? openGameComparison(
+              context,
+              store: widget.store,
+              playsStore: widget.playsStore,
+              communityId: widget.communityId,
+              gameName: standing.gameName,
+            )
+          : showPlaysOf(context, plays.plays, best),
     );
   }
 
   /// With the photo, which the plays don't have.
   CommunityUser _userOf(GameStanding standing) =>
-      widget.store.user(standing.best.user.id) ?? standing.best.user;
+      widget.store.user(standing.best!.user.id) ?? standing.best!.user;
 
   String _nameOf(List<MapEntry<String, List<GameStanding>>> leaders, String userId) {
     final leader = leaders.firstWhereOrNull((leader) => leader.key == userId);
@@ -229,9 +260,14 @@ class _CrownsTabState extends State<CrownsTab> {
   }
 
   List<GameStanding> _standingsOf(CommunityPlays plays) {
-    if (!identical(plays, _calculatedPlays)) {
+    if (!identical(plays, _calculatedPlays) || _year != _calculatedYear) {
       _calculatedPlays = plays;
-      _standings = calculateGameStandings(plays.plays);
+      _calculatedYear = _year;
+      _standings = calculateGameStandings(
+        plays.plays,
+        _year,
+        hasUnplayedGames: _year == DateTime.now().year,
+      );
     }
 
     return _standings;
@@ -245,7 +281,7 @@ class _CrownsTabState extends State<CrownsTab> {
             ...standings.where((standing) => !standing.hasChampion),
           ],
         _Sort.winRate =>
-          standings.sortedBy<num>((standing) => -standing.best.record.winRate),
+          standings.sortedBy<num>((standing) => -(standing.best?.record.winRate ?? 0)),
         _Sort.mostPlayed => standings.sortedBy<num>((standing) => -standing.plays),
         _Sort.closest => standings.sortedBy<num>((standing) => standing.missingWins),
       };

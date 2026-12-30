@@ -11,8 +11,9 @@ class GameStanding {
     required this.gameName,
     required this.imageUrl,
     required this.plays,
-    required this.best,
     required this.missingWins,
+    this.best,
+    this.previousChampion,
   });
 
   final String gameId;
@@ -21,7 +22,12 @@ class GameStanding {
 
   /// How often it was played by anybody.
   final int plays;
-  final GameChampion best;
+
+  /// Null when nobody has played it in that year.
+  final GameChampion? best;
+
+  /// Of the year before.
+  final GameChampion? previousChampion;
 
   /// How many wins in a row [best] still needs for the crown.
   final int missingWins;
@@ -32,9 +38,17 @@ class GameStanding {
 /// The one to beat at a game: wins more often than anybody else in the community.
 @immutable
 class GameChampion {
-  const GameChampion({required this.user, required this.gameName, required this.record});
+  const GameChampion({
+    required this.user,
+    required this.gameName,
+    required this.record,
+    this.year,
+  });
 
   final CommunityUser user;
   final String gameName;
   final WinRecord record;
+
+  /// Null for all of them.
+  final int? year;
 }

@@ -86,7 +86,41 @@ void main() {
     GameChampion? championOf(String winners, {bool isCoop = false}) => calculateGameChampions([
           for (final (index, winner) in winners.split('').indexed)
             play(index, winner, isCoop: isCoop),
-        ])[championKeyOf('brass')];
+        ], 2026)[championKeyOf('brass')];
+
+    test('GIVEN two years WHEN calculating THEN the crowns start again', () {
+      SharedPlay nextYear(SharedPlay play) => SharedPlay(
+            recorderId: play.recorderId,
+            playId: 'next${play.playId}',
+            gameId: play.gameId,
+            gameName: play.gameName,
+            imageUrl: null,
+            isCoop: false,
+            isLowest: false,
+            playedAt: DateTime(2027, 1, play.playedAt.day),
+            duration: play.duration,
+            players: play.players,
+          );
+      final oldPlays = [for (var i = 0; i < 9; i++) play(i, 'a')];
+      final key = championKeyOf('brass');
+
+      // Nothing was played yet
+      final unplayed =
+          calculateGameStandings(oldPlays, 2027, hasUnplayedGames: true).single;
+      expect(unplayed.best, isNull);
+      expect(unplayed.hasChampion, isFalse);
+      expect(unplayed.previousChampion!.user.id, 'a');
+      expect(calculateGameStandings(oldPlays, 2027), isEmpty);
+
+      final plays = [...oldPlays, for (var i = 0; i < 3; i++) nextYear(play(i, 'b'))];
+      final champions = calculateChampionsByYear(plays);
+      expect(champions[2026]![key]!.user.id, 'a');
+      expect(champions[2027]![key]!.user.id, 'b');
+      expect(champions[2027]![key]!.record.plays, 3);
+      final standing = calculateGameStandings(plays, 2027, hasUnplayedGames: true).single;
+      expect(standing.best!.user.id, 'b');
+      expect(standing.previousChampion!.user.id, 'a');
+    });
 
     test('GIVEN phones that disagree WHEN converting THEN the order of the plays is not important',
         () {

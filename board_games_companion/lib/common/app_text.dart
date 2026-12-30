@@ -1007,6 +1007,9 @@ class AppText {
   static const crownsClosestOneFormat = '%s is the closest: 1 win to go';
   static const crownsLeaderboard = 'Kings and queens';
   static const crownsHint = 'Tap a game to see its plays.';
+  static const crownsNoneThisYear = 'No crown in this year. Choose another year to see the older ones.';
+  static const crownsNotPlayedFormat = 'Not played yet in %i';
+  static const crownsPreviousFormat = 'Champion of %i: %s';
   static const crownsSortName = 'Name';
   static const crownsSortWinRate = 'Win rate';
   static const crownsSortClosest = 'Closest to the crown';
@@ -1076,7 +1079,7 @@ class AppText {
   static const championAnyone = 'Any champion';
   static const championNobody = 'Crown to take';
   static const championHint =
-      'The crown of a game goes to whoever wins more than 60% of at least 3 plays with other members.';
+      'The crown of a game goes to whoever wins more than 60% of at least 3 plays with other members. All crowns start again on January 1st, the ones of former years stay in the history.';
   static const memberWhoAmI = 'Link yourself to a player';
   static const memberWhoIsFormat = 'Link %s to a player';
   static const memberIsItFormat = 'Is it %s?';

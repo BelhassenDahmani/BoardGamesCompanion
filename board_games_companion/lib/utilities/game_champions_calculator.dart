@@ -19,9 +19,15 @@ const double minimumChampionWinRate = 0.6;
 /// Games created by hand have another id on every phone, so the name tells them apart.
 String championKeyOf(String gameName) => gameName.trim().toLowerCase();
 
-/// Who wears the crown of each game, by [championKeyOf]. Co-op games have none.
-Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays) {
-  final converted = ConvertedSharedPlays(plays);
+/// Who has won the crown of each game in each year. Nobody keeps one on the first of January.
+Map<int, Map<String, GameChampion>> calculateChampionsByYear(Iterable<SharedPlay> plays) => {
+      for (final year in plays.map((play) => play.year).toSet())
+        year: calculateGameChampions(plays, year),
+    };
+
+/// Who wears the crown of each game in [year], by [championKeyOf]. Co-op games have none.
+Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays, int year) {
+  final converted = ConvertedSharedPlays(plays.where((play) => play.year == year));
   final recordsByGameId = _recordsByGameId(converted);
   final champions = <String, GameChampion>{};
   for (final MapEntry(key: gameId, value: records) in recordsByGameId.entries) {
@@ -40,6 +46,7 @@ Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays) {
         ),
         gameName: gameName,
         record: best.value,
+        year: year,
       );
     }
   }
@@ -58,9 +65,46 @@ Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays) {
   return champions;
 }
 
-/// Every competitive game that was played, sorted by name, with its champion or whoever is the
-/// closest to the crown.
-List<GameStanding> calculateGameStandings(Iterable<SharedPlay> plays) {
+/// Every competitive game that was played in [year], sorted by name, with its champion or whoever
+/// is the closest to the crown. [hasUnplayedGames] adds the ones that were only played before.
+List<GameStanding> calculateGameStandings(
+  Iterable<SharedPlay> plays,
+  int year, {
+  bool hasUnplayedGames = false,
+}) {
+  final previousChampions = calculateGameChampions(plays, year - 1);
+  final standings = _standingsIn(
+    plays.where((play) => play.year == year),
+    year,
+    previousChampions,
+  );
+  if (!hasUnplayedGames) {
+    return standings;
+  }
+
+  final names = {for (final standing in standings) championKeyOf(standing.gameName)};
+  final ids = {for (final standing in standings) standing.gameId};
+  return [
+    ...standings,
+    for (final standing
+        in _standingsIn(plays.where((play) => play.year < year), year, previousChampions))
+      if (!names.contains(championKeyOf(standing.gameName)) && !ids.contains(standing.gameId))
+        GameStanding(
+          gameId: standing.gameId,
+          gameName: standing.gameName,
+          imageUrl: standing.imageUrl,
+          plays: 0,
+          missingWins: minimumChampionPlays,
+          previousChampion: standing.previousChampion,
+        ),
+  ].sortedBy((standing) => championKeyOf(standing.gameName));
+}
+
+List<GameStanding> _standingsIn(
+  Iterable<SharedPlay> plays,
+  int year,
+  Map<String, GameChampion> previousChampions,
+) {
   final converted = ConvertedSharedPlays(plays);
   final playsByGameId = groupBy(converted.playthroughs, (Playthrough play) => play.boardGameId);
   return [
@@ -68,6 +112,8 @@ List<GameStanding> calculateGameStandings(Iterable<SharedPlay> plays) {
       if (records.isNotEmpty)
         _createStanding(
           converted,
+          year,
+          previousChampions,
           gameId,
           playsByGameId[gameId]!.length,
           records.entries.sorted((entry, otherEntry) {
@@ -81,6 +127,8 @@ List<GameStanding> calculateGameStandings(Iterable<SharedPlay> plays) {
 
 GameStanding _createStanding(
   ConvertedSharedPlays converted,
+  int year,
+  Map<String, GameChampion> previousChampions,
   String gameId,
   int plays,
   MapEntry<String, WinRecord> best,
@@ -98,8 +146,10 @@ GameStanding _createStanding(
       ),
       gameName: boardGame.name,
       record: best.value,
+      year: year,
     ),
     missingWins: missingWinsOf(best.value),
+    previousChampion: previousChampions[championKeyOf(boardGame.name)],
   );
 }
 
