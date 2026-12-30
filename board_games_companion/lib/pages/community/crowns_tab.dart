@@ -58,7 +58,9 @@ class _CrownsTabState extends State<CrownsTab> {
   final _searchController = TextEditingController();
   String _filter = _all;
   _Sort _sort = _Sort.name;
-  int _year = DateTime.now().year;
+
+  /// Null for all time.
+  int? _year = DateTime.now().year;
 
   CommunityPlays? _calculatedPlays;
   int? _calculatedYear;
@@ -108,7 +110,7 @@ class _CrownsTabState extends State<CrownsTab> {
             children: [
               if (leaders.isNotEmpty)
                 StatisticsCard(
-                  title: '${AppText.crownsLeaderboard} $_year',
+                  title: '${AppText.crownsLeaderboard} ${_year ?? AppText.crownsAllTime}',
                   children: [
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -132,7 +134,7 @@ class _CrownsTabState extends State<CrownsTab> {
                     year: _year,
                     years: plays?.years ?? const [],
                     onSelected: (year) => setState(() {
-                      _year = year!;
+                      _year = year;
                       _filter = _all;
                     }),
                   ),
@@ -230,7 +232,7 @@ class _CrownsTabState extends State<CrownsTab> {
         else ...[
           AppText.championNobody,
           if (best == null)
-            sprintf(AppText.crownsNotPlayedFormat, [_year])
+            sprintf(AppText.crownsNotPlayedFormat, [_year!])
           else if (standing.missingWins == 1)
             sprintf(AppText.crownsClosestOneFormat, [name])
           else
@@ -238,7 +240,7 @@ class _CrownsTabState extends State<CrownsTab> {
         ],
         if (previous != null)
           sprintf(AppText.crownsPreviousFormat, [
-            _year - 1,
+            _year! - 1,
             (widget.store.user(previous.user.id) ?? previous.user).name,
           ]),
       ].join('\n'),

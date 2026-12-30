@@ -136,7 +136,7 @@ class _GameComparisonPageState extends State<GameComparisonPage> with CommunityA
                         CrownYearMenu(
                           year: _year,
                           years: plays.map((play) => play.year),
-                          hasAllTime: true,
+                          isAllTimeByDefault: true,
                           onSelected: (year) => setState(() => _year = year),
                         ),
                         StatsFilterMenu<_Sort>(
@@ -181,7 +181,7 @@ class _GameComparisonPageState extends State<GameComparisonPage> with CommunityA
     final user = widget.store.user(record.user.id) ?? record.user;
     final champion = widget.playsStore
         .of(_communityId!)
-        ?.championsByYear[_year ?? DateTime.now().year]?[championKeyOf(widget.gameName)];
+        ?.championsByYear[_year]?[championKeyOf(widget.gameName)];
     return PlayerStatisticsRow(
       leading: champion?.user.id == user.id
           ? CrownedAvatar(user: user, size: _avatarSize)

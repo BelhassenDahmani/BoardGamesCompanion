@@ -117,6 +117,11 @@ void main() {
       expect(champions[2026]![key]!.user.id, 'a');
       expect(champions[2027]![key]!.user.id, 'b');
       expect(champions[2027]![key]!.record.plays, 3);
+      expect(champions[null]![key]!.user.id, 'a');
+      expect(champions[null]![key]!.record.plays, 12);
+      final allTime = calculateGameStandings(plays, null).single;
+      expect(allTime.plays, 12);
+      expect(allTime.previousChampion, isNull);
       final standing = calculateGameStandings(plays, 2027, hasUnplayedGames: true).single;
       expect(standing.best!.user.id, 'b');
       expect(standing.previousChampion!.user.id, 'a');

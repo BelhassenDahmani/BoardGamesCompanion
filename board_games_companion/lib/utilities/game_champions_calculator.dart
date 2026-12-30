@@ -19,15 +19,17 @@ const double minimumChampionWinRate = 0.6;
 /// Games created by hand have another id on every phone, so the name tells them apart.
 String championKeyOf(String gameName) => gameName.trim().toLowerCase();
 
-/// Who has won the crown of each game in each year. Nobody keeps one on the first of January.
-Map<int, Map<String, GameChampion>> calculateChampionsByYear(Iterable<SharedPlay> plays) => {
-      for (final year in plays.map((play) => play.year).toSet())
+/// Who has won the crown of each game in each year, and of all time by the key null. Nobody keeps
+/// one on the first of January.
+Map<int?, Map<String, GameChampion>> calculateChampionsByYear(Iterable<SharedPlay> plays) => {
+      for (final year in <int?>{null, ...plays.map((play) => play.year)})
         year: calculateGameChampions(plays, year),
     };
 
-/// Who wears the crown of each game in [year], by [championKeyOf]. Co-op games have none.
-Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays, int year) {
-  final converted = ConvertedSharedPlays(plays.where((play) => play.year == year));
+/// Who wears the crown of each game in [year], or of all time without one, by [championKeyOf]. Co-op games have none.
+Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays, int? year) {
+  final converted =
+      ConvertedSharedPlays(plays.where((play) => year == null || play.year == year));
   final recordsByGameId = _recordsByGameId(converted);
   final champions = <String, GameChampion>{};
   for (final MapEntry(key: gameId, value: records) in recordsByGameId.entries) {
@@ -67,13 +69,17 @@ Map<String, GameChampion> calculateGameChampions(Iterable<SharedPlay> plays, int
   return champions;
 }
 
-/// Every competitive game that was played in [year], sorted by name, with its champion or whoever
+/// Every competitive game that was played in [year], or ever without one, sorted by name, with its champion or whoever
 /// is the closest to the crown. [hasUnplayedGames] adds the ones that were only played before.
 List<GameStanding> calculateGameStandings(
   Iterable<SharedPlay> plays,
-  int year, {
+  int? year, {
   bool hasUnplayedGames = false,
 }) {
+  if (year == null) {
+    return _standingsIn(plays, null, const {});
+  }
+
   final previousChampions = calculateGameChampions(plays, year - 1);
   final standings = _standingsIn(
     plays.where((play) => play.year == year),
@@ -104,7 +110,7 @@ List<GameStanding> calculateGameStandings(
 
 List<GameStanding> _standingsIn(
   Iterable<SharedPlay> plays,
-  int year,
+  int? year,
   Map<String, GameChampion> previousChampions,
 ) {
   final converted = ConvertedSharedPlays(plays);
@@ -129,7 +135,7 @@ List<GameStanding> _standingsIn(
 
 GameStanding _createStanding(
   ConvertedSharedPlays converted,
-  int year,
+  int? year,
   Map<String, GameChampion> previousChampions,
   String gameId,
   int plays,

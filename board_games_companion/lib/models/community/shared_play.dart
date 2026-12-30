@@ -100,7 +100,8 @@ class CommunityPlays {
   final List<SharedPlay> plays;
 
   /// The crowns start again every first of January. By the championKeyOf the name of the game.
-  final Map<int, Map<String, GameChampion>> championsByYear;
+  /// The ones of all time are at null.
+  final Map<int?, Map<String, GameChampion>> championsByYear;
 
   /// Who wears the crowns now.
   Map<String, GameChampion> get champions => championsByYear[DateTime.now().year] ?? const {};

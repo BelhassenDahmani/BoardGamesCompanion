@@ -1023,7 +1023,9 @@ class AppText {
   static const crownsClosestOneFormat = '%s is the closest: 1 win to go';
   static const crownsLeaderboard = 'Kings and queens';
   static const crownsHint = 'Tap a game to see its plays.';
-  static const crownsNoneThisYear = 'No crown in this year. Choose another year to see the older ones.';
+  static const crownsAllTime = 'of all time';
+  static const crownsNoneThisYear =
+      'No crown in this year. Choose another year, or all time, to see the other ones.';
   static const crownsNotPlayedFormat = 'Not played yet in %i';
   static const crownsPreviousFormat = 'Champion of %i: %s';
   static const crownsSortName = 'Name';

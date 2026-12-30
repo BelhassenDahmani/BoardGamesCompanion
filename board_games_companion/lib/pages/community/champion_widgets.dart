@@ -133,13 +133,13 @@ class ChampionRow extends StatelessWidget {
       );
 }
 
-/// Chooses between the current year and the former ones.
+/// Chooses between the current year, the former ones and all time.
 class CrownYearMenu extends StatelessWidget implements FilterChoice {
   const CrownYearMenu({
     required this.year,
     required this.years,
     required this.onSelected,
-    this.hasAllTime = false,
+    this.isAllTimeByDefault = false,
     super.key,
   });
 
@@ -147,13 +147,13 @@ class CrownYearMenu extends StatelessWidget implements FilterChoice {
   final int? year;
   final Iterable<int> years;
   final ValueChanged<int?> onSelected;
-  final bool hasAllTime;
+  final bool isAllTimeByDefault;
 
   /// A menu can't return null.
   static const int _allTime = 0;
 
   @override
-  bool get isActive => year != (hasAllTime ? null : DateTime.now().year);
+  bool get isActive => year != (isAllTimeByDefault ? null : DateTime.now().year);
 
   @override
   Widget build(BuildContext context) {
@@ -164,9 +164,9 @@ class CrownYearMenu extends StatelessWidget implements FilterChoice {
       icon: AppIcons.calendar,
       isActive: isActive,
       options: {
-        if (hasAllTime) _allTime: AppText.playStatsFilterPeriodAllTime,
         for (final year in {currentYear, ...years}.sorted((year, other) => other - year))
           year: '$year',
+        _allTime: AppText.playStatsFilterPeriodAllTime,
       },
       onSelected: (year) => onSelected(year == _allTime ? null : year),
     );
@@ -191,7 +191,9 @@ class _CrownsCardState extends State<CrownsCard> {
   static const double _crownSize = 18;
 
   _CrownsSort _sort = _CrownsSort.name;
-  int _year = DateTime.now().year;
+
+  /// Null for all time.
+  int? _year = DateTime.now().year;
 
   List<GameChampion> get _crowns =>
       widget.crowns.where((crown) => crown.year == _year).toList();
@@ -213,7 +215,7 @@ class _CrownsCardState extends State<CrownsCard> {
                 CrownYearMenu(
                   year: _year,
                   years: widget.crowns.map((crown) => crown.year).nonNulls,
-                  onSelected: (year) => setState(() => _year = year!),
+                  onSelected: (year) => setState(() => _year = year),
                 ),
                 StatsFilterMenu<_CrownsSort>(
                   value: _sort,
