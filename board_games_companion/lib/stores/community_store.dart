@@ -57,6 +57,11 @@ class CommunityStore {
       .map((friendship) => friendship.user)
       .toList();
 
+  final Observable<bool> _hasPictures = Observable(true);
+
+  /// False when the database has no place for photos and logos yet.
+  bool get hasPictures => _hasPictures.value;
+
   /// Somebody that the user has seen before, with their photo.
   CommunityUser? user(String id) => [
         if (me != null) me!,
@@ -238,6 +243,7 @@ class CommunityStore {
       // Users are equal by their id, so a new name alone wouldn't be noticed
       _me.value = null;
       _me.value = CommunityUser.fromJson(profiles.single);
+      _hasPictures.value = profiles.single.containsKey('picture_id');
       _replace(friendships, [
         for (final row in friendshipRows)
           Friendship(

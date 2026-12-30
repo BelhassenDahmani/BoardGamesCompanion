@@ -8,6 +8,7 @@ import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../services/community_notifications.dart';
 import '../../stores/community_media_store.dart';
+import '../../stores/community_pictures_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../widgets/common/app_icon.dart';
@@ -78,6 +79,17 @@ class _CommunityAccountPageState extends State<CommunityAccountPage> with Commun
                       StatisticsCard(
                         title: AppText.communityAccount,
                         children: [
+                          PlayerStatisticsRow(
+                            leading: CommunityUserAvatar(user: me),
+                            title: me.name,
+                            subtitle: switch (myPhotoStatus.value) {
+                              null || PhotoStatus.none => AppText.photoStatusNone,
+                              PhotoStatus.sent => AppText.photoStatusSent,
+                              PhotoStatus.unreadable => AppText.photoStatusUnreadable,
+                              PhotoStatus.failed => AppText.photoStatusFailed,
+                              PhotoStatus.serverOutdated => AppText.photoStatusServer,
+                            },
+                          ),
                           PlayerStatisticsRow(title: AppText.communityUsername, value: me.username),
                           PlayerStatisticsRow(
                             title: AppText.memberMyStats,

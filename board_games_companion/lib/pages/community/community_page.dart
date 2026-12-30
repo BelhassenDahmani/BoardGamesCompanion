@@ -16,6 +16,7 @@ import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/common/app_menu.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -55,6 +56,7 @@ class CommunityPage extends StatefulWidget {
 }
 
 class _CommunityPageState extends State<CommunityPage> with CommunityActions {
+  static const double _menuAvatarSize = 72;
   static const double _avatarSize = 40;
   static const double _pictureSize = 64;
   static const int _minimumFriendsToSearch = 6;
@@ -448,6 +450,7 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
           style: AppTheme.theme.textTheme.titleMedium,
         ),
       ),
+      const PhotosNotice(),
       for (final friendship in foundFriendships)
         _PictureCard(
           picture: CommunityUserAvatar(user: friendship.user, size: _pictureSize),
@@ -514,49 +517,34 @@ class _CommunityPageState extends State<CommunityPage> with CommunityActions {
   Future<void> _showFriend(CommunityUser friend) async {
     final communities = _store.communities.toList();
     // An index of a community, or one of the options after the last
-    final choice = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Row(
-          spacing: Dimensions.standardSpacing,
-          children: [
-            CommunityUserAvatar(user: friend, size: _avatarSize),
-            Flexible(child: Text(friend.name, style: AppTheme.titleTextStyle)),
-          ],
+    final choice = await showAppMenu<int>(
+      context,
+      title: friend.name,
+      picture: CommunityUserAvatar(user: friend, size: _menuAvatarSize),
+      options: [
+        MenuOption(
+          value: communities.length + 1,
+          title: AppText.memberStats,
+          icon: AppIcons.statistics,
         ),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, communities.length + 1),
-            child: const PlayerStatisticsRow(
-              leading: AppIcon(AppIcons.statistics),
-              title: AppText.memberStats,
-            ),
+        MenuOption(
+          value: communities.length + 2,
+          title: AppText.collectionTab,
+          icon: AppIcons.games,
+        ),
+        for (final (index, community) in communities.indexed)
+          MenuOption(
+            value: index,
+            title: sprintf(AppText.communityInviteToFormat, [community.name]),
+            icon: AppIcons.inviteFriend,
           ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, communities.length + 2),
-            child: const PlayerStatisticsRow(
-              leading: AppIcon(AppIcons.games),
-              title: AppText.collectionTab,
-            ),
-          ),
-          for (final (index, community) in communities.indexed)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, index),
-              child: PlayerStatisticsRow(
-                leading: const AppIcon(AppIcons.inviteFriend),
-                title: sprintf(AppText.communityInviteToFormat, [community.name]),
-              ),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, communities.length),
-            child: const PlayerStatisticsRow(
-              leading: AppIcon(AppIcons.remove),
-              title: AppText.communityRemoveFriend,
-              hasSeparator: false,
-            ),
-          ),
-        ],
-      ),
+        MenuOption(
+          value: communities.length,
+          title: AppText.communityRemoveFriend,
+          icon: AppIcons.remove,
+          isDangerous: true,
+        ),
+      ],
     );
     if (choice == null || !mounted) {
       return;

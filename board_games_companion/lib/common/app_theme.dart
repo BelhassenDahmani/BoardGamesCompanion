@@ -17,6 +17,14 @@ class AppTheme {
     color: AppColors.accentColor,
   );
 
+  static const double _menuRadius = 16;
+
+  /// The edge of dialogs and menus.
+  static const ShapeBorder _goldenShape = RoundedRectangleBorder(
+    side: BorderSide(color: AppColors.accentColorDark, width: 1.5),
+    borderRadius: BorderRadius.all(Radius.circular(_menuRadius)),
+  );
+
   static const TextStyle subTitleTextStyle = TextStyle(
     fontSize: Dimensions.standardFontSize,
     color: AppColors.secondaryTextColor,
@@ -138,11 +146,26 @@ class AppTheme {
       highlightColor: AppColors.accentColor,
       dialogTheme: ThemeData.light().dialogTheme.copyWith(
             backgroundColor: AppColors.primaryColorLight,
-            titleTextStyle: displayMediumTextStyle,
+            surfaceTintColor: Colors.transparent,
+            shape: _goldenShape,
+            titleTextStyle: titleTextStyle,
             contentTextStyle: displaySmallTextStyle.copyWith(
               fontWeight: FontWeight.normal,
             ),
           ),
+      popupMenuTheme: const PopupMenuThemeData(
+        color: AppColors.primaryColorLight,
+        surfaceTintColor: Colors.transparent,
+        shape: _goldenShape,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.primaryColorLight,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: AppColors.accentColorDark),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(_menuRadius)),
+        ),
+      ),
       timePickerTheme: originalTimePickerTheme.copyWith(
         backgroundColor: AppColors.primaryColorLight,
         dialBackgroundColor: AppColors.accentColor,

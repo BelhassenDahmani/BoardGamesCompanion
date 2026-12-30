@@ -11,6 +11,7 @@ import '../../models/community/community_models.dart';
 import '../../services/community_client.dart';
 import '../../stores/community_pictures_store.dart';
 import '../../utilities/picture_shrinker.dart';
+import '../../widgets/player/player_image.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 
@@ -248,8 +249,45 @@ class CommunityUserAvatar extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      CommunityPicture(pictureId: user.pictureId, name: user.name, size: size);
+  Widget build(BuildContext context) => Observer(
+        builder: (_) {
+          final localPhoto =
+              communityPictures[user.pictureId] == null ? localPhotoOf(user.id) : null;
+          return localPhoto == null
+              ? CommunityPicture(pictureId: user.pictureId, name: user.name, size: size)
+              : ClipOval(
+                  child: SizedBox.square(
+                    dimension: size,
+                    child: PlayerImage(
+                      imageUri: localPhoto,
+                      avatarImageSize: Size.square(size),
+                    ),
+                  ),
+                );
+        },
+      );
+}
+
+/// Whether there is more to show than a letter.
+bool hasPhoto(CommunityUser user) =>
+    communityPictures[user.pictureId] != null || localPhotoOf(user.id) != null;
+
+/// Tells why there are no photos, as long as the server isn't ready for them.
+class PhotosNotice extends StatelessWidget {
+  const PhotosNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (_) => myPhotoStatus.value == PhotoStatus.serverOutdated
+            ? Padding(
+                padding: const EdgeInsets.all(Dimensions.standardSpacing),
+                child: Text(
+                  AppText.photoStatusServer,
+                  style: AppTheme.theme.textTheme.bodyMedium?.copyWith(color: AppColors.redColor),
+                ),
+              )
+            : const SizedBox.shrink(),
+      );
 }
 
 /// Lets the user pick a picture from the phone and makes it small enough for the server.

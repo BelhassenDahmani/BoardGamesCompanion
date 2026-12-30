@@ -1,3 +1,5 @@
+import 'package:board_games_companion/pages/community/game_statistics_page.dart';
+import 'package:board_games_companion/pages/community/game_comparison_page.dart';
 import 'package:board_games_companion/common/app_icons.dart';
 import 'package:board_games_companion/pages/playthroughs/pick_game_page.dart';
 import 'package:board_games_companion/stores/game_owners_store.dart';
@@ -480,6 +482,33 @@ void main() {
           ),
       900
     ),
+    'nyx_menu': (
+      () => CommunityDetailsPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            mediaStore: signedInServer.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
+      800
+    ),
+    'nyx_compare': (
+      () => GameComparisonPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            gameName: 'Brass',
+          ),
+      500
+    ),
+    'nyx_my_stats': (
+      () => GameStatisticsPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            viewModel: signedInServer.data.viewModel,
+            communityId: FakeCommunityServer.communityId,
+            gameName: 'Brass',
+          ),
+      1000
+    ),
     'nyx_collection': (
       () => MemberStatisticsPage(
             playsStore: signedInServer.playsStore,
@@ -716,6 +745,7 @@ void main() {
             'nyx_friends' => find.textContaining(AppText.communityTabFriends),
             'nyx_crowns' => find.widgetWithText(Tab, AppText.championCrowns),
             'nyx_question' => find.text(AppText.communityAccept),
+            'nyx_menu' => find.text('Brass'),
             _ => null,
           };
           if (target != null) {

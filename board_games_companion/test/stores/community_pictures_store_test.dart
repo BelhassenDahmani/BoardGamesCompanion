@@ -1,3 +1,5 @@
+import 'package:board_games_companion/models/hive/player.dart';
+import 'package:mocktail/mocktail.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,6 +32,36 @@ void main() {
     expect(callsOf('set_display_name'), 1);
     // Without a photo there is nothing to send
     expect(callsOf('set_picture'), 0);
+  });
+
+  test('GIVEN a photo WHEN signed in THEN it is sent once, or the user learns why not', () async {
+    Player withPhoto(String fileName, String uri) =>
+        PlayerStatisticsTestData.alex.copyWith(avatarFileName: fileName, avatarImageUri: uri);
+    void use(Player player) =>
+        when(() => server.data.playersStore.playersById).thenReturn({player.id: player});
+
+    use(withPhoto('photo.png', 'assets/icons/eagle.png'));
+    await server.data.extrasStore.setMyPlayerId(PlayerStatisticsTestData.alex.id);
+    server.knowsPictures = false;
+    await server.store.signIn('a@b.c', 'password');
+    expect(callsOf('set_picture'), 0);
+    expect(myPhotoStatus.value, PhotoStatus.serverOutdated);
+    // Until then the user sees the one on this phone
+    expect(localPhotoOf(FakeCommunityServer.alexId), 'assets/icons/eagle.png');
+
+    server.knowsPictures = true;
+    await server.store.refresh();
+    await server.store.refresh();
+    expect(callsOf('set_picture'), 1);
+    expect(server.parametersOf('set_picture')!['p_image'], 'small picture');
+    expect(myPhotoStatus.value, PhotoStatus.sent);
+
+    // It used to count as sent
+    server.picturesStore.shrink = (_) async => null;
+    use(withPhoto('broken.heic', 'assets/icons/eagle.png'));
+    await server.store.refresh();
+    expect(callsOf('set_picture'), 1);
+    expect(myPhotoStatus.value, PhotoStatus.unreadable);
   });
 
   test('GIVEN no player for the user WHEN signed in THEN the name stays', () async {

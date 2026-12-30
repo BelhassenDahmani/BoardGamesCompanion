@@ -9,6 +9,7 @@ import '../../models/community/community_models.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/player/player_image.dart';
 import 'champion_widgets.dart';
+import 'community_widgets.dart';
 
 /// A table seen from above with its chairs. A chair fills up when somebody takes the seat.
 class SeatsView extends StatelessWidget {
@@ -113,7 +114,7 @@ class SeatsView extends StatelessWidget {
       isTaken: player != null,
       isMe: player != null && player.id == myId,
       isChampion: player != null && player.id == championId,
-      photoUri: photoUris[player?.id],
+      photo: _photoOf(player, chairSize * _Chair.photoRatio),
     );
     final name = SizedBox(
       height: nameHeight,
@@ -136,6 +137,20 @@ class SeatsView extends StatelessWidget {
           ? chair
           : Column(children: _isNameAbove(angle) ? [name, chair] : [chair, name]),
     );
+  }
+
+  Widget? _photoOf(CommunityUser? player, double size) {
+    final photoUri = photoUris[player?.id];
+    return photoUri != null
+        ? ClipOval(
+            child: SizedBox.square(
+              dimension: size,
+              child: PlayerImage(imageUri: photoUri, avatarImageSize: Size.square(size)),
+            ),
+          )
+        : player != null && hasPhoto(player)
+            ? CommunityUserAvatar(user: player, size: size)
+            : null;
   }
 
   /// As large as possible without touching the next chair.
@@ -228,11 +243,11 @@ class _Chair extends StatelessWidget {
     required this.isTaken,
     required this.isMe,
     required this.isChampion,
-    this.photoUri,
+    this.photo,
   });
 
   static const double _crownRatio = 0.34;
-  static const double _photoRatio = 0.62;
+  static const double photoRatio = 0.62;
   static const Duration _duration = Duration(milliseconds: 500);
 
   final double size;
@@ -240,7 +255,7 @@ class _Chair extends StatelessWidget {
   final bool isTaken;
   final bool isMe;
   final bool isChampion;
-  final String? photoUri;
+  final Widget? photo;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -260,24 +275,11 @@ class _Chair extends StatelessWidget {
                     ),
                   ),
                 )
-              : photoUri == null
+              : photo == null
                   ? null
                   : SizedBox.square(
                       dimension: size,
-                      child: Center(
-                        child: Opacity(
-                          opacity: taken,
-                          child: ClipOval(
-                            child: SizedBox.square(
-                              dimension: size * _photoRatio,
-                              child: PlayerImage(
-                                imageUri: photoUri,
-                                avatarImageSize: Size.square(size * _photoRatio),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      child: Center(child: Opacity(opacity: taken, child: photo)),
                     ),
         ),
       );

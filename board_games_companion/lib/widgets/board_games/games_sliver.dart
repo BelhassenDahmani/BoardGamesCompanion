@@ -21,6 +21,7 @@ class GameEntry {
     this.footer,
     this.value = '',
     this.badge,
+    this.hasBadgeBox = true,
     this.rank,
     this.onTap,
     this.onLongPress,
@@ -37,6 +38,9 @@ class GameEntry {
 
   /// Shown in the corner of the photo.
   final Widget? badge;
+
+  /// Whether the badge needs something dark behind it.
+  final bool hasBadgeBox;
 
   /// On BGG, shown for the best games only.
   final int? rank;
@@ -128,16 +132,18 @@ Widget _withBadge(GameEntry game, Widget photo) => game.badge == null
             // The rank is on the right
             left: Dimensions.halfStandardSpacing,
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
-                  child: game.badge,
-                ),
-              ),
+              child: !game.hasBadgeBox
+                  ? game.badge
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryColor.withValues(alpha: 0.8),
+                        borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
+                        child: game.badge,
+                      ),
+                    ),
             ),
           ),
         ],

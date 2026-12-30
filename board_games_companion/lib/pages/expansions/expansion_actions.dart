@@ -3,11 +3,13 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
+import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../services/expansions_service.dart';
+import '../../widgets/common/app_menu.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
@@ -32,21 +34,21 @@ Future<bool> showExpansionOptions(
         baseGame == null ? AppText.expansionsPickBaseGame : AppText.expansionsChangeBaseGame,
     _ExpansionOption.keepSeparate: AppText.expansionsKeepSeparate,
   };
-  final option = await showDialog<_ExpansionOption>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: Text(expansion.name),
-      children: [
-        for (final entry in options.entries)
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, entry.key),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Dimensions.standardSpacing),
-              child: Text(entry.value, style: AppTheme.theme.textTheme.bodyLarge),
-            ),
-          ),
-      ],
-    ),
+  final option = await showAppMenu<_ExpansionOption>(
+    context,
+    title: expansion.name,
+    options: [
+      for (final entry in options.entries)
+        MenuOption(
+          value: entry.key,
+          title: entry.value,
+          icon: switch (entry.key) {
+            _ExpansionOption.movePlays => AppIcons.move,
+            _ExpansionOption.pickBaseGame => AppIcons.games,
+            _ExpansionOption.keepSeparate => AppIcons.expansions,
+          },
+        ),
+    ],
   );
   if (option == null || !context.mounted) {
     return false;

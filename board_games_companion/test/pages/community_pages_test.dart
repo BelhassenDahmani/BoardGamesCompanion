@@ -1,3 +1,5 @@
+import 'package:board_games_companion/pages/community/game_statistics_page.dart';
+import 'package:board_games_companion/pages/community/community_widgets.dart';
 import 'package:mobx/mobx.dart' show ObservableMap;
 import 'package:board_games_companion/stores/board_games_store.dart';
 import 'package:board_games_companion/pages/collections/game_owners_row.dart';
@@ -537,14 +539,14 @@ void main() {
     await signIn(tester);
     await pump(tester, details());
     // Alex wins 3 out of 4 plays of both games
-    expect(find.byType(CrownIcon), findsNWidgets(2));
+    expect(find.byType(CrownedAvatar), findsNWidgets(2));
     expect(find.text('alex 75%'), findsNWidgets(2));
     await tester.tap(find.text(AppText.championAnyone));
     await settle(tester);
     await tester.tap(find.text(AppText.championNobody));
     await settle(tester);
     expect(find.text('Games: 1'), findsOneWidget);
-    expect(find.byType(CrownIcon), findsNothing);
+    expect(find.byType(CrownedAvatar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -772,6 +774,45 @@ void main() {
     await tester.tap(find.text('Brass').last);
     await settle(tester);
     expect(pushedRoutes.last.name, PlayerPlaysPage.pageRoute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a game of the community WHEN comparing THEN everybody has a row',
+      (tester) async {
+    await signIn(tester);
+    await tester.runAsync(() => server.playsStore.load(FakeCommunityServer.communityId));
+    await pump(
+      tester,
+      GameStatisticsPage(
+        store: server.store,
+        playsStore: server.playsStore,
+        viewModel: server.data.viewModel,
+        communityId: FakeCommunityServer.communityId,
+        gameName: 'Brass',
+      ),
+    );
+    // Not on this phone, so these are the shared ones
+    expect(find.text(AppText.playerStatsOverallSectionTitle), findsOneWidget);
+    await tester.tap(find.text(AppText.gameCompare));
+    await settle(tester);
+    expect(find.text('alex (you)'), findsOneWidget);
+    expect(find.text('blake'), findsOneWidget);
+    expect(find.byType(CrownedAvatar), findsOneWidget);
+    expect(find.textContaining('You are number 1 of 2'), findsOneWidget);
+    await tester.tap(find.text(AppText.gameCompareSortWinRate));
+    await settle(tester);
+    await tester.tap(find.text(AppText.gameCompareSortBest).last);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN my community WHEN tapping its logo THEN it can be changed', (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    await tester.tap(find.byType(CommunityPicture).first);
+    await settle(tester);
+    expect(find.text(AppText.communityAddLogo), findsOneWidget);
+    expect(find.text(AppText.communityRename), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

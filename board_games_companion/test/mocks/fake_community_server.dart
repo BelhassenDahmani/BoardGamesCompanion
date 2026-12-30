@@ -71,6 +71,9 @@ class FakeCommunityServer {
   String? sharedToken;
   bool hasProfile;
 
+  /// Whether the database already has a place for photos.
+  bool knowsPictures = true;
+
   /// Whether the database already knows about sharing all plays.
   bool asksAboutPlays = false;
 
@@ -127,6 +130,7 @@ class FakeCommunityServer {
               'id': alexId,
               'username': 'alex',
               'display_name': parametersOf('set_display_name')?['p_name'],
+              if (knowsPictures) 'picture_id': null,
             },
         ],
       'friendships' => [

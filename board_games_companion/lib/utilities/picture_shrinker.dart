@@ -1,14 +1,35 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 const int _pictureSize = 256;
 const int _pictureQuality = 85;
+const int _maxDecodedWidth = 1024;
 
 /// Makes a small square JPEG in base64 for the server, without where and when it was taken.
 /// Null when it isn't a picture.
-Future<String?> shrinkPicture(Uint8List bytes) => compute(shrinkPictureNow, bytes);
+Future<String?> shrinkPicture(Uint8List bytes) async =>
+    await compute(shrinkPictureNow, bytes) ?? await _shrinkWithPhone(bytes);
+
+/// The phone reads formats that Dart doesn't know, such as the HEIC of many cameras.
+Future<String?> _shrinkWithPhone(Uint8List bytes) async {
+  try {
+    final codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: _maxDecodedWidth,
+      allowUpscaling: false,
+    );
+    final frame = await codec.getNextFrame();
+    final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+    frame.image.dispose();
+    codec.dispose();
+    return png == null ? null : await compute(shrinkPictureNow, png.buffer.asUint8List());
+  } catch (_) {
+    return null;
+  }
+}
 
 @visibleForTesting
 String? shrinkPictureNow(Uint8List bytes) {

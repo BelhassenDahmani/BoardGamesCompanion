@@ -248,7 +248,13 @@ class StatsFilterMenu<T> extends StatelessWidget {
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<T>(
+  Widget build(BuildContext context) => Theme(
+        // The background of the chosen option
+        data: Theme.of(context).copyWith(highlightColor: AppColors.primaryColorExtraLight),
+        child: _menu(),
+      );
+
+  Widget _menu() => PopupMenuButton<T>(
         initialValue: value,
         color: AppColors.primaryColorLight,
         onSelected: (option) => onSelected(option),
@@ -256,7 +262,12 @@ class StatsFilterMenu<T> extends StatelessWidget {
           for (final option in options.entries)
             PopupMenuItem<T>(
               value: option.key,
-              child: Text(option.value, style: AppTheme.theme.textTheme.bodyLarge),
+              child: Text(
+                option.value,
+                style: AppTheme.theme.textTheme.bodyLarge?.copyWith(
+                  color: option.key == value ? AppColors.accentColorLight : null,
+                ),
+              ),
             ),
         ],
         child: StatsFilterChip(label: label, isActive: isActive, icon: icon),

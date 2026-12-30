@@ -22,6 +22,15 @@ import 'players_store.dart';
 /// The photos of the users and the logos of the communities that were loaded so far, by their id.
 final ObservableMap<String, Uint8List> communityPictures = ObservableMap();
 
+/// What has become of the photo of the user.
+enum PhotoStatus { none, sent, unreadable, failed, serverOutdated }
+
+/// Null until it is known.
+final Observable<PhotoStatus?> myPhotoStatus = Observable(null);
+
+/// The photo on this phone of a member who is one of its players. Set by the store below.
+String? Function(String userId) localPhotoOf = (_) => null;
+
 /// Loads the pictures of the communities, and keeps the name and the photo of the user on the
 /// server the same as on this phone, wherever they were changed.
 @singleton
@@ -33,6 +42,7 @@ class CommunityPicturesStore {
     this._extrasStore,
     this._fileService,
   ) {
+    localPhotoOf = _localPhotoOf;
     _communityStore.onRefreshed.add(() async {
       await shareProfile();
       await _load();
@@ -60,12 +70,28 @@ class CommunityPicturesStore {
   final PlayerExtrasStore _extrasStore;
   final FileService _fileService;
 
+  /// Photos that were sent by an older version may never have arrived.
+  static const int _version = 2;
+
   bool _isSharing = false;
+
+  /// Not worth another try before the next start.
+  String? _unreadablePhoto;
 
   @visibleForTesting
   Future<String?> Function(Uint8List bytes) shrink = shrinkPicture;
 
   Player? get _me => _playersStore.playersById[_extrasStore.myPlayerId];
+
+  String? _localPhotoOf(String userId) {
+    final player = userId == _communityStore.me?.id
+        ? _me
+        : _playersStore.playersById[_extrasStore.communityPlayers[userId]];
+    final uri = player?.avatarImageUri ?? '';
+    return uri.isEmpty || uri == Constants.defaultAvatartAssetsPath ? null : uri;
+  }
+
+  void _setStatus(PhotoStatus status) => runInAction(() => myPhotoStatus.value = status);
 
   /// Sends the name and the photo of the user, but only the ones that have changed.
   Future<void> shareProfile() async {
@@ -89,16 +115,46 @@ class CommunityPicturesStore {
       }
 
       final photo = player.avatarFileName ?? '';
-      if (photo != shared.photo) {
-        final picture = photo.isEmpty ? null : await _pictureOf(player);
-        await _tolerantly(() => _communityStore.setPicture(picture));
-        await _writeShared(file, user.id, (name: shared.name, photo: photo));
+      if (!_communityStore.hasPictures) {
+        _setStatus(PhotoStatus.serverOutdated);
+      } else if (photo == shared.photo) {
+        _setStatus(photo.isEmpty ? PhotoStatus.none : PhotoStatus.sent);
+      } else if (photo != _unreadablePhoto) {
+        await _sharePhoto(player, photo, (picture) async {
+          await _communityStore.setPicture(picture);
+          await _writeShared(file, user.id, (name: shared.name, photo: photo));
+        });
       }
     } on CommunityException catch (e) {
       // Without internet for instance, there is another try the next time
+      _setStatus(e.isServerOutdated ? PhotoStatus.serverOutdated : PhotoStatus.failed);
       Fimber.d('The profile was not shared: $e');
     } finally {
       _isSharing = false;
+    }
+  }
+
+  Future<void> _sharePhoto(
+    Player player,
+    String photo,
+    Future<void> Function(String? picture) send,
+  ) async {
+    final picture = photo.isEmpty ? null : await _pictureOf(player);
+    if (picture == null && photo.isNotEmpty) {
+      _unreadablePhoto = photo;
+      _setStatus(PhotoStatus.unreadable);
+      return;
+    }
+
+    try {
+      await send(picture);
+      _setStatus(photo.isEmpty ? PhotoStatus.none : PhotoStatus.sent);
+    } on CommunityException catch (e) {
+      if (e.code != 'invalid_picture') {
+        rethrow;
+      }
+      _unreadablePhoto = photo;
+      _setStatus(PhotoStatus.unreadable);
     }
   }
 
@@ -107,7 +163,7 @@ class CommunityPicturesStore {
     try {
       await action();
     } on CommunityException catch (e) {
-      if (e.code != 'invalid_name' && e.code != 'invalid_picture') {
+      if (e.code != 'invalid_name') {
         rethrow;
       }
     }
@@ -125,7 +181,10 @@ class CommunityPicturesStore {
       try {
         final json = jsonDecode(await file.readAsString()) as Json;
         if (json['user'] == userId) {
-          return (name: json['name'] as String, photo: json['photo'] as String);
+          return (
+            name: json['name'] as String,
+            photo: json['version'] == _version ? json['photo'] as String : '',
+          );
         }
       } on FormatException {
         // As if nothing had been shared
@@ -137,7 +196,12 @@ class CommunityPicturesStore {
 
   Future<void> _writeShared(File file, String userId, ({String name, String photo}) shared) =>
       file.writeAsString(
-        jsonEncode({'user': userId, 'name': shared.name, 'photo': shared.photo}),
+        jsonEncode({
+          'version': _version,
+          'user': userId,
+          'name': shared.name,
+          'photo': shared.photo,
+        }),
         flush: true,
       );
 

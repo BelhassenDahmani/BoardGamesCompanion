@@ -6,6 +6,7 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../models/community/community_models.dart';
 import '../../models/community/game_champion.dart';
 import '../../models/community/shared_play.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
@@ -20,6 +21,7 @@ import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import '../player_statistics/player_plays_page.dart';
 import '../player_statistics/player_statistics_view_model.dart';
+import 'community_widgets.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:collection/collection.dart';
 
@@ -31,6 +33,44 @@ class CrownIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppIcon(AppIcons.crown, size: size, color: color);
+}
+
+/// A member who wears the crown.
+class CrownedAvatar extends StatelessWidget {
+  const CrownedAvatar({required this.user, this.size = 38, super.key});
+
+  static const double _crownRatio = 0.66;
+
+  /// How far the crown rises above the head.
+  static const double _rise = 0.36;
+
+  final CommunityUser user;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size * (1 + _rise),
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: size * _rise,
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.accentColor, width: 2),
+                ),
+                child: CommunityUserAvatar(user: user, size: size),
+              ),
+            ),
+            // The dark edge keeps it apart from bright photos
+            CrownIcon(size: size * _crownRatio + 3, color: AppColors.primaryColor),
+            Positioned(top: 1.5, child: CrownIcon(size: size * _crownRatio)),
+          ],
+        ),
+      );
 }
 
 String formatChampion(GameChampion champion) => sprintf(

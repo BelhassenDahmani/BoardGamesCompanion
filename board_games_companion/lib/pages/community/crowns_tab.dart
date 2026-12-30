@@ -50,7 +50,6 @@ class _CrownsTabState extends State<CrownsTab> {
   static const double _avatarSize = 52;
   static const double _leaderWidth = 84;
   static const double _smallCrownSize = 14;
-  static const double _crownSize = 18;
 
   /// Values of the filter besides the ids of the members.
   static const String _all = '';
@@ -179,7 +178,7 @@ class _CrownsTabState extends State<CrownsTab> {
           width: _leaderWidth,
           child: Column(
             children: [
-              CommunityUserAvatar(user: user, size: _avatarSize),
+              CrownedAvatar(user: user, size: _avatarSize),
               const SizedBox(height: Dimensions.halfStandardSpacing),
               Text(
                 user.name,
@@ -203,7 +202,8 @@ class _CrownsTabState extends State<CrownsTab> {
       id: standing.gameId,
       name: standing.gameName,
       imageUrl: widget.playsStore.photoOf(standing.gameName) ?? standing.imageUrl,
-      badge: standing.hasChampion ? const CrownIcon(size: _crownSize) : null,
+      badge: standing.hasChampion ? CrownedAvatar(user: _userOf(standing)) : null,
+      hasBadgeBox: false,
       value: standing.hasChampion ? name : '',
       details: standing.hasChampion
           ? sprintf(AppText.crownsKingFormat, [
@@ -240,7 +240,11 @@ class _CrownsTabState extends State<CrownsTab> {
 
   /// They come sorted by name.
   List<GameStanding> _sorted(List<GameStanding> standings) => switch (_sort) {
-        _Sort.name => standings,
+        // The crowns that somebody wears come first
+        _Sort.name => [
+            ...standings.where((standing) => standing.hasChampion),
+            ...standings.where((standing) => !standing.hasChampion),
+          ],
         _Sort.winRate =>
           standings.sortedBy<num>((standing) => -standing.best.record.winRate),
         _Sort.mostPlayed => standings.sortedBy<num>((standing) => -standing.plays),

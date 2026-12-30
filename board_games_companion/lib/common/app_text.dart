@@ -962,6 +962,24 @@ class AppText {
   static const crownsSortWinRate = 'Win rate';
   static const crownsSortClosest = 'Closest to the crown';
   static const crownsSortPlays = 'Plays';
+  static const photoStatusNone = 'No photo yet. Pick one in your profile.';
+  static const photoStatusSent = 'Your friends can see your photo.';
+  static const photoStatusUnreadable = 'This photo cannot be read. Pick another one in your profile.';
+  static const photoStatusFailed = 'Your photo is not sent yet, there is another try later.';
+  static const photoStatusServer =
+      'Photos and logos are not ready on the server: the latest schema.sql has to be run in Supabase.';
+  static const gameMyStats = 'My stats';
+  static const gameMyStatsNone = 'You have not played this game yet.';
+  static const gameCompare = 'Compare with the community';
+  static const gameCompareNone = 'Nobody has shared a play of this game yet.';
+  static const gameCompareHint = 'Counts the plays shared in the community. Tap somebody to see them.';
+  static const gameCompareMineFormat = 'You are number %i of %i';
+  static const gameCompareScoresFormat = 'Average %s, best %s';
+  static const gameCompareSortWinRate = 'Win rate';
+  static const gameCompareSortPlays = 'Most plays';
+  static const gameCompareSortBest = 'Best score';
+  static const gameCompareSortAverage = 'Average score';
+  static const gameCompareSortName = 'Name';
   static const ownersFormat = 'Owner: %s';
   static const ownersUnknown = 'No owner yet';
   static const ownersHint = 'Hold a game to say whose it is.';
