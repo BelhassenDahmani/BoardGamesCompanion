@@ -245,7 +245,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
                             ),
                           ],
                         ],
-                        tabs: const SectionTabBar(titles: _tabs),
+                        tabs: SectionTabBar(titles: _tabs),
                       ),
                       ),
                     ],
