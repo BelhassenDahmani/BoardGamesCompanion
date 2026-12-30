@@ -198,8 +198,10 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
               body: SafeArea(
                 child: PageContainer(
                   child: NestedScrollView(
-                    headerSliverBuilder: (_, __) => [
-                      CommunityHeader(
+                    headerSliverBuilder: (headerContext, _) => [
+                      SliverOverlapAbsorber(
+                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(headerContext),
+                        sliver: CommunityHeader(
                         community: community,
                         subtitle: details == null
                             ? ''
@@ -232,12 +234,17 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
                         ],
                         tabs: const SectionTabBar(titles: _tabs),
                       ),
+                      ),
                     ],
                     body: community == null
                         ? (_store.isLoaded ? _closed() : _loading())
                         : details == null
                             ? _loading()
-                            : TabBarView(children: _tabViews(context, community, details)),
+                            : BelowHeader(
+                                child: TabBarView(
+                                  children: _tabViews(context, community, details),
+                                ),
+                              ),
                   ),
                 ),
               ),

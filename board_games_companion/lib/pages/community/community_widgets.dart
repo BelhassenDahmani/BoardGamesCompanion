@@ -416,6 +416,19 @@ Future<String?> pickCommunityPicture(BuildContext context) async {
 
 const double _maxPixels = 1024;
 
+/// Tells the lists below a header that stays in sight to leave room for it.
+class BelowHeader extends InheritedWidget {
+  const BelowHeader({required super.child, super.key});
+
+  static SliverOverlapAbsorberHandle? handleOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BelowHeader>() == null
+          ? null
+          : NestedScrollView.sliverOverlapAbsorberHandleFor(context);
+
+  @override
+  bool updateShouldNotify(BelowHeader oldWidget) => false;
+}
+
 /// A list that can be pulled down to load it again.
 class CommunityScrollView extends StatelessWidget {
   const CommunityScrollView({
@@ -430,15 +443,22 @@ class CommunityScrollView extends StatelessWidget {
   final bool isBusy;
   final Future<void> Function() onRefresh;
 
+  /// The title and the tabs, the part of the header that stays.
+  static const double _headerHeight = kToolbarHeight + kTextTabBarHeight;
+
   /// Comes after the [children], for long lists and grids.
   final Widget? sliver;
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
+  Widget build(BuildContext context) => _refreshable(BelowHeader.handleOf(context));
+
+  Widget _refreshable(SliverOverlapAbsorberHandle? header) => RefreshIndicator(
         onRefresh: onRefresh,
+        edgeOffset: header == null ? 0 : _headerHeight,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
+            if (header != null) SliverOverlapInjector(handle: header),
             if (isBusy) const SliverToBoxAdapter(child: LinearProgressIndicator()),
             SliverList.builder(
               itemCount: children.length,
