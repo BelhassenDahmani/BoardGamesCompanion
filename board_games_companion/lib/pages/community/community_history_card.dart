@@ -104,7 +104,10 @@ class _CommunityHistoryCardState extends State<CommunityHistoryCard> with Commun
     messenger.showSnackBar(SnackBar(
       content: Text([
         sprintf(AppText.historyImportDoneFormat, [formatPlays(plays.length - failed)]),
-        if (failed > 0) sprintf(AppText.bggImportFailedFormat, [failed]),
+        if (failed > 0) ...[
+          sprintf(AppText.bggImportFailedFormat, [failed]),
+          if (widget.playsStore.importError case final error?) '$error',
+        ],
       ].join(' ')),
     ));
   }

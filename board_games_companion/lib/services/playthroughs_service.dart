@@ -16,6 +16,9 @@ class PlaythroughService extends BaseHiveService<Playthrough, PlaythroughService
 
   final ScoreService scoreService;
 
+  /// Why the last play couldn't be saved, to tell the user.
+  Object? lastError;
+
   Future<List<Playthrough>> retrievePlaythroughs() async {
     if (!await ensureBoxOpen()) {
       return <Playthrough>[];
@@ -119,6 +122,7 @@ class PlaythroughService extends BaseHiveService<Playthrough, PlaythroughService
       Fimber.d('Playthrough created');
       return newPlaythrough;
     } catch (e, stack) {
+      lastError = e;
       FirebaseCrashlytics.instance.recordError(e, stack);
     }
 

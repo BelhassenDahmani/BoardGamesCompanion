@@ -23,6 +23,8 @@ abstract class _PlaythroughsStore with Store {
   final PlaythroughService _playthroughService;
   final ScoresStore _scoresStore;
 
+  Object? get lastError => _playthroughService.lastError;
+
   @observable
   ObservableList<Playthrough> playthroughs = ObservableList.of([]);
 

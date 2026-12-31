@@ -337,6 +337,9 @@ class CommunityPlaysStore {
       .toSet()
       .sorted((name, other) => name.compareTo(other));
 
+  /// Why plays couldn't be saved on this phone.
+  Object? get importError => _playthroughsStore.lastError;
+
   /// Copies the [plays] to this phone. Returns the number of plays that couldn't be added.
   Future<int> importPlays(List<SharedPlay> plays, {void Function(int added)? onProgress}) async {
     final sharedIds = <String, String>{};
@@ -361,17 +364,14 @@ class CommunityPlaysStore {
           );
         }
 
-        // Two members may be the same player on this phone
-        final playthrough = scores.length == players.length
-            ? await _playthroughsStore.createPlaythrough(
-                boardGame.id,
-                players,
-                scores,
-                play.playedAt,
-                play.duration,
-                notes: notesFromSharedPlay(play),
-              )
-            : null;
+        final playthrough = await _playthroughsStore.createPlaythrough(
+          boardGame.id,
+          players,
+          scores,
+          play.playedAt,
+          play.duration,
+          notes: notesFromSharedPlay(play),
+        );
         if (playthrough != null) {
           sharedIds[playthrough.id] = play.id;
           versions[playthrough.id] = sharedPlayVersionOf(play);
@@ -460,10 +460,6 @@ class CommunityPlaysStore {
         ? copy.boardGameId
         : (await _findOrCreateGame(play)).id;
     final players = await _findOrCreatePlayers(play, copy: copy);
-    if (players.map((player) => player.id).toSet().length != players.length) {
-      return false;
-    }
-
     final oldScores = {
       for (final score in _scoresStore.scores)
         if (score.playthroughId == copy.id) score.playerId: score,
@@ -523,13 +519,28 @@ class CommunityPlaysStore {
 
   /// In the order of the [play]. The ones of the [copy] stay the same people, even when the
   /// server doesn't tell their names any more.
+  ///
+  /// Nobody plays twice: when two of them are the same player on this phone, one was linked to
+  /// the wrong player, and gets a player of their own.
   Future<List<Player>> _findOrCreatePlayers(SharedPlay play, {Playthrough? copy}) async {
     final knownIds = copy?.playerIds.length == play.players.length ? copy!.playerIds : null;
-    final players = <Player>[];
+    final players = <int, Player>{};
+    bool isTaken(Player player) => players.values.any((other) => other.id == player.id);
+
+    // The user knows best who they are, and the names of guests say the least
+    final myId = _client.userId;
+    final indexes = List.generate(play.players.length, (index) => index)
+        .sortedBy<num>((index) => switch (play.players[index].user?.id) {
+              null => 2,
+              final id when id == myId => 0,
+              _ => 1,
+            });
     var numberOfOthers = 0;
-    for (final (index, sharedPlayer) in play.players.indexed) {
+    for (final index in indexes) {
+      final sharedPlayer = play.players[index];
       if (sharedPlayer.user case final user?) {
-        players.add(await _findOrCreatePlayer(user));
+        final player = await _findOrCreatePlayer(user);
+        players[index] = isTaken(player) ? await _createPlayer(user) : player;
         continue;
       }
 
@@ -538,19 +549,21 @@ class CommunityPlaysStore {
       final hasLeft = knownUserId != null &&
           (sharedPlayer.guestName == null || !_isMemberSomewhere(knownUserId));
       final isOther = knownPlayer?.id.startsWith(_otherPlayerId) ?? false;
-      if (knownPlayer != null && (hasLeft || (sharedPlayer.guestName == null && !isOther))) {
-        players.add(knownPlayer);
+      if (knownPlayer != null &&
+          !isTaken(knownPlayer) &&
+          (hasLeft || (sharedPlayer.guestName == null && !isOther))) {
+        players[index] = knownPlayer;
         continue;
       }
 
       final name = sharedPlayer.guestName;
       final guest = _guestOnThisPhone(name);
-      players.add(name == null || players.contains(guest)
+      players[index] = name == null || (guest != null && isTaken(guest))
           ? await _otherPlayer(++numberOfOthers)
-          : guest ?? await _addPlayer(Player(id: const Uuid().v4(), name: name)));
+          : guest ?? await _addPlayer(Player(id: const Uuid().v4(), name: name));
     }
 
-    return players;
+    return [for (var index = 0; index < play.players.length; index++) players[index]!];
   }
 
   bool _isMemberSomewhere(String userId) => _communityStore.communities
@@ -609,7 +622,17 @@ class CommunityPlaysStore {
       return knownPlayer;
     }
 
-    final player = suggestedPlayerOf(user) ??
+    final suggestedPlayer = suggestedPlayerOf(user);
+    if (suggestedPlayer == null) {
+      return _createPlayer(user);
+    }
+
+    await link(user, suggestedPlayer);
+    return suggestedPlayer;
+  }
+
+  Future<Player> _createPlayer(CommunityUser user) async {
+    final player =
         Player(id: const Uuid().v4(), name: (_communityStore.user(user.id) ?? user).name);
     await _addPlayer(player);
     await link(user, player);

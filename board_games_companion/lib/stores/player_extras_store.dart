@@ -201,7 +201,11 @@ class PlayerExtrasStore {
   }
 
   Future<void> setMyPlayerId(String? playerId) async {
-    runInAction(() => _myPlayerId.value = playerId);
+    runInAction(() {
+      _myPlayerId.value = playerId;
+      // The user can't be another member as well
+      _communityPlayers.removeWhere((_, otherPlayerId) => otherPlayerId == playerId);
+    });
     await _save();
   }
 
