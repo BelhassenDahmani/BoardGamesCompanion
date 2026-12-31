@@ -277,6 +277,21 @@ class _PickGamePageState extends State<PickGamePage> {
             ],
           ),
           ),
+          // Always there, nobody would look for it behind the filters
+          if (widget.communityStore?.communities.isNotEmpty ?? false)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: CommunityToggle(
+                  label: AppText.logGameFilterCommunity,
+                  isActive: _filter == _Filter.community,
+                  onChanged: (isActive) => setState(
+                    () => _filter = isActive ? _Filter.community : _Filter.all,
+                  ),
+                ),
+              ),
+            ),
         ],
       );
 

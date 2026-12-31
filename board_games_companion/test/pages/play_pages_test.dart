@@ -158,7 +158,8 @@ void main() {
 
   testWidgets('GIVEN players WHEN logging THEN they sit at the table', (tester) async {
     await pump(tester, data.logPage(), width: 320);
-    expect(find.text('NYX'), findsOneWidget);
+    // At the table, and below to say who starts
+    expect(find.text('NYX'), findsNWidgets(2));
     expect(find.text('Players: 3 of 5'), findsOneWidget);
     expect(find.text(AppText.logGameStart), findsOneWidget);
     await tester.tap(find.text(AppText.playthroughsLogTimelineInThePastName));
@@ -187,8 +188,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.byIcon(AppIcons.check));
     await settle(tester);
-    expect(find.text('Awakarma'), findsOneWidget);
-    expect(find.text('Sami'), findsOneWidget);
+    expect(find.text('Awakarma'), findsNWidgets(2));
+    expect(find.text('Sami'), findsNWidgets(2));
     expect(find.text('NYX'), findsNothing);
     expect(scoreOf('awa').score.score, 42);
 
@@ -197,7 +198,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await settle(tester);
     for (final name in ['Awakarma', 'Sami', 'Newbie']) {
-      expect(find.text(name), findsOneWidget);
+      expect(find.text(name), findsNWidgets(2));
     }
     expect(scoreOf('awa').score.score, 42);
     expect(tester.takeException(), isNull);
@@ -282,14 +283,14 @@ void main() {
     expect(find.byType(FingerPickerPage), findsOneWidget);
     // Only one finger is drawn, so there is nothing to choose
     expect(find.text(AppText.fingerPickerOrder), findsNothing);
-    expect(find.text(AppText.fingerPickerWho), findsNothing);
+    expect(find.text(AppText.fingerPickerWho).hitTestable(), findsNothing);
     final fingers = [
       await tester.startGesture(const Offset(90, 200), pointer: 20),
       await tester.startGesture(const Offset(250, 300), pointer: 21),
     ];
     await tester.pump(FingerPickerPage.holdDuration);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text(AppText.fingerPickerWho), findsOneWidget);
+    expect(find.text(AppText.fingerPickerWho).hitTestable(), findsOneWidget);
     for (final finger in fingers) {
       await finger.up();
     }

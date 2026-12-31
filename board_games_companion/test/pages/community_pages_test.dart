@@ -1431,9 +1431,7 @@ void main() {
     await tester.tap(find.text('open'));
     await settle(tester);
     expect(find.text('Duel'), findsNothing);
-    await tester.tap(find.text(AppText.logGameFilterAll));
-    await settle(tester);
-    await tester.tap(find.text(AppText.logGameFilterCommunity).last);
+    await tester.tap(find.text(AppText.logGameFilterCommunity));
     await settle(tester);
     expect(find.text('Brass'), findsOneWidget);
     expect(find.text('Brass: More'), findsNothing);
