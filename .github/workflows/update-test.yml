@@ -5,6 +5,8 @@ on:
   push:
     branches: [perso]
     paths:
+      - board_games_companion/lib/injectable.config.dart
+      - board_games_companion/lib/main.dart
       - board_games_companion/lib/services/app_updates.dart
       - board_games_companion/lib/pages/notifications/**
       - board_games_companion/android/**

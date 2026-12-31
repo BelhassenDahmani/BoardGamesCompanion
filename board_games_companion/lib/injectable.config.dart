@@ -233,6 +233,14 @@ _i174.GetIt $initGetIt(
         gh<_i750.CommunityNotifications>(),
         gh<_i760.NotificationCenter>(),
       ));
+  gh.singleton<_i762.PlayerPhotosStore>(() => _i762.PlayerPhotosStore(
+        gh<_i746.CommunityClient>(),
+        gh<_i747.CommunityStore>(),
+        gh<_i182.PlayersStore>(),
+        gh<_i85.PlaythroughsStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+        gh<_i207.FileService>(),
+      ));
   gh.singleton<_i752.CommunityWatcher>(() => _i752.CommunityWatcher(
         gh<_i747.CommunityStore>(),
         gh<_i748.CommunityPlaysStore>(),
@@ -241,14 +249,6 @@ _i174.GetIt $initGetIt(
         gh<_i750.CommunityNotifications>(),
         gh<_i760.NotificationCenter>(),
         gh<_i761.AppUpdates>(),
-      ));
-  gh.singleton<_i762.PlayerPhotosStore>(() => _i762.PlayerPhotosStore(
-        gh<_i746.CommunityClient>(),
-        gh<_i747.CommunityStore>(),
-        gh<_i182.PlayersStore>(),
-        gh<_i85.PlaythroughsStore>(),
-        gh<_i743.PlayerExtrasStore>(),
-        gh<_i207.FileService>(),
       ));
   gh.singleton<_i758.CommunityPicturesStore>(() => _i758.CommunityPicturesStore(
         gh<_i746.CommunityClient>(),
