@@ -1538,8 +1538,8 @@ class AppText {
         'Toute personne qui a ce code peut rejoindre la communauté. Toi seul le vois, en tant que propriétaire.',
       );
   static String get communitySharingNotice => tr(
-        'Members see your username, the games you own and the plays that members log with you. You can stop sharing them at any time.',
-        "Les membres voient ton nom d'utilisateur, tes jeux et les parties que des membres notent avec toi. Tu peux arrêter de les partager à tout moment.",
+        'Members see your username, the games you own and the plays that members log with you, with names, notes and expansions. You can stop sharing them at any time.',
+        "Les membres voient ton nom d'utilisateur, tes jeux et les parties que des membres notent avec toi, avec les noms, les notes et les extensions. Tu peux arrêter de les partager à tout moment.",
       );
   static String get communityFriends => tr('Friends', 'Amis');
   static String get communityAddFriend => tr('Add a friend', 'Ajouter un ami');
@@ -1651,8 +1651,8 @@ class AppText {
         'Que peut voir %s de tes parties ?',
       );
   static String get sharingText => tr(
-        'Your plays make the statistics, the rankings and the crowns of the community. Only its members see them, and people outside of it stay anonymous.',
-        'Tes parties font les statistiques, les classements et les couronnes de la communauté. Seuls ses membres les voient, et les personnes extérieures restent anonymes.',
+        'Your plays make the statistics, the rankings and the crowns of the community. Only its members see them, with the names of everybody at the table, your notes and the expansions.',
+        'Tes parties font les statistiques, les classements et les couronnes de la communauté. Seuls ses membres les voient, avec les noms de tous les joueurs, tes notes et les extensions.',
       );
   static String get sharingChange => tr(
         'You can change this at any time: open the community, then the wheel at the top.',
@@ -2641,10 +2641,73 @@ class AppText {
   static String get historyImportPlayersFormat =>
       tr('New players on this phone: %s.', 'Nouveaux joueurs sur ce téléphone : %s.');
   static String get historyImportLimits => tr(
-        'Notes and expansions are not shared, so they are missing. Players outside of the community are called "Another player". What you change on your phone stays on your phone.',
-        "Les notes et les extensions ne sont pas partagées, elles manqueront donc. Les joueurs hors de la communauté s'appellent « Autre joueur ». Ce que tu modifies sur ton téléphone reste sur ton téléphone.",
+        'Notes and expansions come along. When the one who has recorded a play corrects it, your copy is corrected as well. The notes that you add yourself are kept.',
+        "Les notes et les extensions sont copiées aussi. Quand celui qui a noté une partie la corrige, ta copie est corrigée aussi. Les notes que tu ajoutes toi-même sont gardées.",
       );
   static String get historyImportProgressFormat => tr('%s added...', '%s ajoutées...');
   static String get historyImportDoneFormat =>
       tr('%s added to your history.', '%s ajoutées à ton historique.');
+
+  // Notifications
+  static const noticesTitle = 'Notifications';
+  static String get noticesOpenFormat => tr('Notifications, %i unread', 'Notifications, %i non lues');
+  static String get noticesEmpty => tr(
+        'Nothing new. Invitations, new tables, votes and updates of the app will show up here.',
+        "Rien de nouveau. Les invitations, les nouvelles tables, les votes et les mises à jour de l'app apparaîtront ici.",
+      );
+  static String get noticesNoResults => tr('No notification found.', 'Aucune notification trouvée.');
+  static String get noticesSearch => tr('Search the notifications', 'Chercher une notification');
+  static String get noticesAll => tr('All', 'Toutes');
+  static String get noticesUnread => tr('Unread', 'Non lues');
+  static String get noticesPlays => tr('Plays', 'Parties');
+  static String get noticesApp => tr('Updates of the app', "Mises à jour de l'app");
+  static String get noticesNewest => tr('Newest first', "Plus récentes d'abord");
+  static String get noticesOldest => tr('Oldest first', "Plus anciennes d'abord");
+  static String get noticesClear => tr('Delete all', 'Tout supprimer');
+  static String get noticesClearText => tr(
+        'All notifications disappear from this list. The invitations and tables stay.',
+        'Toutes les notifications disparaissent de cette liste. Les invitations et les tables restent.',
+      );
+  static String get noticesPlaysToImport =>
+      tr('Plays for your history', 'Des parties pour ton historique');
+  static String get noticesPlaysToImportFormat => tr(
+        '%s with you were recorded by other members. Tap to add them.',
+        "%s avec toi ont été notées par d'autres membres. Touche ici pour les ajouter.",
+      );
+  static String get noticesCorrected => tr('Play corrected', 'Partie corrigée');
+  static String get noticesCorrectedFormat => tr(
+        '%s, %s. %s has corrected it, and so your copy.',
+        "%s, %s. %s l'a corrigée, et ta copie aussi.",
+      );
+
+  // Updates
+  static String get updateTitleFormat => tr('Version %s is available', 'La version %s est disponible');
+  static String get updateNoticeText =>
+      tr('Tap to update the app.', "Touche ici pour mettre à jour l'app.");
+  static String get updateWhatsNew => tr("What's new", 'Les nouveautés');
+  static String get updateButtonFormat => tr('Update to %s', 'Mettre à jour vers la %s');
+  static String get updateLater => tr('Later', 'Plus tard');
+  static String get updateDownloadingFormat =>
+      tr('Downloading, %i%% of %s MB', 'Téléchargement, %i%% de %s Mo');
+  static String get updateHint => tr(
+        'Android then asks you to confirm. The first time, allow TN Dice Companion to install apps. Your games, plays and photos stay.',
+        "Android te demande ensuite de confirmer. La première fois, autorise TN Dice Companion à installer des applis. Tes jeux, tes parties et tes photos restent.",
+      );
+  static String get updateReady => tr(
+        'Downloaded. Confirm the installation, the app closes for a moment.',
+        "Téléchargée. Confirme l'installation, l'app se ferme un instant.",
+      );
+  static String get updateInstall => tr('Install', 'Installer');
+  static String get updateRetry => tr('Try again', 'Réessayer');
+  static String get updateFailed => tr(
+        'The download has failed. Check your connection and try again.',
+        'Le téléchargement a échoué. Vérifie ta connexion et réessaie.',
+      );
+  static String get updateNotInstalled => tr(
+        'Android could not open the installation. Try again.',
+        "Android n'a pas pu ouvrir l'installation. Réessaie.",
+      );
+  static const patchNotesTitleFormat = 'TN Dice Companion %s';
+  static String get patchNotesSubtitle => tr('Patch notes', 'Patch note');
+  static String get patchNotesClose => tr("Let's play", "C'est parti");
 }

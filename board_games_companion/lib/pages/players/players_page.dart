@@ -24,6 +24,7 @@ import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/generic_error_message_widget.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/text/item_property_title_widget.dart';
 import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_avatar.dart';
@@ -268,6 +269,7 @@ class _AppBar extends StatelessWidget {
           icon: const AppIcon(AppIcons.delete, color: AppColors.enabledIconIconColor),
           onPressed: onToggleShowDeletedPlayers,
         ),
+        const NotificationBell(),
       ],
     );
   }
@@ -677,7 +679,7 @@ class _SearchResults extends StatelessWidget {
                     elevation: AppStyles.defaultElevation,
                     child: Hero(
                       tag: '${AnimationTags.playerImageHeroTag}${player.id}',
-                      child: PlayerImage(imageUri: player.avatarImageUri),
+                      child: PlayerImage(player: player),
                     ),
                   ),
                 ),

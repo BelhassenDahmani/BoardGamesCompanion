@@ -1,3 +1,10 @@
+import 'dart:convert';
+import 'package:board_games_companion/utilities/community_news.dart';
+import 'package:board_games_companion/stores/notification_center.dart';
+import 'package:board_games_companion/services/app_updates.dart';
+import 'package:board_games_companion/models/app_update.dart';
+import 'package:board_games_companion/pages/notifications/update_dialog.dart';
+import 'package:board_games_companion/pages/notifications/notifications_page.dart';
 import 'package:board_games_companion/pages/community/community_history_card.dart';
 import 'package:board_games_companion/utilities/shared_plays_converter.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
@@ -115,6 +122,10 @@ void main() {
     PlayerStatisticsTestData().boardGamesStore,
   );
   final signedInServer = FakeCommunityServer();
+  final noticeCenter = NotificationCenter(TemporaryFileService());
+  final patchNotes = (jsonDecode(File('assets/patch_notes.json').readAsStringSync()) as List)
+      .map((notes) => PatchNotes.fromJson(notes as Map<String, dynamic>))
+      .toList();
   final historyServer = FakeCommunityServer()..recorderId = FakeCommunityServer.blakeId;
   final crownsServer = FakeCommunityServer()
     ..hasLastYear = true
@@ -131,6 +142,31 @@ void main() {
     await signedInServer.store.signIn('alex@example.com', 'password');
     await signedInServer.store.loadCommunity(FakeCommunityServer.communityId);
     await signedInServer.playsStore.load(FakeCommunityServer.communityId);
+    await noticeCenter.add(const [
+      NewsItem(
+        key: '1',
+        channel: NewsChannel.invitations,
+        title: 'Nyx invites you to a table',
+        body: 'Ark Nova, Sat 2 Jan, 20:00, Chez Nyx',
+      ),
+      NewsItem(key: '2', channel: NewsChannel.app, title: 'Version 1.7 is available', body: 'Tap to update the app.'),
+    ]);
+    await noticeCenter.markAllAsRead();
+    await noticeCenter.add(const [
+      NewsItem(
+        key: '3',
+        channel: NewsChannel.plays,
+        title: 'Play corrected',
+        body: 'Ark Nova, 16 Mar 2025. Nyx has corrected it, and so your copy.',
+      ),
+      NewsItem(
+        key: '4',
+        channel: NewsChannel.newTables,
+        title: 'New table in TN_Dice',
+        body: 'Inferno, Sun 3 Jan, 15:00',
+      ),
+    ]);
+    getIt.registerSingleton<NotificationCenter>(noticeCenter);
     await historyServer.store.signIn('alex@example.com', 'password');
     await historyServer.playsStore.loadAll();
     final nyx =
@@ -536,6 +572,27 @@ void main() {
       },
       600
     ),
+    'patch_notes': (
+      () => Scaffold(body: PatchNotesDialog(versions: patchNotes)),
+      900
+    ),
+    'update': (
+      () => Scaffold(
+            body: UpdateDialog(
+              updates: AppUpdates(TemporaryFileService(), noticeCenter),
+              update: AppUpdate(
+                version: '1.7',
+                build: 200,
+                url: Uri.parse('https://example.com'),
+                size: 1,
+                sha256: '',
+                patchNotes: patchNotes.first,
+              ),
+            ),
+          ),
+      800
+    ),
+    'notifications': (() => NotificationsPage(center: noticeCenter), 700),
     'shared_plays': (
       () {
         final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(
@@ -779,6 +836,9 @@ void main() {
   const frenchPages = [
     'play_details',
     'shared_plays',
+    'patch_notes',
+    'update',
+    'notifications',
     'history_import',
     'start_empty',
     'start_drawer',

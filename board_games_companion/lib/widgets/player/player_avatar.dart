@@ -37,13 +37,13 @@ class PlayerAvatar extends StatelessWidget {
             Hero(
               tag: '${AnimationTags.playerImageHeroTag}${player?.id}$playerHeroIdSuffix',
               child: PlayerImage(
-                imageUri: player?.avatarImageUri,
+                player: player,
                 avatarImageSize: avatarImageSize,
               ),
             )
           else
             PlayerImage(
-              imageUri: player?.avatarImageUri,
+              player: player,
               avatarImageSize: avatarImageSize,
             ),
           if (player?.name?.isNotEmpty ?? false) PlayerAvatarSubtitle(player: player!),

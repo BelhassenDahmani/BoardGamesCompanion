@@ -84,8 +84,7 @@ alter table public.shared_games add column if not exists image_url text;
 -- The game that an expansion belongs to, when its owner has picked one by hand
 alter table public.shared_games add column if not exists base_game_id text;
 
--- Plays that members took part in, as recorded on the phone of one of them. The ones who aren't
--- members have no name here.
+-- Plays that members took part in, as recorded on the phone of one of them.
 alter table public.community_members
   add column if not exists shares_plays boolean not null default true;
 create table if not exists public.shared_plays (
@@ -103,6 +102,9 @@ create table if not exists public.shared_plays (
   ),
   primary key (recorder_id, play_id)
 );
+-- Added later
+alter table public.shared_plays add column if not exists notes jsonb not null default '[]';
+alter table public.shared_plays add column if not exists expansions jsonb not null default '[]';
 
 -- The pictures themselves are files in the storage, named after the community and the photo.
 create table if not exists public.photos (
@@ -738,6 +740,15 @@ returns void language sql security definer set search_path = '' as $$
   where community_id = p_community and user_id = auth.uid();
 $$;
 
+-- Whatever isn't a list of a reasonable size is left out.
+create or replace function private.short_list(p_list jsonb)
+returns jsonb language sql immutable set search_path = '' as $$
+  select case
+    when jsonb_typeof(p_list) = 'array' and octet_length(p_list::text) <= 20000 then p_list
+    else '[]'::jsonb
+  end;
+$$;
+
 -- Replaces everything that was shared before.
 create or replace function public.share_plays(p_plays jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -750,28 +761,34 @@ begin
   delete from public.shared_plays where recorder_id = v_me and play_id not in (
     select e ->> 'play_id' from jsonb_array_elements(p_plays) e where e ->> 'play_id' is not null
   );
-  insert into public.shared_plays as s
+  insert into public.shared_plays as s (
+    recorder_id, play_id, game_id, game_name, image_url, is_coop, is_lowest, played_at, seconds,
+    players, notes, expansions
+  )
   select distinct on (g.play_id) v_me, g.play_id, g.game_id, left(g.game_name, 200),
     case
       when g.image_url like 'https://cf.geekdo-images.com/%' and char_length(g.image_url) <= 500
       then g.image_url
     end,
     coalesce(g.is_coop, false), coalesce(g.is_lowest, false), g.played_at,
-    greatest(coalesce(g.seconds, 0), 0), g.players
+    greatest(coalesce(g.seconds, 0), 0), g.players,
+    private.short_list(g.notes), private.short_list(g.expansions)
   from jsonb_to_recordset(p_plays) as g(
     play_id text, game_id text, game_name text, image_url text, is_coop boolean,
-    is_lowest boolean, played_at timestamptz, seconds int, players jsonb
+    is_lowest boolean, played_at timestamptz, seconds int, players jsonb, notes jsonb,
+    expansions jsonb
   )
   on conflict (recorder_id, play_id) do update set
     game_id = excluded.game_id, game_name = excluded.game_name, image_url = excluded.image_url,
     is_coop = excluded.is_coop, is_lowest = excluded.is_lowest, played_at = excluded.played_at,
-    seconds = excluded.seconds, players = excluded.players
+    seconds = excluded.seconds, players = excluded.players, notes = excluded.notes,
+    expansions = excluded.expansions
   where s is distinct from excluded;
 end;
 $$;
 
--- The plays recorded by members who share theirs. Whoever doesn't share, or isn't a member, has
--- no name in them, except for themselves. Plays without another user of the app are only there when
+-- The plays recorded by members who share theirs. Members who don't share have no name in them,
+-- except for themselves. Whoever isn't a member is called like on the phone of the recorder. Plays without another user of the app are only there when
 -- their recorder wants to show all of them.
 create or replace function public.community_plays(p_community uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
@@ -784,12 +801,14 @@ begin
       select shares_plays from public.community_members
       where community_id = p_community and user_id = v_me
     ),
+    -- Older versions of this function don't know about notes, expansions and names
+    'has_details', true,
     'plays', coalesce((
       select jsonb_agg(jsonb_build_object(
         'recorder_id', p.recorder_id, 'play_id', p.play_id, 'game_id', p.game_id,
         'game_name', p.game_name, 'image_url', p.image_url, 'is_coop', p.is_coop,
         'is_lowest', p.is_lowest, 'played_at', p.played_at, 'seconds', p.seconds,
-        'players', q.players
+        'players', q.players, 'notes', p.notes, 'expansions', p.expansions
       ))
       from public.shared_plays p
       join public.community_members r on r.community_id = p_community
@@ -797,6 +816,10 @@ begin
       cross join lateral (
         select count(m.user_id) as members, jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
           'user_id', m.user_id, 'username', u.username, 'display_name', u.display_name,
+          'name', case when m.user_id is null and not exists (
+            select 1 from public.community_members h
+            where h.community_id = p_community and h.user_id::text = x.e ->> 'user_id'
+          ) then left(x.e ->> 'name', 60) end,
           'points', x.e -> 'points',
           'place', x.e -> 'place', 'tie', x.e -> 'tie', 'win', x.e -> 'win',
           'first', x.e -> 'first'

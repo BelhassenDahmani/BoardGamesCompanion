@@ -113,6 +113,9 @@ class AppIcons {
   static const IconData gameShelf = IconData(0xe06a, fontFamily: _fontFamily);
   static const IconData pause = IconData(0xe06b, fontFamily: _fontFamily);
   static const IconData resume = IconData(0xe06c, fontFamily: _fontFamily);
+  static const IconData notifications = IconData(0xe06d, fontFamily: _fontFamily);
+  static const IconData update = IconData(0xe06e, fontFamily: _fontFamily);
+  static const IconData gift = IconData(0xe06f, fontFamily: _fontFamily);
 
   /// The area behind the icons with two tones.
   static final Map<IconData, IconData> tints = {
@@ -172,5 +175,8 @@ class AppIcons {
     openOutside: const IconData(0xe45a, fontFamily: _fontFamily),
     stop: const IconData(0xe45b, fontFamily: _fontFamily),
     backspace: const IconData(0xe45d, fontFamily: _fontFamily),
+    notifications: const IconData(0xe46d, fontFamily: _fontFamily),
+    update: const IconData(0xe46e, fontFamily: _fontFamily),
+    gift: const IconData(0xe46f, fontFamily: _fontFamily),
   };
 }

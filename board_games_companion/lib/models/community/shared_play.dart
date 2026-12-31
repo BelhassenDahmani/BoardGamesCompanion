@@ -3,11 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'community_models.dart';
 import 'game_champion.dart';
 
-/// Someone in a [SharedPlay]. Only the members of the community have a [user].
+/// Someone in a [SharedPlay]. Only the members of the community have a [user], the others are
+/// called like on the phone of whoever recorded the play.
 @immutable
 class SharedPlayPlayer {
   const SharedPlayPlayer({
     this.user,
+    this.guestName,
     this.points,
     this.place,
     this.tie,
@@ -19,6 +21,7 @@ class SharedPlayPlayer {
         user: json['user_id'] == null
             ? null
             : CommunityUser.fromJson(json, id: json['user_id'] as String),
+        guestName: json['name'] as String?,
         points: (json['points'] as num?)?.toDouble(),
         place: (json['place'] as num?)?.toInt(),
         tie: json['tie'] as String?,
@@ -27,6 +30,9 @@ class SharedPlayPlayer {
       );
 
   final CommunityUser? user;
+
+  /// Null for members, also when they don't share their plays.
+  final String? guestName;
   final double? points;
   final int? place;
 
@@ -36,6 +42,24 @@ class SharedPlayPlayer {
   /// Only known for co-op games.
   final bool? isWinner;
   final bool isFirst;
+}
+
+/// A note or an expansion of a [SharedPlay], on the phone where it was recorded.
+@immutable
+class SharedPlayDetail {
+  const SharedPlayDetail({required this.id, required this.text, this.createdAt});
+
+  factory SharedPlayDetail.fromJson(Json json) => SharedPlayDetail(
+        id: json['id'] as String,
+        text: json['text'] as String,
+        createdAt: DateTime.tryParse(json['at'] as String? ?? '')?.toLocal(),
+      );
+
+  final String id;
+
+  /// The name of an expansion.
+  final String text;
+  final DateTime? createdAt;
 }
 
 /// A play that members of a community took part in, recorded on the phone of one of them.
@@ -52,6 +76,8 @@ class SharedPlay {
     required this.playedAt,
     required this.duration,
     required this.players,
+    this.notes,
+    this.expansions,
   });
 
   factory SharedPlay.fromJson(Json json) => SharedPlay(
@@ -67,6 +93,8 @@ class SharedPlay {
         players: (json['players'] as List<dynamic>)
             .map((player) => SharedPlayPlayer.fromJson(player as Json))
             .toList(),
+        notes: _detailsOf(json['notes']),
+        expansions: _detailsOf(json['expansions']),
       );
 
   final String recorderId;
@@ -79,6 +107,14 @@ class SharedPlay {
   final DateTime playedAt;
   final Duration duration;
   final List<SharedPlayPlayer> players;
+
+  /// Null when the server doesn't know about them yet.
+  final List<SharedPlayDetail>? notes;
+  final List<SharedPlayDetail>? expansions;
+
+  static List<SharedPlayDetail>? _detailsOf(Object? json) => (json as List<dynamic>?)
+      ?.map((detail) => SharedPlayDetail.fromJson(detail as Json))
+      .toList();
 
   String get id => '$recorderId-$playId';
 

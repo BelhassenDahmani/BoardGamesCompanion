@@ -815,7 +815,7 @@ class _FirstPlayerButton extends StatelessWidget {
                     child: SizedBox.square(
                       dimension: _avatarSize,
                       child: PlayerImage(
-                        imageUri: player.avatarImageUri,
+                        player: player,
                         avatarImageSize: const Size.square(_avatarSize),
                       ),
                     ),

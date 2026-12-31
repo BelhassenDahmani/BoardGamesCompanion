@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:injectable/injectable.dart';
 
 import '../models/community/community_models.dart';
+import '../stores/notification_center.dart';
 import '../utilities/community_news.dart';
 import 'community_client.dart';
 import 'community_notifications.dart';
@@ -13,7 +14,7 @@ import 'file_service.dart';
 /// Asks the server for news and shows them. Also runs without the rest of the app.
 @singleton
 class CommunityNotifier {
-  CommunityNotifier(this._client, this._fileService, this._notifications);
+  CommunityNotifier(this._client, this._fileService, this._notifications, this._center);
 
   // Text files are left out of the backups
   static const String _fileName = 'community_news.txt';
@@ -23,6 +24,7 @@ class CommunityNotifier {
   final CommunityClient _client;
   final FileService _fileService;
   final CommunityNotifications _notifications;
+  final NotificationCenter _center;
 
   Future<int>? _checking;
 
@@ -52,6 +54,7 @@ class CommunityNotifier {
     for (final item in result.news) {
       await _notifications.show(item);
     }
+    await _center.add(result.news);
     final temporaryFile = File('${file.path}.$hashCode.tmp');
     await temporaryFile.writeAsString(jsonEncode(result.state.toJson()), flush: true);
     await temporaryFile.rename(file.path);

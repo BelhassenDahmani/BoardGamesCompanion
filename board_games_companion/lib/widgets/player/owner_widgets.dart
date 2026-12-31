@@ -1,16 +1,18 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/constants.dart';
 import '../../common/dimensions.dart';
 import '../../pages/community/community_widgets.dart';
+import '../../stores/community_pictures_store.dart';
 import '../../stores/game_owners_store.dart';
 import 'player_image.dart';
 
-/// The photo on this phone, then the one of the account, then a letter.
+/// The photo of the account, then the one on this phone, then a letter.
 class OwnerAvatar extends StatelessWidget {
   const OwnerAvatar({required this.owner, required this.size, super.key});
 
@@ -18,9 +20,13 @@ class OwnerAvatar extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Observer(builder: (_) => _photo());
+
+  Widget _photo() {
     final imageUri = owner.player?.avatarImageUri ?? '';
-    return imageUri.isEmpty || imageUri == Constants.defaultAvatartAssetsPath
+    return communityPictures[owner.pictureId] != null ||
+            imageUri.isEmpty ||
+            imageUri == Constants.defaultAvatartAssetsPath
         ? CommunityPicture(pictureId: owner.pictureId, name: owner.player?.name ?? owner.name, size: size)
         : ClipOval(
             child: SizedBox.square(

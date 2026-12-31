@@ -83,6 +83,12 @@ class FakeCommunityServer {
   /// Three plays of the year before, that Blake has won.
   bool hasLastYear = false;
 
+  /// What the recorder has noted with the first play, null for a server that is out of date.
+  String? note;
+
+  /// Points of Alex in the first play.
+  int points = 40;
+
   /// Whose phone the plays come from.
   String recorderId = alexId;
 
@@ -200,6 +206,7 @@ class FakeCommunityServer {
       'save_table' => 'new-table',
       'community_plays' => {
           'is_shared': true,
+          if (note != null) 'has_details': true,
           'plays': [
             for (var i = 0; i < 8; i++) _play(i),
             if (hasLastYear)
@@ -275,10 +282,19 @@ class FakeCommunityServer {
         'played_at': _dayOf(index).toUtc().toIso8601String(),
         'seconds': 5400,
         'players': [
-          {'user_id': alexId, 'username': 'alex', 'points': index > 1 ? 50 : 40},
+          {'user_id': alexId, 'username': 'alex', 'points': index > 1 ? 50 : (index == 0 ? points : 40)},
           {'user_id': blakeId, 'username': 'blake', 'points': 42, 'first': true},
-          {'points': 12},
+          {'points': 12, if (note != null) 'name': 'Karim'},
         ],
+        if (note != null) ...{
+          'notes': [
+            if (index == 0)
+              {'id': 'note', 'text': note, 'at': DateTime.utc(2026, 12, 20).toIso8601String()},
+          ],
+          'expansions': [
+            if (index == 0) {'id': 'more', 'text': 'Brass: More'},
+          ],
+        },
       };
 
   Json _guide(

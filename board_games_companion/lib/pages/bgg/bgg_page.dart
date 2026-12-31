@@ -20,6 +20,7 @@ import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/section_tab_bar.dart';
 import '../board_game_details/board_game_details_page.dart';
@@ -78,6 +79,7 @@ class _BggPageState extends State<BggPage> {
               icon: const AppIcon(AppIcons.menu),
               onPressed: () => Scaffold.of(context).openDrawer(),
             ),
+            actions: const [NotificationBell()],
             bottom: SectionTabBar(titles: [AppText.bggRankingTab, AppText.bggHotTab]),
           ),
           body: PageContainer(

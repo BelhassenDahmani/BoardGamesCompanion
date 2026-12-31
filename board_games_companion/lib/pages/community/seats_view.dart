@@ -6,6 +6,7 @@ import '../../common/app_colors.dart';
 import '../../common/app_styles.dart';
 import '../../common/app_theme.dart';
 import '../../models/community/community_models.dart';
+import '../../models/hive/player.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/player/player_image.dart';
 import 'champion_widgets.dart';
@@ -23,7 +24,7 @@ class SeatsView extends StatelessWidget {
     this.myId,
     this.championId,
     this.hasNames = false,
-    this.photoUris = const {},
+    this.playersWithPhoto = const {},
     this.onFreeSeatTap,
     super.key,
   });
@@ -46,7 +47,7 @@ class SeatsView extends StatelessWidget {
   final bool hasNames;
 
   /// Photos on this phone, by the id of the player.
-  final Map<String, String> photoUris;
+  final Map<String, Player> playersWithPhoto;
   final VoidCallback? onFreeSeatTap;
 
   @override
@@ -140,12 +141,15 @@ class SeatsView extends StatelessWidget {
   }
 
   Widget? _photoOf(CommunityUser? player, double size) {
-    final photoUri = photoUris[player?.id];
-    return photoUri != null
+    final playerWithPhoto = playersWithPhoto[player?.id];
+    return playerWithPhoto != null
         ? ClipOval(
             child: SizedBox.square(
               dimension: size,
-              child: PlayerImage(imageUri: photoUri, avatarImageSize: Size.square(size)),
+              child: PlayerImage(
+                player: playerWithPhoto,
+                avatarImageSize: Size.square(size),
+              ),
             ),
           )
         : player != null && hasPhoto(player)

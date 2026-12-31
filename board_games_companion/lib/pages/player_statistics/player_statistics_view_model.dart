@@ -124,7 +124,7 @@ class _SharedSource implements _PlaysSource {
   final ConvertedSharedPlays _plays;
 
   @override
-  Iterable<Player> get players => _plays.playersById.values;
+  Iterable<Player> get players => _plays.members;
 
   @override
   List<Playthrough> get finishedPlaythroughs => _plays.playthroughs;
@@ -265,7 +265,15 @@ class PlayerStatisticsViewModel {
       );
 
   /// Names of the expansions used in a play.
-  List<String> expansionNames(String playthroughId) =>
+  List<String> expansionNames(String playthroughId) => switch (_source) {
+        final _SharedSource source => source._plays.expansionNames[playthroughId] ?? const [],
+        _ => _expansionNamesOnThisPhone(playthroughId),
+      };
+
+  /// Shared plays have notes and expansions as well, the ones from BGG don't.
+  bool get hasNotesAndExpansions => _source is! _ElsewhereSource;
+
+  List<String> _expansionNamesOnThisPhone(String playthroughId) =>
       _extrasStore?.expansionNames(playthroughId, _source.boardGamesById) ?? const [];
 
   PlayerProfileStatistics? statistics(

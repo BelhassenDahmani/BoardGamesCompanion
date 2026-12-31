@@ -31,6 +31,9 @@ final Observable<PhotoStatus?> myPhotoStatus = Observable(null);
 /// The photo on this phone of a member who is one of its players. Set by the store below.
 String? Function(String userId) localPhotoOf = (_) => null;
 
+/// The photo on the profile of a player who has an account. Set by the store below.
+Uint8List? Function(Player player) accountPhotoOf = (_) => null;
+
 /// Loads the pictures of the communities, and keeps the name and the photo of the user on the
 /// server the same as on this phone, wherever they were changed.
 @singleton
@@ -43,6 +46,7 @@ class CommunityPicturesStore {
     this._fileService,
   ) {
     localPhotoOf = _localPhotoOf;
+    accountPhotoOf = _accountPhotoOf;
     _communityStore.onRefreshed.add(() async {
       await shareProfile();
       await _load();
@@ -89,6 +93,20 @@ class CommunityPicturesStore {
         : _playersStore.playersById[_extrasStore.communityPlayers[userId]];
     final uri = player?.avatarImageUri ?? '';
     return uri.isEmpty || uri == Constants.defaultAvatartAssetsPath ? null : uri;
+  }
+
+  Uint8List? _accountPhotoOf(Player player) {
+    if (player.id == _extrasStore.myPlayerId) {
+      // It's sent from here
+      return null;
+    }
+
+    // The players of shared plays have the id of their account
+    final userId = _extrasStore.communityPlayers.entries
+            .firstWhereOrNull((entry) => entry.value == player.id)
+            ?.key ??
+        player.id;
+    return communityPictures[_communityStore.user(userId)?.pictureId];
   }
 
   void _setStatus(PhotoStatus status) => runInAction(() => myPhotoStatus.value = status);

@@ -1,27 +1,57 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_styles.dart';
 import '../../common/constants.dart';
+import '../../models/hive/player.dart';
+import '../../stores/community_pictures_store.dart';
 import '../animations/image_fade_in_animation.dart';
 
+/// The photo on the account of the [player], then the one on this phone.
 class PlayerImage extends StatelessWidget {
   const PlayerImage({
     super.key,
     this.place,
     this.imageUri,
+    this.player,
     this.avatarImageSize,
   });
 
   final String? imageUri;
+
+  /// Left out where the user picks a photo.
+  final Player? player;
   final int? place;
 
   final Size? avatarImageSize;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => player == null
+      ? _localPhoto()
+      : Observer(
+          builder: (_) {
+            final photo = accountPhotoOf(player!);
+            return photo == null
+                ? _localPhoto()
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
+                    child: Stack(
+                      children: [
+                        const _Placeholder(),
+                        Positioned.fill(
+                          child: Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true),
+                        ),
+                      ],
+                    ),
+                  );
+          },
+        );
+
+  Widget _localPhoto() {
+    final imageUri = this.imageUri ?? player?.avatarImageUri;
     // MK Reducing used memory when caching player avatar images.
     //
     // NOTE 1: Multiplying the size of the image to ensure there's no pixelation effect.

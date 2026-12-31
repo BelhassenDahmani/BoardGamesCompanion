@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../stores/notification_center.dart';
+import 'app_updates.dart';
 import 'community_client.dart';
 import 'community_notifications.dart';
 import 'community_notifier.dart';
@@ -43,7 +45,12 @@ void checkCommunityNews() => Workmanager().executeTask((_, __) async {
         await client.load();
         final notifications = CommunityNotifications();
         await notifications.initialize();
-        await CommunityNotifier(client, fileService, notifications).check();
+        final center = NotificationCenter(fileService);
+        await CommunityNotifier(client, fileService, notifications, center).check();
+        final news = await AppUpdates(fileService, center).findNews();
+        if (news != null) {
+          await notifications.show(news);
+        }
       } catch (e) {
         // The next check comes soon enough
         debugPrint('No community news: $e');

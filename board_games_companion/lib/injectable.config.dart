@@ -27,6 +27,7 @@ import 'pages/player/player_view_model.dart' as _i316;
 import 'pages/player_statistics/player_statistics_view_model.dart' as _i731;
 import 'services/bgg_import_service.dart' as _i744;
 import 'services/community_client.dart' as _i746;
+import 'services/app_updates.dart' as _i761;
 import 'services/community_notifications.dart' as _i750;
 import 'services/community_notifier.dart' as _i751;
 import 'services/community_watcher.dart' as _i752;
@@ -42,6 +43,7 @@ import 'stores/community_token_store.dart' as _i755;
 import 'stores/bgg_ranking_store.dart' as _i757;
 import 'stores/community_pictures_store.dart' as _i758;
 import 'stores/game_owners_store.dart' as _i756;
+import 'stores/notification_center.dart' as _i760;
 import 'stores/player_extras_store.dart' as _i743;
 import 'pages/players/players_view_model.dart' as _i441;
 import 'pages/plays/plays_view_model.dart' as _i877;
@@ -216,18 +218,27 @@ _i174.GetIt $initGetIt(
         gh<_i743.PlayerExtrasStore>(),
         gh<_i207.FileService>(),
       ));
+  gh.singleton<_i760.NotificationCenter>(
+      () => _i760.NotificationCenter(gh<_i207.FileService>()));
+  gh.singleton<_i761.AppUpdates>(() => _i761.AppUpdates(
+        gh<_i207.FileService>(),
+        gh<_i760.NotificationCenter>(),
+      ));
   gh.singleton<_i750.CommunityNotifications>(
       () => _i750.CommunityNotifications());
   gh.singleton<_i751.CommunityNotifier>(() => _i751.CommunityNotifier(
         gh<_i746.CommunityClient>(),
         gh<_i207.FileService>(),
         gh<_i750.CommunityNotifications>(),
+        gh<_i760.NotificationCenter>(),
       ));
   gh.singleton<_i752.CommunityWatcher>(() => _i752.CommunityWatcher(
         gh<_i747.CommunityStore>(),
         gh<_i748.CommunityPlaysStore>(),
         gh<_i751.CommunityNotifier>(),
         gh<_i750.CommunityNotifications>(),
+        gh<_i760.NotificationCenter>(),
+        gh<_i761.AppUpdates>(),
       ));
   gh.singleton<_i758.CommunityPicturesStore>(() => _i758.CommunityPicturesStore(
         gh<_i746.CommunityClient>(),

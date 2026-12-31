@@ -17,6 +17,7 @@ import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
@@ -126,6 +127,7 @@ class _ProfilePageState extends State<ProfilePage>
             icon: const AppIcon(AppIcons.settings),
             onPressed: () => Navigator.pushNamed(context, SettingsPage.pageRoute),
           ),
+          const NotificationBell(),
         ],
       ),
       body: PageContainer(

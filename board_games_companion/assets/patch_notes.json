@@ -1,0 +1,73 @@
+[
+  {
+    "version": "1.6",
+    "english": [
+      {
+        "title": "Your plays are yours",
+        "text": "Plays that others have recorded with you can move to your phone. Tap \"Add to my history\" and they show up in your games, your history and your statistics, with their notes and expansions."
+      },
+      {
+        "title": "Copies that stay right",
+        "text": "When the one who has recorded a play corrects it, your copy is corrected as well. Your own notes stay as they are."
+      },
+      {
+        "title": "Every play in detail",
+        "text": "Tap a play of the community to see its date, duration, scores, notes and expansions, and who has recorded it."
+      },
+      {
+        "title": "Everybody has a name",
+        "text": "Players without an account are called like on the phone where the play was recorded. The members of a community also see the notes and expansions of shared plays."
+      },
+      {
+        "title": "The bell",
+        "text": "At the top right you find everything that has happened: invitations, new tables, votes, corrected plays and updates. The red dot counts what you haven't read yet."
+      },
+      {
+        "title": "Updates with one button",
+        "text": "No more APK files. When a new version comes out, a window offers it and the app downloads it by itself. Android only asks you to confirm."
+      },
+      {
+        "title": "Every filter in the community",
+        "text": "Highest score, played with, won by: the plays of a member have the same filters as your own history."
+      },
+      {
+        "title": "Faces everywhere",
+        "text": "The photo of a player shows up next to their name. The one on their profile comes first, then the one on your phone."
+      }
+    ],
+    "french": [
+      {
+        "title": "Tes parties à toi",
+        "text": "Les parties que d'autres ont notées avec toi peuvent rejoindre ton téléphone. Touche « Ajouter à mon historique » : elles apparaissent dans tes jeux, ton historique et tes statistiques, avec leurs notes et leurs extensions."
+      },
+      {
+        "title": "Des copies toujours justes",
+        "text": "Quand celui qui a noté une partie la corrige, ta copie est corrigée aussi. Tes propres notes ne bougent pas."
+      },
+      {
+        "title": "Le détail de chaque partie",
+        "text": "Touche une partie de la communauté pour voir la date, la durée, les scores, les notes, les extensions et qui l'a notée."
+      },
+      {
+        "title": "Tout le monde a un nom",
+        "text": "Les joueurs sans compte apparaissent sous le nom donné par celui qui a noté la partie. Les membres d'une communauté voient aussi les notes et les extensions des parties partagées."
+      },
+      {
+        "title": "La cloche",
+        "text": "En haut à droite, retrouve tout ce qui s'est passé : invitations, nouvelles tables, votes, parties corrigées, mises à jour. Le point rouge compte ce que tu n'as pas encore lu."
+      },
+      {
+        "title": "Mises à jour en un bouton",
+        "text": "Plus besoin d'APK. Quand une nouvelle version sort, une fenêtre te la propose et l'app la télécharge toute seule. Android te demande juste de confirmer."
+      },
+      {
+        "title": "Tous les filtres dans la communauté",
+        "text": "Meilleur score, avec qui, gagnée par qui : la liste des parties d'un joueur a les mêmes filtres que ton historique."
+      },
+      {
+        "title": "Des visages partout",
+        "text": "La photo du joueur s'affiche à côté de son nom. Celle de son profil passe en premier, puis celle de ton téléphone."
+      }
+    ]
+  }
+]

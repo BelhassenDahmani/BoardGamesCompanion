@@ -1,0 +1,60 @@
+name: Publish
+
+# Offers the APK of a commit to everybody who has the app. Move the branch to a commit whose
+# "APK perso" build has succeeded: git push origin <commit>:publish
+on:
+  push:
+    branches: [publish]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the APK that was tested
+        run: |
+          run=$(gh api "repos/$GH_REPO/actions/workflows/android-perso.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs[0] | "\(.id) \(.run_number)"')
+          read -r id build <<< "$run"
+          if [ "$id" = null ] || [ -z "$id" ]; then
+            echo "::error::There is no successful build of this commit"
+            exit 1
+          fi
+          mkdir -p release && gh run download "$id" -D download
+          mv download/*/*.apk release/
+          file=$(basename release/*.apk)
+          version=${file#TN-Dice-Companion-}
+          version=${version%.apk}
+          printf 'FILE=%s\nVERSION=%s\nBUILD=%s\nTAG=tn-%s\n' "$file" "$version" "$build" "$version" >> "$GITHUB_ENV"
+
+      - name: Describe the version for the app
+        run: |
+          jq --arg version "$VERSION" --argjson build "$BUILD" \
+            --arg url "https://github.com/$GH_REPO/releases/download/$TAG/$FILE" \
+            --argjson size "$(stat -c %s "release/$FILE")" \
+            --arg sha256 "$(sha256sum "release/$FILE" | cut -d ' ' -f 1)" \
+            '{$version, $build, $url, $size, $sha256, patchNotes: (map(select(.version == $version))[0] // error("There are no patch notes for this version"))}' \
+            board_games_companion/assets/patch_notes.json > release/version.json
+          cat release/version.json
+          jq -r '.patchNotes.english[] | "- **\(.title)**: \(.text)"' release/version.json > notes.md
+
+      - name: Put it online
+        run: |
+          # The app only reads the newest release, so the APK goes first
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "TN Dice Companion $VERSION" --notes-file notes.md --draft
+          fi
+          gh release upload "$TAG" "release/$FILE" --clobber
+          gh release upload "$TAG" release/version.json --clobber
+          gh release edit "$TAG" --notes-file notes.md --draft=false --latest

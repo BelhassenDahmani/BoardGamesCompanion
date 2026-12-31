@@ -172,8 +172,7 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
       ],
       playedGames: widget.viewModel.playedGames,
       firstYear: widget.viewModel.firstYear,
-      // They aren't shared with the community
-      hasNotesAndExpansions: !widget.viewModel.isElsewhere,
+      hasNotesAndExpansions: widget.viewModel.hasNotesAndExpansions,
       summary: statistics == null ? null : _summary(statistics, numberOfPlays),
       numberOfMoreFilters: _resultFilter == _ResultFilter.all ? 0 : 1,
       moreFilters: [

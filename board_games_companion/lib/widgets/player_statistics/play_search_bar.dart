@@ -42,7 +42,7 @@ class PlaySearchBar extends StatefulWidget {
   final int? firstYear;
   final bool hasGameFilter;
 
-  /// Shared plays have neither.
+  /// The plays of friends from BGG have neither.
   final bool hasNotesAndExpansions;
 
   /// Filters that aren't part of the [search], with how many of them are active.

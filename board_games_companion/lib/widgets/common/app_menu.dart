@@ -39,7 +39,34 @@ Future<T?> showAppMenu<T>(
     showDialog<T>(
       context: context,
       barrierDismissible: canGoBack,
-      builder: (context) => Dialog(
+      builder: (context) => AppDialog(
+        title: title,
+        picture: picture,
+        children: [
+          if (header != null) header,
+          for (final (index, option) in options.indexed)
+            _Option(option: option, hasSeparator: index < options.length - 1),
+        ],
+      ),
+    );
+
+/// A window in the middle of the screen, with a golden title. The [buttons] stay below the rest.
+class AppDialog extends StatelessWidget {
+  const AppDialog({
+    required this.title,
+    required this.children,
+    this.picture,
+    this.buttons = const [],
+    super.key,
+  });
+
+  final String title;
+  final Widget? picture;
+  final List<Widget> children;
+  final List<Widget> buttons;
+
+  @override
+  Widget build(BuildContext context) => Dialog(
         clipBehavior: Clip.antiAlias,
         child: DecoratedBox(
           decoration: const BoxDecoration(
@@ -49,27 +76,46 @@ Future<T?> showAppMenu<T>(
               colors: [AppColors.primaryColorExtraLight, AppColors.primaryColor],
             ),
           ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (picture != null) ...[
-                  Center(child: picture),
-                  const SizedBox(height: Dimensions.standardSpacing),
-                ],
-                Text(title, textAlign: TextAlign.center, style: AppTheme.titleTextStyle),
-                const _Ornament(),
-                if (header != null) header,
-                for (final (index, option) in options.indexed)
-                  _Option(option: option, hasSeparator: index < options.length - 1),
-              ],
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (picture != null) ...[
+                        Center(child: picture),
+                        const SizedBox(height: Dimensions.standardSpacing),
+                      ],
+                      Text(title, textAlign: TextAlign.center, style: AppTheme.titleTextStyle),
+                      const _Ornament(),
+                      ...children,
+                    ],
+                  ),
+                ),
+              ),
+              if (buttons.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Dimensions.doubleStandardSpacing,
+                    Dimensions.standardSpacing,
+                    Dimensions.doubleStandardSpacing,
+                    Dimensions.doubleStandardSpacing,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: buttons,
+                  ),
+                ),
+            ],
           ),
         ),
-      ),
-    );
+      );
+}
 
 /// A golden line that fades out on both sides of a die.
 class _Ornament extends StatelessWidget {

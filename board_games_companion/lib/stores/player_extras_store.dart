@@ -41,6 +41,7 @@ class PlayerExtrasStore {
   final ObservableMap<String, List<String>> _hiddenSetups = ObservableMap.of({});
   final ObservableMap<String, String> _replacedGames = ObservableMap.of({});
   final ObservableMap<String, String> _importedPlays = ObservableMap.of({});
+  final Map<String, String> _importedVersions = {};
   final ObservableMap<String, PlayPause> _playPauses = ObservableMap.of({});
 
   String? get myPlayerId => _myPlayerId.value;
@@ -56,6 +57,9 @@ class PlayerExtrasStore {
 
   /// Ids of the shared plays that were copied to this phone, by the id of the copy.
   Map<String, String> get importedPlays => _importedPlays;
+
+  /// What the shared play was like when it was last copied, by the id of the copy.
+  Map<String, String> get importedVersions => _importedVersions;
 
   /// The pauses of the running plays, by the id of the playthrough.
   Map<String, PlayPause> get playPauses => _playPauses;
@@ -143,6 +147,11 @@ class PlayerExtrasStore {
         _importedPlays
           ..clear()
           ..addAll((json['importedPlays'] as Map<String, dynamic>? ?? {}).cast<String, String>());
+        _importedVersions
+          ..clear()
+          ..addAll(
+            (json['importedVersions'] as Map<String, dynamic>? ?? {}).cast<String, String>(),
+          );
         _replacedGames
           ..clear()
           ..addAll(replacedGames);
@@ -209,11 +218,15 @@ class PlayerExtrasStore {
 
   Future<void> addImportedPlays(
     Map<String, String> sharedIds,
-    Map<String, String> firstPlayerIds,
-  ) async {
+    Map<String, String> firstPlayerIds, {
+    Map<String, String> versions = const {},
+    Map<String, List<String>> expansionIds = const {},
+  }) async {
     runInAction(() {
       _importedPlays.addAll(sharedIds);
       _firstPlayerIds.addAll(firstPlayerIds);
+      _importedVersions.addAll(versions);
+      _expansionIds.addAll(expansionIds);
     });
     await _save();
   }
@@ -381,6 +394,7 @@ class PlayerExtrasStore {
         'myPlayerId': myPlayerId,
         'firstPlayerIds': Map<String, String>.of(_firstPlayerIds),
         'importedPlays': Map<String, String>.of(_importedPlays),
+        'importedVersions': _importedVersions,
         'replacedGames': Map<String, String>.of(_replacedGames),
         'hiddenSetups': Map<String, List<String>>.of(_hiddenSetups),
         'playPauses': <String, dynamic>{

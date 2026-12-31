@@ -1,8 +1,10 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../common/enums/game_classification.dart';
 import '../common/enums/game_family.dart';
 import '../common/enums/playthrough_status.dart';
+import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/community/shared_play.dart';
 import '../models/hive/board_game_details.dart';
@@ -10,6 +12,7 @@ import '../models/hive/board_game_settings.dart';
 import '../models/hive/no_score_game_result.dart';
 import '../models/hive/player.dart';
 import '../models/hive/playthrough.dart';
+import '../models/hive/playthrough_note.dart';
 import '../models/hive/score.dart';
 import '../models/hive/score_game_results.dart';
 import '../models/play_stats_filter.dart';
@@ -20,7 +23,7 @@ import '../stores/community_store.dart';
 ///
 /// The [importedIds] came from another member, who shares them already.
 ///
-/// Nobody else is named: whoever isn't in [userIdsByPlayerId] is only sent as a score.
+/// The server only shows the names in [namesByPlayerId] for players who aren't members.
 List<Json> createSharedPlays({
   required String myUserId,
   required Map<String, String> userIdsByPlayerId,
@@ -30,6 +33,8 @@ List<Json> createSharedPlays({
   required Map<String, String> firstPlayerIds,
   bool isEverything = false,
   Set<String> importedIds = const {},
+  Map<String, String> namesByPlayerId = const {},
+  Map<String, List<String>> expansionIds = const {},
 }) {
   final scoresByPlaythroughId = groupBy(scores, (Score score) => score.playthroughId);
   return [
@@ -45,9 +50,21 @@ List<Json> createSharedPlays({
           scoresByPlaythroughId[playthrough.id] ?? const [],
           userIdsByPlayerId,
           firstPlayerIds[playthrough.id],
+          namesByPlayerId,
+          [
+            for (final id in expansionIds[playthrough.id] ?? const <String>[])
+              if (boardGamesById[id] case final expansion?) expansion,
+          ],
         ),
   ];
 }
+
+const int _maxNumberOfNotes = 20;
+const int _maxNoteLength = 1000;
+const int _maxNameLength = 60;
+
+String _shorten(String text, int length) =>
+    text.length <= length ? text : text.characters.take(length).toString();
 
 Json _createSharedPlay(
   Playthrough playthrough,
@@ -55,6 +72,8 @@ Json _createSharedPlay(
   List<Score> scores,
   Map<String, String> userIdsByPlayerId,
   String? firstPlayerId,
+  Map<String, String> namesByPlayerId,
+  List<BoardGameDetails> expansions,
 ) {
   final isCoop = isCoopGame(boardGame);
   Json playerOf(String playerId) {
@@ -62,6 +81,10 @@ Json _createSharedPlay(
     final coopResult = score?.noScoreGameResult?.cooperativeGameResult;
     final json = <String, dynamic>{
       'user_id': userIdsByPlayerId[playerId],
+      'name': switch (namesByPlayerId[playerId]?.trim()) {
+        null || '' => null,
+        final name => _shorten(name, _maxNameLength),
+      },
       'points': isCoop ? null : score?.score,
       'place': isCoop ? null : score?.scoreGameResult?.place,
       'tie': isCoop ? null : score?.scoreGameResult?.tiebreakerType?.name,
@@ -82,6 +105,17 @@ Json _createSharedPlay(
     'seconds':
         playthrough.endDate?.difference(playthrough.startDate).inSeconds.clamp(0, 1 << 30) ?? 0,
     'players': playthrough.playerIds.map(playerOf).toList(),
+    'notes': [
+      for (final note in (playthrough.notes ?? const <PlaythroughNote>[]).take(_maxNumberOfNotes))
+        {
+          'id': note.id,
+          'text': _shorten(note.text, _maxNoteLength),
+          'at': note.createdAt.toUtc().toIso8601String(),
+        },
+    ],
+    'expansions': [
+      for (final expansion in expansions) {'id': expansion.id, 'text': expansion.name},
+    ],
   };
 }
 
@@ -103,9 +137,54 @@ List<SharedPlay> withoutDuplicates(Iterable<SharedPlay> plays) {
     for (final samePlays in groupBy(playsById.values, sharedPlayKeyOf).values)
       ...groupBy(samePlays, (SharedPlay play) => play.recorderId)
           .values
-          .reduce((plays, otherPlays) => otherPlays.length > plays.length ? otherPlays : plays),
+          .reduce((plays, otherPlays) {
+        final difference = otherPlays.length - plays.length;
+        // The user knows the players by the names on their own phone
+        final isMine = otherPlays.first.recorderId == myCommunityUserId();
+        return difference > 0 || (difference == 0 && isMine) ? otherPlays : plays;
+      }),
   ];
 }
+
+/// Set by the store of the shared plays.
+String? Function() myCommunityUserId = () => null;
+
+/// Changes whenever the recorder corrects the play. Starts with the game.
+String sharedPlayVersionOf(SharedPlay play) => [
+      _gameKeyOf(play),
+      play.playedAt.toUtc().toIso8601String(),
+      play.duration.inSeconds,
+      for (final player in play.players)
+        [
+          player.user?.id ?? player.guestName,
+          player.points,
+          player.place,
+          player.tie,
+          player.isWinner,
+          player.isFirst,
+        ].join(','),
+      for (final detail in [...?play.notes, ...?play.expansions]) '${detail.id} ${detail.text}',
+    ].join('|');
+
+/// Whether the two versions are about the same game.
+bool isSameGame(String version, SharedPlay play) => version.startsWith('${_gameKeyOf(play)}|');
+
+/// Notes keep where they come from, so that the ones of the user aren't replaced by a correction.
+const String _sharedNotePrefix = 'shared-';
+
+bool isSharedNote(PlaythroughNote note) => note.id.startsWith(_sharedNotePrefix);
+
+List<PlaythroughNote> notesFromSharedPlay(SharedPlay play) => [
+      for (final note in play.notes ?? const <SharedPlayDetail>[])
+        PlaythroughNote(
+          id: '$_sharedNotePrefix${note.id}',
+          text: note.text,
+          createdAt: note.createdAt ?? play.playedAt,
+        ),
+    ];
+
+/// Players without an account are the same one when they have the same name.
+const String _guestPrefix = 'guest-';
 
 /// The same for a play that several people have recorded.
 String sharedPlayKeyOf(SharedPlay play) {
@@ -145,6 +224,11 @@ class ConvertedSharedPlays {
   final List<Score> scores = [];
   final Map<String, BoardGameDetails> boardGamesById = {};
   final Map<String, String> firstPlayerIds = {};
+  final Map<String, List<String>> expansionNames = {};
+
+  /// Without the ones who aren't in the community.
+  Iterable<Player> get members =>
+      playersById.values.where((player) => !player.id.startsWith(_guestPrefix));
 
   SharedPlay? _playOf(String id) => _plays.firstWhereOrNull((play) => play.id == id);
 
@@ -167,10 +251,13 @@ class ConvertedSharedPlays {
     final playerIds = <String>[];
     for (final (index, player) in play.players.indexed) {
       final user = player.user;
+      final guestId = '$_guestPrefix${normalizeName(player.guestName ?? '')}';
+      final hasName = player.guestName != null && !playerIds.contains(guestId);
       // The ones without a name still count as opponents
-      final playerId = user?.id ?? '${play.id}-$index';
-      if (user != null) {
-        playersById.putIfAbsent(playerId, () => Player(id: playerId, name: user.name));
+      final playerId = user?.id ?? (hasName ? guestId : '${play.id}-$index');
+      final name = user?.name ?? player.guestName;
+      if (name != null) {
+        playersById.putIfAbsent(playerId, () => Player(id: playerId, name: name));
       }
       if (player.isFirst) {
         firstPlayerIds[play.id] = playerId;
@@ -185,6 +272,10 @@ class ConvertedSharedPlays {
         isCoop: play.isCoop,
       ));
     }
+    final expansions = play.expansions ?? const [];
+    if (expansions.isNotEmpty) {
+      expansionNames[play.id] = expansions.map((expansion) => expansion.text).toList();
+    }
     playthroughs.add(Playthrough(
       id: play.id,
       boardGameId: gameId,
@@ -193,6 +284,7 @@ class ConvertedSharedPlays {
       startDate: play.playedAt,
       endDate: play.playedAt.add(play.duration),
       status: PlaythroughStatus.Finished,
+      notes: notesFromSharedPlay(play),
     ));
   }
 

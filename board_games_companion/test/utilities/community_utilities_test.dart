@@ -1,3 +1,4 @@
+import 'package:board_games_companion/models/hive/playthrough_note.dart';
 import 'package:board_games_companion/utilities/community_history_planner.dart';
 import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/models/hive/board_game_details.dart';
@@ -291,7 +292,38 @@ void main() {
       );
     });
 
-    test('GIVEN players without an account WHEN sharing THEN they are not named', () {
+    test('GIVEN names, notes and expansions WHEN sharing THEN they arrive', () {
+      final playthrough = data.playthroughs.first.copyWith(notes: [
+        PlaythroughNote(id: 'n', text: 'x' * 1500, createdAt: DateTime(2026)),
+      ]);
+      final json = createSharedPlays(
+        myUserId: 'alex-id',
+        userIdsByPlayerId: const {'alex': 'alex-id'},
+        playthroughs: [playthrough],
+        scores: data.scores,
+        boardGamesById: data.boardGamesStore.allBoardGamesMap,
+        firstPlayerIds: const {},
+        isEverything: true,
+        namesByPlayerId: const {'blake': ' Blake '},
+        expansionIds: {
+          playthrough.id: [PlayerStatisticsTestData.coop.id, 'gone'],
+        },
+      ).single;
+      final play = toPlay(json);
+      expect(play.notes!.single.text, hasLength(1000));
+      expect(play.expansions!.single.text, PlayerStatisticsTestData.coop.name);
+      expect(play.players.map((player) => player.guestName), contains('Blake'));
+
+      final converted = ConvertedSharedPlays([play]);
+      expect(converted.members.map((player) => player.id), ['alex-id']);
+      expect(converted.playersById.values.map((player) => player.name), contains('Blake'));
+      expect(
+        PlayerStatisticsViewModel.shared(converted).expansionNames(play.id),
+        [PlayerStatisticsTestData.coop.name],
+      );
+    });
+
+    test('GIVEN players without a name WHEN sharing THEN they stay unknown', () {
       final json = create().toString();
       expect(json, isNot(contains('Casey')));
       expect(json, isNot(contains('casey')));

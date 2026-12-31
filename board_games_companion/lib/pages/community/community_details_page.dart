@@ -24,6 +24,7 @@ import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -245,6 +246,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
                               onPressed: () => _openSettings(),
                             ),
                           ],
+                          if (widget.isHome) const NotificationBell(),
                         ],
                         tabs: SectionTabBar(titles: _tabs),
                       ),

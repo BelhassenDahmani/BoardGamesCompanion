@@ -12,6 +12,7 @@ import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/hive/player.dart';
+import '../../stores/community_pictures_store.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/playthrough/expansions_sheet.dart';
@@ -84,11 +85,12 @@ class LogGameTable extends StatelessWidget {
                       for (final player in players)
                         CommunityUser(id: player.id, username: player.name ?? ''),
                     ],
-                    photoUris: {
+                    playersWithPhoto: {
                       for (final player in players)
-                        if (player.avatarImageUri.isNotEmpty &&
-                            player.avatarImageUri != Constants.defaultAvatartAssetsPath)
-                          player.id: player.avatarImageUri,
+                        if (accountPhotoOf(player) != null ||
+                            (player.avatarImageUri.isNotEmpty &&
+                                player.avatarImageUri != Constants.defaultAvatartAssetsPath))
+                          player.id: player,
                     },
                     myId: myPlayerId,
                     gameId: gameId,

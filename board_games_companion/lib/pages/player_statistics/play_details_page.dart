@@ -135,6 +135,23 @@ class PlayDetailsPage extends StatelessWidget {
                   ),
                   const SizedBox(height: Dimensions.standardSpacing),
                   for (final score in viewModel.scoresOf(play)) _score(score),
+                  if (viewModel.expansionNames(play.playthrough.id) case final expansions
+                      when expansions.isNotEmpty) ...[
+                    Text(AppText.expansionsPageTitle, style: AppTheme.titleTextStyle),
+                    const SizedBox(height: Dimensions.standardSpacing),
+                    Text(expansions.join('\n'), style: AppTheme.theme.textTheme.bodyLarge),
+                    const SizedBox(height: Dimensions.doubleStandardSpacing),
+                  ],
+                  if (play.playthrough.notes case final notes? when notes.isNotEmpty) ...[
+                    Text(AppText.editPlaythroughNotesHeaderTitle, style: AppTheme.titleTextStyle),
+                    const SizedBox(height: Dimensions.standardSpacing),
+                    for (final note in notes)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Dimensions.standardSpacing),
+                        child: Text(note.text, style: AppTheme.theme.textTheme.bodyLarge),
+                      ),
+                    const SizedBox(height: Dimensions.standardSpacing),
+                  ],
                   if (_recorderName case final name?)
                     Text(
                       sprintf(AppText.playDetailsRecordedByFormat, [name]),
@@ -266,7 +283,7 @@ class PlayDetailsPage extends StatelessWidget {
     return player?.avatarImageUri == null
         ? const Center(child: AppIcon(AppIcons.players, color: AppColors.secondaryTextColor))
         : PlayerImage(
-            imageUri: player!.avatarImageUri,
+            player: player,
             avatarImageSize: Dimensions.smallPlayerAvatarSize,
           );
   }

@@ -114,7 +114,7 @@ class PlayerStatisticsAvatar extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
         dimension: size,
         child: PlayerImage(
-          imageUri: player.avatarImageUri,
+          player: player,
           avatarImageSize: Size.square(size),
         ),
       );

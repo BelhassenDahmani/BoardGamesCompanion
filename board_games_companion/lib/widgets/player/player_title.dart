@@ -7,6 +7,7 @@ import '../../common/dimensions.dart';
 import '../../injectable.dart';
 import '../../models/hive/player.dart';
 import '../../pages/community/community_widgets.dart';
+import '../../stores/community_pictures_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import 'player_image.dart';
@@ -42,7 +43,7 @@ class PlayerTitle extends StatelessWidget {
       );
 }
 
-/// The photo on this phone, then the one of the account, then the first letter of the name.
+/// The photo of the account, then the one on this phone, then the first letter of the name.
 class PlayerTitleAvatar extends StatelessWidget {
   const PlayerTitleAvatar({
     required this.player,
@@ -57,12 +58,13 @@ class PlayerTitleAvatar extends StatelessWidget {
   Widget build(BuildContext context) => Observer(
         builder: (_) {
           final imageUri = player.avatarImageUri;
-          if (imageUri.isNotEmpty && imageUri != Constants.defaultAvatartAssetsPath) {
+          if (accountPhotoOf(player) != null ||
+              (imageUri.isNotEmpty && imageUri != Constants.defaultAvatartAssetsPath)) {
             return ClipOval(
               child: SizedBox.square(
                 dimension: size,
                 child: PlayerImage(
-                  imageUri: imageUri,
+                  player: player,
                   avatarImageSize: Size.square(size),
                 ),
               ),

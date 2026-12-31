@@ -6,7 +6,7 @@ import '../common/app_text.dart';
 import '../models/community/community_models.dart';
 
 /// Android lets the user switch each of them off.
-enum NewsChannel { invitations, myTables, newTables }
+enum NewsChannel { invitations, myTables, newTables, plays, app }
 
 class NewsItem {
   const NewsItem({
@@ -17,6 +17,14 @@ class NewsItem {
     this.tableId,
   });
 
+  factory NewsItem.fromJson(Json json) => NewsItem(
+        key: json['key'] as String,
+        channel: NewsChannel.values.asNameMap()[json['channel']] ?? NewsChannel.app,
+        title: json['title'] as String,
+        body: json['body'] as String,
+        tableId: json['tableId'] as String?,
+      );
+
   /// The same news always has the same key, so that it never shows twice.
   final String key;
   final NewsChannel channel;
@@ -25,6 +33,14 @@ class NewsItem {
 
   /// Opens this table when tapped.
   final String? tableId;
+
+  Json toJson() => {
+        'key': key,
+        'channel': channel.name,
+        'title': title,
+        'body': body,
+        'tableId': tableId,
+      };
 }
 
 /// What the server knows, in a form that is easy to compare and to store.

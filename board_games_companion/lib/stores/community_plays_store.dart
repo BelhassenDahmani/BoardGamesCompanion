@@ -46,17 +46,23 @@ class CommunityPlaysStore {
     this._extrasStore,
     this._fileService,
   ) {
+    myCommunityUserId = () => _client.userId;
     _communityStore.onSignedOut.add(() {
       _loadedAt.clear();
       runInAction(() => _playsByCommunityId.clear());
     });
   }
 
+  /// The server has kept the names, notes and expansions as well.
+  static const String _detailsMark = ' details';
+
   // Text files are left out of the backups
   static const String _fileName = 'community_shared_plays.txt';
 
   @visibleForTesting
   static Duration maxAge = const Duration(seconds: 30);
+
+  static const Duration _checkInterval = Duration(minutes: 15);
 
   final CommunityClient _client;
   final CommunityStore _communityStore;
@@ -70,6 +76,9 @@ class CommunityPlaysStore {
   final ObservableMap<String, CommunityPlays> _playsByCommunityId = ObservableMap();
   final Map<String, DateTime> _loadedAt = {};
   Future<void>? _sharing;
+
+  /// Whether the server has a place for names, notes and expansions. Null until it is known.
+  bool? _hasDetails;
 
   CommunityPlays? of(String communityId) => _playsByCommunityId[communityId];
 
@@ -136,7 +145,13 @@ class CommunityPlaysStore {
   Future<void> load(String communityId) async {
     _loadedAt[communityId] = DateTime.now();
     await share();
-    final json = await _client.call('community_plays', {'p_community': communityId}) as Json;
+    var json = await _client.call('community_plays', {'p_community': communityId}) as Json;
+    if ((json['has_details'] as bool? ?? false) && _hasDetails == false) {
+      // It has learned about them since the plays were sent
+      _hasDetails = true;
+      await share();
+      json = await _client.call('community_plays', {'p_community': communityId}) as Json;
+    }
     final plays = (json['plays'] as List<dynamic>)
         .map((play) => SharedPlay.fromJson(play as Json))
         .toList();
@@ -145,6 +160,18 @@ class CommunityPlaysStore {
           plays: plays,
           championsByYear: calculateChampionsByYear(plays),
         ));
+    await _quietlyUpdateCopies();
+  }
+
+  /// Looks for plays to import and for corrections, but not all the time.
+  Future<void> loadAllIfOld() async {
+    final hasNews = _communityStore.communities.any((community) {
+      final loadedAt = _loadedAt[community.id];
+      return loadedAt == null || DateTime.now().difference(loadedAt) > _checkInterval;
+    });
+    if (!_communityStore.isLoaded || hasNews) {
+      await loadAll();
+    }
   }
 
   Future<void> loadAll() async {
@@ -300,10 +327,13 @@ class CommunityPlaysStore {
   /// Names of the members in the [plays] who become players of this phone.
   List<String> newPlayersIn(List<SharedPlay> plays) => plays
       .expand((play) => play.players)
-      .map((player) => player.user)
+      .map((player) => switch (player.user) {
+            final user? => playerOf(user) == null && suggestedPlayerOf(user) == null
+                ? (_communityStore.user(user.id) ?? user).name
+                : null,
+            _ => _guestOnThisPhone(player.guestName) == null ? player.guestName : null,
+          })
       .nonNulls
-      .where((user) => playerOf(user) == null && suggestedPlayerOf(user) == null)
-      .map((user) => (_communityStore.user(user.id) ?? user).name)
       .toSet()
       .sorted((name, other) => name.compareTo(other));
 
@@ -311,22 +341,18 @@ class CommunityPlaysStore {
   Future<int> importPlays(List<SharedPlay> plays, {void Function(int added)? onProgress}) async {
     final sharedIds = <String, String>{};
     final firstPlayerIds = <String, String>{};
+    final versions = <String, String>{};
+    final expansionIds = <String, List<String>>{};
     try {
       for (final play in plays) {
         final boardGame = await _findOrCreateGame(play);
-        final players = <Player>[];
+        final players = await _findOrCreatePlayers(play);
         final scores = <String, PlayerScore>{};
-        var numberOfOthers = 0;
-        for (final sharedPlayer in play.players) {
-          final user = sharedPlayer.user;
-          final player = user == null
-              ? await _otherPlayer(++numberOfOthers)
-              : await _findOrCreatePlayer(user);
-          players.add(player);
+        for (final (index, player) in players.indexed) {
           scores[player.id] = PlayerScore(
             player: player,
             score: scoreFromSharedPlay(
-              sharedPlayer,
+              play.players[index],
               id: const Uuid().v4(),
               playerId: player.id,
               boardGameId: boardGame.id,
@@ -343,10 +369,16 @@ class CommunityPlaysStore {
                 scores,
                 play.playedAt,
                 play.duration,
+                notes: notesFromSharedPlay(play),
               )
             : null;
         if (playthrough != null) {
           sharedIds[playthrough.id] = play.id;
+          versions[playthrough.id] = sharedPlayVersionOf(play);
+          final ids = await _findOrCreateExpansions(play);
+          if (ids.isNotEmpty) {
+            expansionIds[playthrough.id] = ids;
+          }
           final firstPlayer = play.players.indexWhere((player) => player.isFirst);
           if (firstPlayer >= 0) {
             firstPlayerIds[playthrough.id] = players[firstPlayer].id;
@@ -356,10 +388,200 @@ class CommunityPlaysStore {
       }
     } finally {
       // Otherwise the ones that made it would be offered again
-      await _extrasStore.addImportedPlays(sharedIds, firstPlayerIds);
+      await _extrasStore.addImportedPlays(
+        sharedIds,
+        firstPlayerIds,
+        versions: versions,
+        expansionIds: expansionIds,
+      );
     }
 
     return plays.length - sharedIds.length;
+  }
+
+  /// Called for every play that was corrected by its recorder, and on this phone as well.
+  final List<void Function(SharedPlay play)> onCorrected = [];
+
+  Future<void>? _updating;
+
+  Future<void> _quietlyUpdateCopies() async {
+    // With only some of the communities the names of their members would come and go
+    if (_extrasStore.importedPlays.isEmpty ||
+        !_communityStore.communities
+            .every((community) => _playsByCommunityId.containsKey(community.id))) {
+      return;
+    }
+
+    try {
+      await (_updating ??= _updateCopies().whenComplete(() => _updating = null));
+    } catch (e, stack) {
+      // It's tried again with the next plays
+      Fimber.e('Copies of shared plays', ex: e, stacktrace: stack);
+    }
+  }
+
+  /// Repeats the corrections of the recorders on the copies. What the user has changed on a copy
+  /// stays until then, and their own notes stay forever.
+  Future<void> _updateCopies() async {
+    final playsById = <String, SharedPlay>{};
+    for (final play in allPlays) {
+      final knownPlay = playsById[play.id];
+      if (knownPlay == null || knownPlay.numberOfMembers < play.numberOfMembers) {
+        playsById[play.id] = play;
+      }
+    }
+    final playthroughsById = {
+      for (final playthrough in _playthroughsStore.finishedPlaythroughs)
+        playthrough.id: playthrough,
+    };
+
+    for (final MapEntry(key: copyId, value: sharedId)
+        in Map.of(_extrasStore.importedPlays).entries) {
+      final copy = playthroughsById[copyId];
+      final play = playsById[sharedId];
+      final oldVersion = _extrasStore.importedVersions[copyId];
+      // Either of them may have been deleted since
+      if (copy == null || play == null || oldVersion == sharedPlayVersionOf(play)) {
+        continue;
+      }
+
+      if (await _updateCopy(copy, play, oldVersion) && oldVersion != null) {
+        for (final listener in onCorrected) {
+          listener(play);
+        }
+      }
+    }
+  }
+
+  /// Returns whether there was anything to correct, somebody may just have left the community.
+  Future<bool> _updateCopy(Playthrough copy, SharedPlay play, String? oldVersion) async {
+    // The user may have moved the copy to another edition of the game
+    final boardGameId = oldVersion == null || isSameGame(oldVersion, play)
+        ? copy.boardGameId
+        : (await _findOrCreateGame(play)).id;
+    final players = await _findOrCreatePlayers(play, copy: copy);
+    if (players.map((player) => player.id).toSet().length != players.length) {
+      return false;
+    }
+
+    final oldScores = {
+      for (final score in _scoresStore.scores)
+        if (score.playthroughId == copy.id) score.playerId: score,
+    };
+    final scores = [
+      for (final (index, player) in players.indexed)
+        scoreFromSharedPlay(
+          play.players[index],
+          id: oldScores[player.id]?.id ?? const Uuid().v4(),
+          playerId: player.id,
+          boardGameId: boardGameId,
+          playthroughId: copy.id,
+          isCoop: play.isCoop,
+        ),
+    ];
+    for (final score in scores) {
+      await _scoresStore.addOrUpdateScore(score);
+    }
+    final correctedCopy = copy.copyWith(
+      boardGameId: boardGameId,
+      playerIds: players.map((player) => player.id).toList(),
+      scoreIds: scores.map((score) => score.id).toList(),
+      startDate: play.playedAt,
+      endDate: play.playedAt.add(play.duration),
+      notes: play.notes == null
+          ? copy.notes
+          : [
+              ...notesFromSharedPlay(play),
+              ...?copy.notes?.where((note) => !isSharedNote(note)),
+            ],
+    );
+    if (!await _playthroughsStore.updatePlaythrough(correctedCopy)) {
+      return false;
+    }
+
+    final scoreIds = scores.map((score) => score.id).toSet();
+    for (final score in oldScores.values) {
+      if (!scoreIds.contains(score.id)) {
+        await _scoresStore.deleteScore(score.id);
+      }
+    }
+    final firstPlayer = play.players.indexWhere((player) => player.isFirst);
+    final expansionIds = await _findOrCreateExpansions(play);
+    final hasChanged = correctedCopy != copy ||
+        scores.any((score) => oldScores[score.playerId] != score) ||
+        (expansionIds.isNotEmpty &&
+            !const DeepCollectionEquality.unordered()
+                .equals(expansionIds, _extrasStore.expansionIds[copy.id]));
+    await _extrasStore.addImportedPlays(
+      {copy.id: play.id},
+      {if (firstPlayer >= 0) copy.id: players[firstPlayer].id},
+      versions: {copy.id: sharedPlayVersionOf(play)},
+      expansionIds: {if (expansionIds.isNotEmpty) copy.id: expansionIds},
+    );
+    return hasChanged;
+  }
+
+  /// In the order of the [play]. The ones of the [copy] stay the same people, even when the
+  /// server doesn't tell their names any more.
+  Future<List<Player>> _findOrCreatePlayers(SharedPlay play, {Playthrough? copy}) async {
+    final knownIds = copy?.playerIds.length == play.players.length ? copy!.playerIds : null;
+    final players = <Player>[];
+    var numberOfOthers = 0;
+    for (final (index, sharedPlayer) in play.players.indexed) {
+      if (sharedPlayer.user case final user?) {
+        players.add(await _findOrCreatePlayer(user));
+        continue;
+      }
+
+      final knownPlayer = knownIds == null ? null : _playersStore.playersById[knownIds[index]];
+      final knownUserId = knownPlayer == null ? null : userIdOf(knownPlayer);
+      final hasLeft = knownUserId != null &&
+          (sharedPlayer.guestName == null || !_isMemberSomewhere(knownUserId));
+      final isOther = knownPlayer?.id.startsWith(_otherPlayerId) ?? false;
+      if (knownPlayer != null && (hasLeft || (sharedPlayer.guestName == null && !isOther))) {
+        players.add(knownPlayer);
+        continue;
+      }
+
+      final name = sharedPlayer.guestName;
+      final guest = _guestOnThisPhone(name);
+      players.add(name == null || players.contains(guest)
+          ? await _otherPlayer(++numberOfOthers)
+          : guest ?? await _addPlayer(Player(id: const Uuid().v4(), name: name)));
+    }
+
+    return players;
+  }
+
+  bool _isMemberSomewhere(String userId) => _communityStore.communities
+      .any((community) => community.members.any((member) => member.id == userId));
+
+  Player? _guestOnThisPhone(String? name) => name == null
+      ? null
+      : players
+          .where((player) => normalizeName(player.name ?? '') == normalizeName(name))
+          // Rather somebody without an account, as the others would be known
+          .sortedBy<num>((player) => userIdOf(player) == null ? 0 : 1)
+          .firstOrNull;
+
+  Future<List<String>> _findOrCreateExpansions(SharedPlay play) async {
+    final ids = <String>[];
+    for (final expansion in play.expansions ?? const <SharedPlayDetail>[]) {
+      final gamesById = _boardGamesStore.allBoardGamesMap;
+      final knownExpansion = gamesById[_extrasStore.replacedGames[expansion.id]] ??
+          gamesById[expansion.id] ??
+          gamesById.values.firstWhereOrNull(
+            (game) => normalizeName(game.name) == normalizeName(expansion.text),
+          );
+      if (knownExpansion == null) {
+        await _boardGamesStore.addOrUpdateBoardGame(
+          BoardGameDetails(id: expansion.id, name: expansion.text, isExpansion: true),
+        );
+      }
+      ids.add(knownExpansion?.id ?? expansion.id);
+    }
+
+    return ids;
   }
 
   Future<BoardGameDetails> _findOrCreateGame(SharedPlay play) async {
@@ -394,10 +616,12 @@ class CommunityPlaysStore {
     return player;
   }
 
-  /// Only the members have a name, the others are numbered.
+  static const String _otherPlayerId = 'community-other-';
+
+  /// For members who don't share their plays.
   Future<Player> _otherPlayer(int number) async {
     final player = Player(
-      id: 'community-other-$number',
+      id: '$_otherPlayerId$number',
       name: number == 1
           ? AppText.playDetailsOtherPlayer
           : '${AppText.playDetailsOtherPlayer} $number',
@@ -433,6 +657,7 @@ class CommunityPlaysStore {
     final file = File(await _fileService.createDocumentsFilePath(_fileName));
     final lastShared = file.existsSync() ? await file.readAsString() : '';
     final hasSharedBefore = lastShared.startsWith(userId);
+    _hasDetails ??= lastShared.endsWith(_detailsMark);
     if (_extrasStore.communityPlayers.isEmpty && !hasSharedBefore && !isEverything) {
       return;
     }
@@ -446,8 +671,14 @@ class CommunityPlaysStore {
       firstPlayerIds: _extrasStore.firstPlayerIds,
       isEverything: isEverything,
       importedIds: _extrasStore.importedPlays.keys.toSet(),
+      namesByPlayerId: {
+        for (final player in _playersStore.playersById.values)
+          if (!player.id.startsWith(_otherPlayerId)) player.id: player.name ?? '',
+      },
+      expansionIds: _extrasStore.expansionIds,
     );
-    final fingerprint = '$userId ${_fingerprintOf(jsonEncode(plays))}';
+    final fingerprint =
+        '$userId ${_fingerprintOf(jsonEncode(plays))}${_hasDetails! ? _detailsMark : ''}';
     if (fingerprint != lastShared) {
       await _client.call('share_plays', {'p_plays': plays});
       await file.writeAsString(fingerprint, flush: true);

@@ -17,7 +17,10 @@ class CommunityNotifications {
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
 
-  /// [onTap] gets the id of the table, or null for all other news.
+  /// The news about an update open something else than the communities.
+  static const String updatePayload = 'update';
+
+  /// [onTap] gets the id of the table or the [updatePayload], or null for all other news.
   ///
   /// Returns whether a notification has started the app, together with its table.
   Future<({bool isStartedByTap, String? tableId})> initialize({
@@ -67,6 +70,8 @@ class CommunityNotifications {
               NewsChannel.invitations => AppText.communityInvitations,
               NewsChannel.myTables => AppText.communityMyTables,
               NewsChannel.newTables => AppText.newsNewTables,
+              NewsChannel.plays => AppText.noticesPlays,
+              NewsChannel.app => AppText.noticesApp,
             },
             importance: item.channel == NewsChannel.newTables
                 ? Importance.defaultImportance
@@ -79,7 +84,7 @@ class CommunityNotifications {
             onlyAlertOnce: true,
           ),
         ),
-        payload: item.tableId ?? '',
+        payload: item.channel == NewsChannel.app ? updatePayload : item.tableId ?? '',
       );
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin

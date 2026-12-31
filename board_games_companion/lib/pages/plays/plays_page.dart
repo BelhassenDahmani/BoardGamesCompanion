@@ -40,6 +40,7 @@ import '../../widgets/common/default_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/empty_page_information_panel.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/panel_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/stats/vertical_statistics_item.dart';
@@ -1279,6 +1280,7 @@ class _AppBar extends StatelessWidget {
           icon: const AppIcon(AppIcons.whatToPlay, color: AppColors.accentColor),
           onPressed: () => Navigator.pushNamed(context, GameSuggestionsPage.pageRoute),
         ),
+        const NotificationBell(),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(74),

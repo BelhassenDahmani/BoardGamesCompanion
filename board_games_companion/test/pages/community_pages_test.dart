@@ -1,3 +1,6 @@
+import 'package:board_games_companion/models/hive/score.dart';
+import 'package:board_games_companion/models/hive/playthrough_note.dart';
+import 'package:board_games_companion/common/enums/playthrough_status.dart';
 import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/utilities/shared_plays_converter.dart';
 import 'package:board_games_companion/stores/playthroughs_store.dart';
@@ -853,7 +856,9 @@ void main() {
 
   testWidgets('GIVEN plays that only others have recorded WHEN adding them THEN they are mine too',
       (tester) async {
-    server.recorderId = FakeCommunityServer.blakeId;
+    server
+      ..recorderId = FakeCommunityServer.blakeId
+      ..note = 'Close game';
     final data = server.data;
     final playersById = <String, Player>{};
     final playthroughs = <Playthrough>[];
@@ -864,7 +869,7 @@ void main() {
     registerFallbackValue(games.values.first);
     registerFallbackValue(DateTime(2020));
     when(() => data.playersStore.playersById).thenReturn(playersById);
-    when(() => data.playersStore.activePlayers).thenReturn(const []);
+    when(() => data.playersStore.activePlayers).thenAnswer((_) => playersById.values.toList());
     when(() => data.playersStore.createOrUpdatePlayer(any())).thenAnswer((invocation) async {
       final player = invocation.positionalArguments.single as Player;
       playersById[player.id] = player;
@@ -875,7 +880,8 @@ void main() {
       final game = invocation.positionalArguments.single as BoardGameDetails;
       games[game.id] = game;
     });
-    when(() => data.playthroughsStore.createPlaythrough(any(), any(), any(), any(), any()))
+    when(() => data.playthroughsStore.createPlaythrough(any(), any(), any(), any(), any(),
+            notes: any(named: 'notes')))
         .thenAnswer((invocation) async {
       final playthrough = Playthrough(
         id: 'copy${playthroughs.length}',
@@ -885,6 +891,10 @@ void main() {
             .toList(),
         scoreIds: const [],
         startDate: invocation.positionalArguments[3] as DateTime,
+        endDate: (invocation.positionalArguments[3] as DateTime)
+            .add(invocation.positionalArguments[4] as Duration),
+        status: PlaythroughStatus.Finished,
+        notes: invocation.namedArguments[#notes] as List<PlaythroughNote>?,
       );
       playthroughs.add(playthrough);
       return playthrough;
@@ -896,13 +906,16 @@ void main() {
 
     await tester.tap(find.text(AppText.historyImportButton));
     await settle(tester);
-    expect(find.textContaining('New players on this phone: alex, blake.'), findsOneWidget);
+    expect(find.textContaining('New players on this phone: Karim, alex, blake.'), findsOneWidget);
     await tester.tap(find.text(AppText.tableYes));
     await settle(tester);
 
     expect(playthroughs, hasLength(8));
-    // Me, the other member and somebody without a name
-    expect(playersById, hasLength(3));
+    // Me, the other member and somebody without an account
+    expect(playersById.values.map((player) => player.name).toSet(), {'alex', 'blake', 'Karim'});
+    expect(playthroughs.first.notes!.single.text, 'Close game');
+    expect(data.extrasStore.expansionIds['copy0'], ['more']);
+    expect(games['more']!.isExpansion, isTrue);
     expect(data.extrasStore.myPlayerId, isNotNull);
     expect(data.extrasStore.importedPlays, hasLength(8));
     expect(games.values.where((game) => game.name == 'Azul'), hasLength(1));
@@ -913,6 +926,43 @@ void main() {
     );
     expect(server.playsStore.playsToImport, isEmpty);
     expect(find.text(AppText.historyImportTitle), findsNothing);
+
+    // The recorder corrects the points and the note, and I have added a note of my own
+    final scores = <Score>[];
+    final corrected = <String>[];
+    registerFallbackValue(playthroughs.first);
+    registerFallbackValue(const Score(id: '', playerId: '', boardGameId: ''));
+    playthroughs[0] = playthroughs.first.copyWith(notes: [
+      ...playthroughs.first.notes!,
+      PlaythroughNote(id: 'mine', text: 'My first win', createdAt: DateTime(2026)),
+    ]);
+    when(() => data.playthroughsStore.finishedPlaythroughs).thenReturn(playthroughs);
+    when(() => data.playthroughsStore.updatePlaythrough(any())).thenAnswer((invocation) async {
+      final playthrough = invocation.positionalArguments.single as Playthrough;
+      playthroughs[playthroughs.indexWhere((other) => other.id == playthrough.id)] = playthrough;
+      return true;
+    });
+    when(() => data.scoresStore.addOrUpdateScore(any())).thenAnswer((invocation) async {
+      scores.add(invocation.positionalArguments.single as Score);
+      return true;
+    });
+    server
+      ..points = 99
+      ..note = 'Very close game'
+      ..playsStore.onCorrected.add((play) => corrected.add(play.playId));
+    await tester.runAsync(() => server.playsStore.load(FakeCommunityServer.communityId));
+    expect(corrected, ['play0']);
+    expect(scores.first.score, 99);
+    expect(scores.first.playerId, data.extrasStore.myPlayerId);
+    expect(
+      playthroughs.first.notes!.map((note) => note.text),
+      ['Very close game', 'My first win'],
+    );
+    expect(playthroughs.first.playerIds.toSet(), playersById.keys.toSet());
+
+    // Only once
+    await tester.runAsync(() => server.playsStore.load(FakeCommunityServer.communityId));
+    expect(corrected, hasLength(1));
     expect(tester.takeException(), isNull);
   });
 
@@ -941,12 +991,12 @@ void main() {
       find.descendant(of: find.byType(AppBar), matching: find.byType(CommunityUserAvatar)),
       findsOneWidget,
     );
-    // The same filters as for the plays on this phone, except for what isn't shared
+    // The same filters as for the plays on this phone
     await tester.tap(find.text(AppText.playSearchFilters));
     await settle(tester);
     expect(find.text(AppText.playSearchWinner), findsOneWidget);
     expect(find.text(AppText.playSearchAddPlayer), findsOneWidget);
-    expect(find.text(AppText.playSearchWithNotes), findsNothing);
+    expect(find.text(AppText.playSearchWithNotes), findsOneWidget);
     await tester.tap(find.text(AppText.playSearchFilters));
     await settle(tester);
     await tester.tap(find.text('Azul').first);

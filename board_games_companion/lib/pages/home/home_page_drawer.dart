@@ -8,8 +8,11 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../injectable.dart';
+import '../../services/app_updates.dart';
 import '../../utilities/start_guide.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/language_button.dart';
 import '../../widgets/start_guide/start_here.dart';
 import '../about/about_page.dart';
@@ -18,6 +21,7 @@ import '../community/community_page.dart';
 import '../expansions/expansions_page.dart';
 import '../finger_picker/finger_picker_page.dart';
 import '../game_suggestions/game_suggestions_page.dart';
+import '../notifications/update_dialog.dart';
 import '../settings/settings_page.dart';
 import '../shelf_scan/shelf_scan_page.dart';
 import '../statistics/statistics_page.dart';
@@ -129,6 +133,11 @@ class HomePageDrawer extends StatelessWidget {
                     onTap: () async => Navigator.pushNamed(context, BggExportPage.pageRoute),
                   ),
                   _MenuItem(
+                    icon: AppIcons.gift,
+                    title: AppText.drawerReleaseNotes,
+                    onTap: () => _showPatchNotes(context),
+                  ),
+                  _MenuItem(
                     icon: AppIcons.info,
                     title: AppText.aboutPageTitle,
                     onTap: () async => Navigator.pushNamed(context, AboutPage.pageRoute),
@@ -150,6 +159,13 @@ class HomePageDrawer extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _showPatchNotes(BuildContext context) async {
+  final versions = await getIt<AppUpdates>().loadPatchNotes();
+  if (context.mounted) {
+    await showPatchNotes(context, versions);
   }
 }
 
@@ -242,9 +258,28 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.all(Dimensions.standardSpacing),
-      child: _VersionNumber(),
+      child: Column(children: [_UpdateButton(), _VersionNumber()]),
     );
   }
+}
+
+class _UpdateButton extends StatelessWidget {
+  const _UpdateButton();
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (context) {
+          final updates = getIt.isRegistered<AppUpdates>() ? getIt<AppUpdates>() : null;
+          final update = updates?.available;
+          return update == null
+              ? const SizedBox.shrink()
+              : ElevatedIconButton(
+                  title: sprintf(AppText.updateButtonFormat, [update.version]),
+                  icon: const AppIcon(AppIcons.update, color: AppColors.onAccentColor),
+                  onPressed: () => showUpdateDialog(context, updates!, update),
+                );
+        },
+      );
 }
 
 class _VersionNumber extends StatelessWidget {

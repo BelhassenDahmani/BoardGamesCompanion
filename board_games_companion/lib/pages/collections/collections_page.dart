@@ -45,6 +45,7 @@ import '../../widgets/common/generic_error_message_widget.dart';
 import '../../widgets/common/import_collections_button.dart';
 import '../../widgets/common/language_button.dart';
 import '../../widgets/common/loading_indicator_widget.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/player/owner_widgets.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
@@ -662,6 +663,7 @@ class _AppBarState extends State<_AppBar> {
               );
             },
           ),
+          const NotificationBell(),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(74),

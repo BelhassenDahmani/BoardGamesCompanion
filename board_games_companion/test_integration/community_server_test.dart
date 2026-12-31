@@ -154,6 +154,10 @@ void main() {
     final shared = playsStores[bob]!.of(id)!;
     expect(shared.isShared, isTrue);
     expect(shared.plays, hasLength(24));
+    // Casey has no account
+    final guests = shared.plays.expand((play) => play.players).map((player) => player.guestName);
+    expect(guests, contains(PlayerStatisticsTestData.casey.name));
+    expect(shared.plays.every((play) => play.notes != null && play.expansions != null), isTrue);
     final statistics = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(shared.plays));
     expect(
       statistics.statistics(statistics.player(bob.me!.id)!, const PlayStatsFilter())!.totalPlays,
