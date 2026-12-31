@@ -351,6 +351,8 @@ void main() {
             mediaStore: community.mediaStore,
             communityId: FakeCommunityServer.communityId,
           ),
+      700
+    ),
     'community_history': (
       () => CommunityDetailsPage(
             store: community.store,
