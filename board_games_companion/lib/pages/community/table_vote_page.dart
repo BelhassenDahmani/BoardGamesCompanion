@@ -30,6 +30,37 @@ Future<void> openTableVotePage(
       ),
     );
 
+/// Returns null when cancelled, or when the date has passed.
+Future<DateTime?> pickTableDate(BuildContext context, DateTime initialDate) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final now = DateTime.now();
+  final date = await showDatePicker(
+    context: context,
+    initialDate: initialDate.isBefore(now) ? now : initialDate,
+    firstDate: now,
+    lastDate: DateTime(now.year + 1, now.month, now.day),
+  );
+  if (date == null || !context.mounted) {
+    return null;
+  }
+
+  final time = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(initialDate),
+  );
+  if (time == null) {
+    return null;
+  }
+
+  final startsAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  if (startsAt.isBefore(now)) {
+    messenger.showSnackBar(SnackBar(content: Text(AppText.tableNeedsFuture)));
+    return null;
+  }
+
+  return startsAt;
+}
+
 /// The host picks what the players can vote for.
 class TableVotePage extends StatefulWidget {
   const TableVotePage({
@@ -51,9 +82,16 @@ class TableVotePage extends StatefulWidget {
 
 class _TableVotePageState extends State<TableVotePage> with CommunityActions {
   static const int _minOptions = 2;
-  static const int _maxOptions = 10;
+  static const int _maxOptions = 20;
 
   late final List<TableOption> _options = _initialOptions();
+  late final Set<String> _knownIds = _options.map((option) => option.id).toSet();
+
+  @override
+  void initState() {
+    super.initState();
+    _knownIds;
+  }
 
   /// A new vote starts with what was planned.
   List<TableOption> _initialOptions() {
@@ -144,30 +182,11 @@ class _TableVotePageState extends State<TableVotePage> with CommunityActions {
   }
 
   Future<void> _addDate() async {
-    final now = DateTime.now();
-    final last = _options.isEmpty ? widget.table.startsAt : _options.last.startsAt!;
-    final date = await showDatePicker(
-      context: context,
-      initialDate: last.isBefore(now) ? now : last,
-      firstDate: now,
-      lastDate: DateTime(now.year + 1, now.month, now.day),
+    final startsAt = await pickTableDate(
+      context,
+      _options.isEmpty ? widget.table.startsAt : _options.last.startsAt!,
     );
-    if (date == null || !mounted) {
-      return;
-    }
-
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(last),
-    );
-    if (time == null || !mounted) {
-      return;
-    }
-
-    final startsAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    if (startsAt.isBefore(now)) {
-      _show(AppText.tableNeedsFuture);
-    } else {
+    if (startsAt != null && mounted) {
       _add(TableOption.date(startsAt));
     }
   }
@@ -208,8 +227,23 @@ class _TableVotePageState extends State<TableVotePage> with CommunityActions {
       return;
     }
 
-    final isSaved =
-        await run(() => widget.store.setTableOptions(widget.table, widget.kind, _options));
+    final isSaved = await run(() async {
+      // A player may have proposed something in the meantime
+      await widget.store.loadCommunity(widget.table.communityId);
+      final proposals = widget.store
+              .table(widget.table.id)
+              ?.optionsFor(widget.kind)
+              .where((option) =>
+                  option.proposedBy != null &&
+                  !_knownIds.contains(option.id) &&
+                  !_options.any((other) => other.isSameAs(option))) ??
+          const <TableOption>[];
+      await widget.store.setTableOptions(
+        widget.table,
+        widget.kind,
+        [..._options, ...proposals].take(_maxOptions).toList(),
+      );
+    });
     if (isSaved && mounted) {
       Navigator.pop(context);
     }

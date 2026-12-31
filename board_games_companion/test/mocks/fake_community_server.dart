@@ -89,6 +89,9 @@ class FakeCommunityServer {
   /// Points of Alex in the first play.
   int points = 40;
 
+  /// Whether the players of the table of Blake have proposed games.
+  bool hasProposal = false;
+
   /// Whose phone the plays come from.
   String recorderId = alexId;
 
@@ -188,6 +191,16 @@ class FakeCommunityServer {
           _option('d2', 'open', date: DateTime.now().add(const Duration(days: 8)), voters: []),
           _option('g1', 'mine', gameName: 'Brass', voters: ['blake']),
           _option('g2', 'mine', gameName: 'Duel', voters: ['blake', 'casey']),
+          if (hasProposal) ...[
+            {
+              ..._option('p1', 'invited', gameName: 'Root', voters: ['casey']),
+              'proposed_by': caseyId,
+            },
+            {
+              ..._option('p2', 'invited', gameName: 'Inis', voters: ['alex']),
+              'proposed_by': alexId,
+            },
+          ],
         ],
       'community_games' => [
           _game(alexId, '1', 'Brass', minutes: 120),

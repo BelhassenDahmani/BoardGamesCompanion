@@ -55,4 +55,4 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash .github/update-test/test.sh
+          script: timeout 900 bash .github/update-test/test.sh

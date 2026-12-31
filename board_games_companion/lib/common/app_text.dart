@@ -2332,6 +2332,20 @@ class AppText {
         'This is already in the list.',
         "C'est déjà dans la liste.",
       );
+  static String get tableProposeGame => tr('Propose another game', 'Proposer un autre jeu');
+  static String get tableProposeDate => tr('Propose another date', 'Proposer une autre date');
+  static String get tableProposeHint => tr(
+        'Everybody can vote for it, and you do so right away.',
+        'Tout le monde pourra voter, et ton vote compte tout de suite.',
+      );
+  static String get tableProposeJoin => tr(
+        'Join the table to propose something yourself.',
+        'Rejoins la table pour proposer quelque chose toi-même.',
+      );
+  static String get tableProposedByFormat => tr('Proposed by %s', 'Proposé par %s');
+  static String get tableProposedByMe => tr('you', 'toi');
+  static String get tableProposedFormat => tr('%s is in the vote.', '%s est dans le vote.');
+  static String get newsProposalFormat => tr('%s proposes: %s', '%s propose : %s');
   static String get tableVoteFilter => tr('Vote open', 'Vote ouvert');
 
   static String get communityErrorOffline => tr(
@@ -2477,6 +2491,14 @@ class AppText {
     'option_gone': tr(
       'This vote has changed. Pull down to see the new options.',
       'Ce vote a changé. Tire vers le bas pour voir les nouvelles options.',
+    ),
+    'too_many_proposals': tr(
+      'You can propose three things, and a vote has room for twenty.',
+      'Tu peux proposer trois choses, et un vote en contient vingt au maximum.',
+    ),
+    'option_has_votes': tr(
+      'Somebody else has already voted for it.',
+      "Quelqu'un d'autre a déjà voté pour ça.",
     ),
     'option_past': tr(
       'This date has passed.',

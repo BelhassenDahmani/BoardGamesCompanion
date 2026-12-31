@@ -13,6 +13,7 @@ import '../../stores/community_store.dart';
 import '../../stores/game_owners_store.dart';
 import '../../utilities/seats_calculator.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/common/app_menu.dart';
 import '../../widgets/player/owner_widgets.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
@@ -74,8 +75,33 @@ class _TableVoteCardState extends State<TableVoteCard> with CommunityActions {
                       ),
                     )
                 : null,
-            child: _row(option, mostVotes),
+            child: Row(
+              children: [
+                Expanded(child: _row(option, mostVotes)),
+                if (option.canBeWithdrawnBy(_myId))
+                  IconButton(
+                    icon: const AppIcon(AppIcons.delete),
+                    tooltip: sprintf(AppText.tableVoteRemoveFormat, [tableOptionLabel(option)]),
+                    onPressed: isBusy
+                        ? null
+                        : () => run(() => widget.store.withdrawOption(_table, option)),
+                  ),
+              ],
+            ),
           ),
+        if (_table.canPropose(_myId))
+          PlayerStatisticsRow(
+            leading: const AppIcon(AppIcons.add, color: AppColors.accentColor),
+            title: switch (widget.kind) {
+              TableVoteKind.date => AppText.tableProposeDate,
+              TableVoteKind.game => AppText.tableProposeGame,
+            },
+            subtitle: AppText.tableProposeHint,
+            hasSeparator: false,
+            onTap: isBusy ? null : () => _propose(options),
+          )
+        else if (_table.hostId != _myId && _table.statusOf(_myId) == null && canVote)
+          Text(AppText.tableProposeJoin, style: AppTheme.theme.textTheme.titleMedium),
         if (_table.hostId == _myId)
           Wrap(
             alignment: WrapAlignment.center,
@@ -114,6 +140,8 @@ class _TableVoteCardState extends State<TableVoteCard> with CommunityActions {
           : AppIcon(option.hasVoteOf(_myId) ? AppIcons.checked : AppIcons.unchecked),
       title: tableOptionLabel(option),
       subtitle: [
+        if (_proposerOf(option) case final name?)
+          sprintf(AppText.tableProposedByFormat, [name]),
         if (_ownersOf(option) case final owners when owners.isNotEmpty)
           sprintf(AppText.tableOwnersFormat, [owners.names]),
         if (votes == 0)
@@ -127,6 +155,77 @@ class _TableVoteCardState extends State<TableVoteCard> with CommunityActions {
       value: '$votes',
       valueColor: votes > 0 && votes == mostVotes ? AppColors.greenColor : null,
     );
+  }
+
+  String? _proposerOf(TableOption option) => option.proposedBy == null
+      ? null
+      : option.proposedBy == _myId
+          ? AppText.tableProposedByMe
+          : _table.players
+                  .where((player) => player.user.id == option.proposedBy)
+                  .firstOrNull
+                  ?.user
+                  .name ??
+              widget.store.user(option.proposedBy!)?.name;
+
+  Future<void> _propose(List<TableOption> options) async {
+    final option = await switch (widget.kind) {
+      TableVoteKind.date => _pickDate(options),
+      TableVoteKind.game => _pickGame(),
+    };
+    if (option == null || !mounted) {
+      return;
+    }
+
+    if (options.any((other) => other.isSameAs(option))) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppText.tableVoteAlreadyThere)));
+      return;
+    }
+
+    await run(
+      () => widget.store.proposeOption(_table, option),
+      successMessage: sprintf(AppText.tableProposedFormat, [tableOptionLabel(option)]),
+    );
+  }
+
+  Future<TableOption?> _pickDate(List<TableOption> options) async {
+    final startsAt = await pickTableDate(context, options.last.startsAt!);
+    return startsAt == null ? null : TableOption.date(startsAt);
+  }
+
+  /// A game of the community, or any other one.
+  Future<TableOption?> _pickGame() async {
+    final games = widget.store.details(_table.communityId)?.games ?? const <CommunityGame>[];
+    final isKnown = games.isEmpty
+        ? false
+        : await showAppMenu<bool>(
+            context,
+            title: AppText.tableProposeGame,
+            options: [
+              MenuOption(
+                value: true,
+                title: AppText.tableVoteAddGame,
+                icon: AppIcons.search,
+              ),
+              MenuOption(
+                value: false,
+                title: AppText.tableVoteAddOtherGame,
+                icon: AppIcons.add,
+              ),
+            ],
+          );
+    if (isKnown == null || !mounted) {
+      return null;
+    }
+
+    if (isKnown) {
+      final game = await pickCommunityGame(context, games);
+      return game == null ? null : TableOption.game(game.name, gameId: game.id);
+    }
+
+    final name = await askForText(AppText.tableVoteAddOtherGame, AppText.tableGame);
+    return name == null ? null : TableOption.game(name);
   }
 
   List<GameOwner> _ownersOf(TableOption option) => option.gameName == null

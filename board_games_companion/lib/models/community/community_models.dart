@@ -149,7 +149,12 @@ enum TableVoteKind { date, game }
 /// One of the dates or games to vote for. Has no [id] until the server knows it.
 @immutable
 class TableOption {
-  const TableOption.date(DateTime this.startsAt, {this.id = '', this.voters = const []})
+  const TableOption.date(
+    DateTime this.startsAt, {
+    this.id = '',
+    this.voters = const [],
+    this.proposedBy,
+  })
       : kind = TableVoteKind.date,
         gameId = null,
         gameName = null;
@@ -159,6 +164,7 @@ class TableOption {
     this.gameId,
     this.id = '',
     this.voters = const [],
+    this.proposedBy,
   })  : kind = TableVoteKind.game,
         startsAt = null;
 
@@ -173,12 +179,14 @@ class TableOption {
             DateTime.parse(json['starts_at'] as String).toLocal(),
             id: id,
             voters: voters,
+            proposedBy: json['proposed_by'] as String?,
           )
         : TableOption.game(
             json['game_name'] as String,
             gameId: json['game_id'] as String?,
             id: id,
             voters: voters,
+            proposedBy: json['proposed_by'] as String?,
           );
   }
 
@@ -188,6 +196,7 @@ class TableOption {
         'starts_at': startsAt?.toUtc().toIso8601String(),
         'game_id': gameId,
         'game_name': gameName,
+        'proposed_by': proposedBy,
         'votes': [
           for (final voter in voters)
             {
@@ -203,6 +212,15 @@ class TableOption {
   final String? gameId;
   final String? gameName;
   final List<CommunityUser> voters;
+
+  /// The id of the player who has added it, null for the choices of the host.
+  final String? proposedBy;
+
+  /// A proposal can be taken back until somebody else votes for it.
+  bool canBeWithdrawnBy(String? userId) =>
+      proposedBy != null &&
+      proposedBy == userId &&
+      voters.every((voter) => voter.id == userId);
 
   bool hasVoteOf(String? userId) => voters.any((voter) => voter.id == userId);
 
@@ -327,6 +345,12 @@ class GameTable {
         null => visibility == TableVisibility.open,
         _ => true,
       };
+
+  /// The host changes the vote in another way.
+  bool canPropose(String? userId) {
+    final status = statusOf(userId);
+    return userId != hostId && status != null && status != TablePlayerStatus.declined;
+  }
 
   /// Whether all guests who may come have voted.
   bool hasAllVotes(TableVoteKind kind) {

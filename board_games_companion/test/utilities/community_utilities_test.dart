@@ -547,6 +547,28 @@ void main() {
       expect(titles(CommunityState.fromJson(done.toJson()), done), isEmpty);
     });
 
+    test('GIVEN a vote WHEN somebody adds a game THEN the others know', () {
+      List<TableOption> options([String? proposer]) => [
+            const TableOption.game('Azul', id: 'g1'),
+            if (proposer != null) TableOption.game('Root', id: 'g2', proposedBy: proposer),
+          ];
+      List<String> proposed(String proposer, String hostId) {
+        GameTable tableWith(String? proposer) => table(
+              hostId: hostId,
+              players: const {'blake': joined, 'me': joined, 'casey': joined},
+              options: options(proposer),
+            );
+        return titles(
+          state(tables: [tableWith(null)]),
+          state(tables: [tableWith(proposer)]),
+        );
+      }
+
+      expect(proposed('casey', 'blake'), ['casey proposes: Root']);
+      expect(proposed('casey', 'me'), ['casey proposes: Root']);
+      expect(proposed('me', 'blake'), isEmpty);
+    });
+
     test('GIVEN other tables and friends WHEN they are new THEN they are news', () {
       final before = state(sentRequests: {'blake': 'blake'});
       expect(

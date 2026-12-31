@@ -276,6 +276,29 @@ void main() {
       cat.chooseOption(open, dates.last),
       throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_host')),
     );
+    // Cat proposes something else, but not twice, and Bob can't
+    await cat.proposeOption(openFor(cat), const TableOption.game(' Root ', gameId: '7'));
+    await cat.proposeOption(openFor(cat), const TableOption.game('ROOT'));
+    await cat.proposeOption(openFor(cat), const TableOption.game('Inis'));
+    TableOption gameOf(CommunityStore store, String name) => openFor(store)
+        .optionsFor(TableVoteKind.game)
+        .firstWhere((option) => option.gameName == name);
+    expect(openFor(cat).optionsFor(TableVoteKind.game), hasLength(4));
+    expect(gameOf(cat, 'Root').proposedBy, cat.me!.id);
+    expect(gameOf(cat, 'Root').voters.single.id, cat.me!.id);
+    await expectLater(
+      bob.proposeOption(open, const TableOption.game('Catan')),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'not_at_table')),
+    );
+    await cat.withdrawOption(openFor(cat), gameOf(cat, 'Inis'));
+    await ann.loadCommunity(id);
+    await ann.vote(openFor(ann), gameOf(ann, 'Root'), isFor: true);
+    await expectLater(
+      cat.withdrawOption(open, gameOf(ann, 'Root')),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'option_has_votes')),
+    );
+    await cat.loadCommunity(id);
+    expect(openFor(cat).optionsFor(TableVoteKind.game), hasLength(3));
     await ann.loadCommunity(id);
     expect(
       openFor(ann).optionsFor(TableVoteKind.date).map((option) => option.voters),
@@ -284,7 +307,7 @@ void main() {
     await ann.chooseOption(openFor(ann), openFor(ann).optionsFor(TableVoteKind.date).last);
     await ann.chooseOption(
       openFor(ann),
-      openFor(ann).optionsFor(TableVoteKind.game).last,
+      gameOf(ann, 'Duel'),
       maxSeats: 2,
     );
     await cat.loadCommunity(id);

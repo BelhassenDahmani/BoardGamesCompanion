@@ -341,6 +341,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('GIVEN a vote of somebody else WHEN proposing a game THEN it is sent',
+      (tester) async {
+    server.hasProposal = true;
+    await signIn(tester);
+    await pump(tester, tablePage('invited'));
+    expect(find.textContaining('Proposed by casey'), findsOneWidget);
+    // Nobody else has voted for my own one
+    expect(find.byTooltip('Remove Inis'), findsOneWidget);
+    expect(find.byTooltip('Remove Root'), findsNothing);
+
+    await tester.tap(find.text(AppText.tableProposeGame));
+    await settle(tester);
+    await tester.tap(find.text(AppText.tableVoteAddOtherGame));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'root');
+    await tester.tap(find.text(AppText.ok));
+    await settle(tester);
+    expect(find.text(AppText.tableVoteAlreadyThere), findsOneWidget);
+    expect(server.parametersOf('propose_option'), isNull);
+
+    await tester.tap(find.text(AppText.tableProposeGame));
+    await settle(tester);
+    await tester.tap(find.text(AppText.tableVoteAddOtherGame));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'Ark Nova');
+    await tester.tap(find.text(AppText.ok));
+    await settle(tester);
+    expect(server.parametersOf('propose_option'), {
+      'p_table': 'invited',
+      'p_kind': 'game',
+      'p_starts_at': null,
+      'p_game_id': null,
+      'p_game_name': 'Ark Nova',
+    });
+
+    await tester.tap(find.byTooltip('Remove Inis'));
+    await settle(tester);
+    expect(server.parametersOf('withdraw_option'), {'p_option': 'p2'});
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('GIVEN my table WHEN picking the winner THEN the seats fit the game',
       (tester) async {
     await signIn(tester);

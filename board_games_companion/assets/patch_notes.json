@@ -3,6 +3,10 @@
     "version": "1.8",
     "english": [
       {
+        "title": "Propose a game for the vote",
+        "text": "When a table has a vote, its players can add another game or date themselves. The others get a notification and can vote for it."
+      },
+      {
         "title": "Smoother updates",
         "text": "The app now installs its updates itself, without going through another app. A notification tells you when the new version is ready."
       },
@@ -12,6 +16,10 @@
       }
     ],
     "french": [
+      {
+        "title": "Propose un jeu au vote",
+        "text": "Quand une table a un vote, les joueurs peuvent y ajouter eux-mêmes un autre jeu ou une autre date. Les autres reçoivent une notification et peuvent voter."
+      },
       {
         "title": "Des mises à jour plus simples",
         "text": "L'app installe maintenant ses mises à jour elle-même, sans passer par une autre appli. Une notification te prévient quand la nouvelle version est prête."

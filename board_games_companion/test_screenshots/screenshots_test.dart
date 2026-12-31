@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:board_games_companion/pages/community/table_vote_card.dart';
 import 'package:board_games_companion/pages/high_scores/high_scores_page.dart';
 import 'package:board_games_companion/pages/high_scores/game_high_scores_page.dart';
 import 'package:board_games_companion/utilities/community_news.dart';
@@ -595,6 +596,50 @@ void main() {
       800
     ),
     'notifications': (() => NotificationsPage(center: noticeCenter), 700),
+    'vote_proposals': (
+      () => Scaffold(
+            body: TableVoteCard(
+              store: signedInServer.store,
+              kind: TableVoteKind.game,
+              table: GameTable.fromJson({
+                'id': 'vote',
+                'community_id': FakeCommunityServer.communityId,
+                'community': {'name': 'TNDice'},
+                'host_id': FakeCommunityServer.blakeId,
+                'game_id': null,
+                'game_name': 'Brass',
+                'starts_at': DateTime(2099).toIso8601String(),
+                'location': '',
+                'notes': '',
+                'seats': 4,
+                'visibility': 'open',
+                'is_cancelled': false,
+                'players': [
+                  for (final name in ['alex', 'blake', 'casey'])
+                    {'user_id': '$name-id', 'status': 'joined', 'profile': {'username': name}},
+                ],
+                'options': [
+                  for (final (index, name) in ['Ark Nova', 'Brass', 'Inis', 'Root'].indexed)
+                    {
+                      'id': name,
+                      'kind': 'game',
+                      'game_id': null,
+                      'game_name': name,
+                      'starts_at': null,
+                      'proposed_by': [null, null, 'alex-id', 'casey-id'][index],
+                      'votes': [
+                        {
+                          'user_id': index == 2 ? 'alex-id' : 'casey-id',
+                          'profile': {'username': index == 2 ? 'alex' : 'casey'},
+                        },
+                      ],
+                    },
+                ],
+              }),
+            ),
+          ),
+      620
+    ),
     'high_scores': (
       () => HighScoresPage(
             store: signedInServer.store,
@@ -864,6 +909,7 @@ void main() {
   const frenchPages = [
     'play_details',
     'shared_plays',
+    'vote_proposals',
     'high_scores',
     'high_scores_me',
     'game_high_scores',

@@ -187,6 +187,9 @@ create table if not exists public.table_options (
   check ((kind = 'game') = (game_name is not null))
 );
 create index if not exists table_options_table on public.table_options (table_id);
+-- Added later: the player who has proposed it, null for the choices of the host
+alter table public.table_options
+  add column if not exists proposed_by uuid references public.profiles (id) on delete set null;
 
 create table if not exists public.table_votes (
   option_id uuid not null references public.table_options (id) on delete cascade,
@@ -1139,7 +1142,7 @@ begin
   if p_kind not in ('date', 'game') or jsonb_typeof(p_options) <> 'array' then
     raise exception 'invalid_options';
   end if;
-  if jsonb_array_length(p_options) > 10 then
+  if jsonb_array_length(p_options) > 20 then
     raise exception 'too_many';
   end if;
 
@@ -1166,6 +1169,77 @@ begin
       select 1 from public.table_options o
       where o.table_id = p_table and lower(o.game_name) = lower(trim(n ->> 'game_name'))
     );
+  end if;
+end;
+$$;
+
+-- Players add a date or a game to a vote that the host has started, and vote for it right away.
+create or replace function public.propose_option(
+  p_table uuid, p_kind text, p_starts_at timestamptz default null, p_game_id text default null,
+  p_game_name text default null
+)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+  v_name text := left(trim(p_game_name), 200);
+  v_option uuid;
+begin
+  if not exists (
+    select 1 from public.table_players
+    where table_id = p_table and user_id = v_me and status <> 'declined'
+  ) then
+    raise exception 'not_at_table';
+  end if;
+  perform private.require_upcoming(p_table);
+  -- One after the other, so that nothing is proposed twice
+  perform 1 from public.game_tables where id = p_table for update;
+  if not exists (
+    select 1 from public.table_options where table_id = p_table and kind = p_kind
+  ) then
+    raise exception 'option_gone';
+  end if;
+  if (p_kind = 'date' and p_starts_at is null) or (p_kind = 'game' and coalesce(v_name, '') = '') then
+    raise exception 'invalid_options';
+  end if;
+  if p_kind = 'date' and p_starts_at < now() then
+    raise exception 'option_past';
+  end if;
+
+  select id into v_option from public.table_options
+  where table_id = p_table and kind = p_kind
+    and ((p_kind = 'date' and starts_at = p_starts_at)
+      or (p_kind = 'game' and lower(game_name) = lower(v_name)));
+  if v_option is null then
+    if (select count(*) from public.table_options
+        where table_id = p_table and kind = p_kind) >= 20
+      or (select count(*) from public.table_options
+        where table_id = p_table and kind = p_kind and proposed_by = v_me) >= 3 then
+      raise exception 'too_many_proposals';
+    end if;
+    insert into public.table_options (table_id, kind, starts_at, game_id, game_name, proposed_by)
+    values (
+      p_table, p_kind, case when p_kind = 'date' then p_starts_at end,
+      case when p_kind = 'game' then p_game_id end, case when p_kind = 'game' then v_name end, v_me
+    )
+    returning id into v_option;
+  end if;
+  insert into public.table_votes (option_id, user_id) values (v_option, v_me)
+  on conflict do nothing;
+end;
+$$;
+
+-- Takes a proposal back, as long as nobody else has voted for it.
+create or replace function public.withdraw_option(p_option uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+begin
+  if exists (select 1 from public.table_votes where option_id = p_option and user_id <> v_me) then
+    raise exception 'option_has_votes';
+  end if;
+  delete from public.table_options where id = p_option and proposed_by = v_me;
+  if not found then
+    raise exception 'option_gone';
   end if;
 end;
 $$;
@@ -1263,7 +1337,7 @@ begin
       'community_plays', 'add_photo', 'delete_photo', 'photos_size', 'add_guide', 'delete_guide',
       'save_table', 'cancel_table',
       'invite_to_table', 'remove_from_table', 'join_table', 'leave_table',
-      'set_table_options', 'vote_for', 'choose_option', 'ping'
+      'set_table_options', 'propose_option', 'withdraw_option', 'vote_for', 'choose_option', 'ping'
     )
   loop
     execute format('revoke all on function %s from public, anon, authenticated', v_function);

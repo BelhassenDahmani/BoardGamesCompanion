@@ -475,6 +475,20 @@ class CommunityStore {
     await loadCommunity(table.communityId);
   }
 
+  /// Adds something to a vote that the host has started, and votes for it.
+  Future<void> proposeOption(GameTable table, TableOption option) =>
+      _changeTable(table, 'propose_option', {
+        'p_kind': option.kind.name,
+        'p_starts_at': option.startsAt == null ? null : _toServer(option.startsAt!),
+        'p_game_id': option.gameId,
+        'p_game_name': option.gameName,
+      });
+
+  Future<void> withdrawOption(GameTable table, TableOption option) async {
+    await _client.call('withdraw_option', {'p_option': option.id});
+    await loadCommunity(table.communityId);
+  }
+
   /// Ends the vote. The table gets no more seats than [maxSeats].
   Future<void> chooseOption(GameTable table, TableOption option, {int? maxSeats}) async {
     await _client.call('choose_option', {'p_option': option.id, 'p_max_seats': maxSeats});

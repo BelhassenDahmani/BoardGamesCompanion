@@ -204,6 +204,8 @@ Iterable<NewsItem> _tableNews(
     return;
   }
 
+  yield* _proposalNews(table, before, myId);
+
   if (isHost) {
     yield* _guestNews(table, before, myId);
     return;
@@ -252,6 +254,38 @@ Iterable<NewsItem> _tableNews(
       'changed-${table.startsAt.millisecondsSinceEpoch}-${table.location}-${table.gameName}',
       NewsChannel.myTables,
       AppText.newsTableChanged,
+    );
+  }
+}
+
+/// What the others have added to a vote. The host hears of it as well.
+Iterable<NewsItem> _proposalNews(GameTable table, GameTable before, String myId) sync* {
+  if (table.isCancelled || (table.hostId != myId && !table.canPropose(myId))) {
+    return;
+  }
+
+  final knownIds = before.options.map((option) => option.id).toSet();
+  for (final option in table.options) {
+    if (option.proposedBy == null ||
+        option.proposedBy == myId ||
+        knownIds.contains(option.id) ||
+        // The whole vote is news then
+        before.optionsFor(option.kind).isEmpty) {
+      continue;
+    }
+
+    final name = table.players
+        .firstWhereOrNull((player) => player.user.id == option.proposedBy)
+        ?.user
+        .name;
+    yield _table(
+      table,
+      'proposal-${option.id}',
+      NewsChannel.myTables,
+      sprintf(AppText.newsProposalFormat, [
+        name ?? '?',
+        option.gameName ?? _dateFormat.format(option.startsAt!),
+      ]),
     );
   }
 }
