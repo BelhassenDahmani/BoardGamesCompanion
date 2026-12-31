@@ -26,6 +26,7 @@ void main() {
   late PlayersStore playersStore;
   late PlaythroughsStore playthroughsStore;
   late ScoresStore scoresStore;
+  late PlaythroughService playthroughService;
   late CommunityPlaysStore store;
 
   setUpAll(() {
@@ -54,10 +55,12 @@ void main() {
       games[game.id] = game;
     });
     Hive.init(server.fileService.directory.path);
-    scoresStore = ScoresStore(ScoreService(Hive));
+    // One for everybody, like in the app
+    final scoreService = ScoreService(Hive);
+    scoresStore = ScoresStore(scoreService);
+    playthroughService = PlaythroughService(Hive, scoreService);
     playersStore = PlayersStore(PlayerService(Hive, server.fileService));
-    playthroughsStore =
-        PlaythroughsStore(PlaythroughService(Hive, ScoreService(Hive)), scoresStore);
+    playthroughsStore = PlaythroughsStore(playthroughService, scoresStore);
     store = CommunityPlaysStore(
       server.client,
       server.store,
@@ -74,7 +77,11 @@ void main() {
     await server.store.signIn('alex@example.com', 'password');
   });
 
-  tearDown(() => Hive.close());
+  tearDown(() async {
+    // The app reports it, which doesn't work in a test
+    expect(playthroughService.lastError, isNull);
+    await Hive.close();
+  });
 
   Set<String?> namesOf(Playthrough playthrough) =>
       playthrough.playerIds.map((id) => playersStore.playersById[id]?.name).toSet();
