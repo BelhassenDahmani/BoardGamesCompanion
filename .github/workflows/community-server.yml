@@ -3,6 +3,7 @@ name: Community server test
 # Starts a real Supabase on the build machine and plays a few accounts against it. Never touches
 # the real project.
 on:
+  workflow_dispatch:
   push:
     branches: [perso]
     paths:
