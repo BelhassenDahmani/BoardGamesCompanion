@@ -28,8 +28,8 @@ start 35
 cat /tmp/requests.txt
 grep -q version.json /tmp/requests.txt || fail "the app hasn't looked for an update"
 picture update_offer
-# The app never rests, so uiautomator can't find the button
-adb shell input keyevent TAB; sleep 1; adb shell input keyevent ENTER
+# The app never rests, so uiautomator can't find the button and its place is fixed
+adb shell input tap 539 1811
 for _ in $(seq 1 30); do grep -q 'app.apk' /tmp/requests.txt && break; sleep 2; done
 grep -q 'app.apk' /tmp/requests.txt || fail "nothing was downloaded"
 sleep 15; picture update_installer
@@ -56,5 +56,4 @@ adb shell am force-stop $APP
 adb shell rm -f $DATA/patch_notes.txt
 start 35; picture update_patch_notes
 adb shell ls $DATA | grep patch_notes || fail "no patch notes"
-adb shell input keyevent TAB; adb shell input keyevent ENTER; sleep 3; picture update_home
 echo "ALL GOOD"
