@@ -2,6 +2,7 @@ name: Notification test
 
 # Installs the app on an emulator with a made up server and waits for a notification.
 on:
+  workflow_dispatch:
   push:
     branches: [perso]
     paths:

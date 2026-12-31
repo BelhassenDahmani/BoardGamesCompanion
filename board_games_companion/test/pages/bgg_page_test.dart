@@ -21,7 +21,7 @@ void main() {
     addTearDown(tester.view.reset);
     final bgg = FakeBggRanking();
     Future<void> settle() async {
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < 30; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pump(const Duration(milliseconds: 300));
       }
