@@ -10,7 +10,8 @@ import '../../models/hive/player.dart';
 import '../../stores/community_pictures_store.dart';
 import '../animations/image_fade_in_animation.dart';
 
-/// The photo on the account of the [player], then the one on this phone.
+/// The photo on the account of the [player], then the one on this phone, then the one that another
+/// member has.
 class PlayerImage extends StatelessWidget {
   const PlayerImage({
     super.key,
@@ -33,7 +34,7 @@ class PlayerImage extends StatelessWidget {
       ? _localPhoto()
       : Observer(
           builder: (_) {
-            final photo = accountPhotoOf(player!);
+            final photo = remotePhotoOf(player!);
             return photo == null
                 ? _localPhoto()
                 : ClipRRect(

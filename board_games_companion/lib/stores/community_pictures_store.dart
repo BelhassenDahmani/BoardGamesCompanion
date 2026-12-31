@@ -17,6 +17,7 @@ import '../services/file_service.dart';
 import '../utilities/picture_shrinker.dart';
 import 'community_store.dart';
 import 'player_extras_store.dart';
+import 'player_photos_store.dart';
 import 'players_store.dart';
 
 /// The photos of the users and the logos of the communities that were loaded so far, by their id.
@@ -34,6 +35,16 @@ String? Function(String userId) localPhotoOf = (_) => null;
 /// The photo on the profile of a player who has an account. Set by the store below.
 Uint8List? Function(Player player) accountPhotoOf = (_) => null;
 
+/// Every photo of the [player] that didn't come from this phone, in the right order.
+Uint8List? remotePhotoOf(Player player) =>
+    accountPhotoOf(player) ??
+    (hasPhotoOnThisPhone(player)
+        ? null
+        : sharedPhotoOf(userId: accountIdOf(player), name: player.name));
+
+/// The account of a player, or the id of the player itself. Set by the store below.
+String Function(Player player) accountIdOf = (player) => player.id;
+
 /// Loads the pictures of the communities, and keeps the name and the photo of the user on the
 /// server the same as on this phone, wherever they were changed.
 @singleton
@@ -47,6 +58,7 @@ class CommunityPicturesStore {
   ) {
     localPhotoOf = _localPhotoOf;
     accountPhotoOf = _accountPhotoOf;
+    accountIdOf = _accountIdOf;
     _communityStore.onRefreshed.add(() async {
       await shareProfile();
       await _load();
@@ -101,13 +113,16 @@ class CommunityPicturesStore {
       return null;
     }
 
-    // The players of shared plays have the id of their account
-    final userId = _extrasStore.communityPlayers.entries
-            .firstWhereOrNull((entry) => entry.value == player.id)
-            ?.key ??
-        player.id;
-    return communityPictures[_communityStore.user(userId)?.pictureId];
+    return communityPictures[_communityStore.user(_accountIdOf(player))?.pictureId];
   }
+
+  /// The players of shared plays have the id of their account.
+  String _accountIdOf(Player player) => player.id == _extrasStore.myPlayerId
+      ? _communityStore.me?.id ?? player.id
+      : _extrasStore.communityPlayers.entries
+              .firstWhereOrNull((entry) => entry.value == player.id)
+              ?.key ??
+          player.id;
 
   void _setStatus(PhotoStatus status) => runInAction(() => myPhotoStatus.value = status);
 

@@ -15,6 +15,7 @@ import '../pages/notifications/update_dialog.dart';
 import '../stores/community_plays_store.dart';
 import '../stores/community_store.dart';
 import '../stores/notification_center.dart';
+import '../stores/player_photos_store.dart';
 import '../utilities/community_news.dart';
 import '../widgets/player_statistics/player_statistics_row.dart';
 import 'app_updates.dart';
@@ -29,6 +30,7 @@ class CommunityWatcher with WidgetsBindingObserver {
   CommunityWatcher(
     this._store,
     this._playsStore,
+    this._photosStore,
     this._notifier,
     this._notifications,
     this._center,
@@ -43,6 +45,7 @@ class CommunityWatcher with WidgetsBindingObserver {
 
   final CommunityStore _store;
   final CommunityPlaysStore _playsStore;
+  final PlayerPhotosStore _photosStore;
   final CommunityNotifier _notifier;
   final CommunityNotifications _notifications;
   final NotificationCenter _center;
@@ -109,6 +112,7 @@ class CommunityWatcher with WidgetsBindingObserver {
         await Future<void>.delayed(_playsDelay);
         await _playsStore.loadAllIfOld();
         await _announcePlays();
+        await _photosStore.update();
       }));
     }
   }

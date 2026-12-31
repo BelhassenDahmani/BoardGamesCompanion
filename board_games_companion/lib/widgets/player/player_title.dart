@@ -58,7 +58,7 @@ class PlayerTitleAvatar extends StatelessWidget {
   Widget build(BuildContext context) => Observer(
         builder: (_) {
           final imageUri = player.avatarImageUri;
-          if (accountPhotoOf(player) != null ||
+          if (remotePhotoOf(player) != null ||
               (imageUri.isNotEmpty && imageUri != Constants.defaultAvatartAssetsPath)) {
             return ClipOval(
               child: SizedBox.square(

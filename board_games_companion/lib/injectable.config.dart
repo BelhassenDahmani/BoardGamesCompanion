@@ -44,6 +44,7 @@ import 'stores/bgg_ranking_store.dart' as _i757;
 import 'stores/community_pictures_store.dart' as _i758;
 import 'stores/game_owners_store.dart' as _i756;
 import 'stores/notification_center.dart' as _i760;
+import 'stores/player_photos_store.dart' as _i762;
 import 'stores/player_extras_store.dart' as _i743;
 import 'pages/players/players_view_model.dart' as _i441;
 import 'pages/plays/plays_view_model.dart' as _i877;
@@ -235,10 +236,19 @@ _i174.GetIt $initGetIt(
   gh.singleton<_i752.CommunityWatcher>(() => _i752.CommunityWatcher(
         gh<_i747.CommunityStore>(),
         gh<_i748.CommunityPlaysStore>(),
+        gh<_i762.PlayerPhotosStore>(),
         gh<_i751.CommunityNotifier>(),
         gh<_i750.CommunityNotifications>(),
         gh<_i760.NotificationCenter>(),
         gh<_i761.AppUpdates>(),
+      ));
+  gh.singleton<_i762.PlayerPhotosStore>(() => _i762.PlayerPhotosStore(
+        gh<_i746.CommunityClient>(),
+        gh<_i747.CommunityStore>(),
+        gh<_i182.PlayersStore>(),
+        gh<_i85.PlaythroughsStore>(),
+        gh<_i743.PlayerExtrasStore>(),
+        gh<_i207.FileService>(),
       ));
   gh.singleton<_i758.CommunityPicturesStore>(() => _i758.CommunityPicturesStore(
         gh<_i746.CommunityClient>(),

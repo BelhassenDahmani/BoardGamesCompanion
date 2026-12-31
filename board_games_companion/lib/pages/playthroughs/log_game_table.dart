@@ -87,7 +87,7 @@ class LogGameTable extends StatelessWidget {
                     ],
                     playersWithPhoto: {
                       for (final player in players)
-                        if (accountPhotoOf(player) != null ||
+                        if (remotePhotoOf(player) != null ||
                             (player.avatarImageUri.isNotEmpty &&
                                 player.avatarImageUri != Constants.defaultAvatartAssetsPath))
                           player.id: player,

@@ -10,6 +10,7 @@ import '../../common/dimensions.dart';
 import '../../pages/community/community_widgets.dart';
 import '../../stores/community_pictures_store.dart';
 import '../../stores/game_owners_store.dart';
+import '../../stores/player_photos_store.dart';
 import 'player_image.dart';
 
 /// The photo of the account, then the one on this phone, then a letter.
@@ -24,6 +25,21 @@ class OwnerAvatar extends StatelessWidget {
 
   Widget _photo() {
     final imageUri = owner.player?.avatarImageUri ?? '';
+    final hasPhoto = communityPictures[owner.pictureId] != null ||
+        (imageUri.isNotEmpty && imageUri != Constants.defaultAvatartAssetsPath);
+    final sharedPhoto = hasPhoto ? null : sharedPhotoOf(name: owner.player?.name ?? owner.name);
+    if (sharedPhoto != null) {
+      return ClipOval(
+        child: Image.memory(
+          sharedPhoto,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+        ),
+      );
+    }
+
     return communityPictures[owner.pictureId] != null ||
             imageUri.isEmpty ||
             imageUri == Constants.defaultAvatartAssetsPath

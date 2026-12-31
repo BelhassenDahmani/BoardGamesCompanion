@@ -11,6 +11,7 @@ import '../../common/dimensions.dart';
 import '../../models/community/community_models.dart';
 import '../../services/community_client.dart';
 import '../../stores/community_pictures_store.dart';
+import '../../stores/player_photos_store.dart';
 import '../../utilities/picture_shrinker.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
@@ -356,6 +357,21 @@ class CommunityUserAvatar extends StatelessWidget {
         builder: (_) {
           final localPhoto =
               communityPictures[user.pictureId] == null ? localPhotoOf(user.id) : null;
+          final sharedPhoto = communityPictures[user.pictureId] == null && localPhoto == null
+              ? sharedPhotoOf(userId: user.id, name: user.name)
+              : null;
+          if (sharedPhoto != null) {
+            return ClipOval(
+              child: Image.memory(
+                sharedPhoto,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+              ),
+            );
+          }
+
           return localPhoto == null
               ? CommunityPicture(pictureId: user.pictureId, name: user.name, size: size)
               : ClipOval(
@@ -373,7 +389,9 @@ class CommunityUserAvatar extends StatelessWidget {
 
 /// Whether there is more to show than a letter.
 bool hasPhoto(CommunityUser user) =>
-    communityPictures[user.pictureId] != null || localPhotoOf(user.id) != null;
+    communityPictures[user.pictureId] != null ||
+    localPhotoOf(user.id) != null ||
+    sharedPhotoOf(userId: user.id, name: user.name) != null;
 
 /// Tells why there are no photos, as long as the server isn't ready for them.
 class PhotosNotice extends StatelessWidget {

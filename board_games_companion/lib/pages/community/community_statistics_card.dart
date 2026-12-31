@@ -189,6 +189,7 @@ Future<void> pickPlayerOf(
   CommunityUser member,
   Future<void> Function(Player player) onPicked,
 ) async {
+  const newId = '';
   final player = await Navigator.push<Player>(
     context,
     MaterialPageRoute<Player>(
@@ -196,13 +197,20 @@ Future<void> pickPlayerOf(
       builder: (_) => SearchSelectionPage<Player>(
         title: sprintf(AppText.memberWhoIsFormat, [member.name]),
         searchHint: AppText.playerPageSearchHintText,
-        items: store.players,
+        items: [
+          Player(id: newId, name: sprintf(AppText.memberNewPlayerFormat, [member.name])),
+          // Everybody else is somebody already
+          ...store.players.where((player) {
+            final userId = store.userIdOf(player);
+            return userId == null || userId == member.id;
+          }),
+        ],
         nameOf: (player) => player.name ?? '',
         leadingOf: (player) => PlayerStatisticsAvatar(player: player),
       ),
     ),
   );
   if (player != null && context.mounted) {
-    await onPicked(player);
+    await onPicked(player.id == newId ? await store.createPlayer(member.name) : player);
   }
 }

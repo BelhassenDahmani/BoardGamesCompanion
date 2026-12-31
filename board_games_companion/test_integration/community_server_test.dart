@@ -163,7 +163,41 @@ void main() {
       statistics.statistics(statistics.player(bob.me!.id)!, const PlayStatsFilter())!.totalPlays,
       24,
     );
+    // The photos of the players, for whoever sees the plays
+    Future<List<Json>> photosFor(CommunityStore store) =>
+        clients[store]!.select('player_photos', {'select': 'name,user_id,image'});
+    for (var i = 0; i < 2; i++) {
+      await clients[ann]!.call('share_player_photo', {
+        'p_key': 'casey',
+        'p_name': 'Casey',
+        'p_user': null,
+        'p_image': smallPicture,
+      });
+    }
+    await clients[ann]!.call('share_player_photo', {
+      'p_key': 'blake',
+      'p_name': 'Blake',
+      'p_user': bob.me!.id,
+      'p_image': smallPicture,
+    });
+    expect(await photosFor(bob), hasLength(2));
+    await clients[ann]!.call('keep_player_photos', {
+      'p_keys': ['blake'],
+    });
+    expect((await photosFor(bob)).single['user_id'], bob.me!.id);
+    await expectLater(
+      clients[ann]!.call('share_player_photo', {
+        'p_key': 'x',
+        'p_name': 'x',
+        'p_user': null,
+        'p_image': 'no picture',
+      }),
+      throwsA(isA<CommunityException>().having((e) => e.code, 'code', 'invalid_picture')),
+    );
+
     await playsStores[ann]!.setSharing(id, PlaysSharing.nothing);
+    expect(await photosFor(bob), isEmpty);
+    expect(await photosFor(ann), hasLength(1));
     await playsStores[bob]!.load(id);
     expect(playsStores[bob]!.of(id)!.plays, isEmpty);
 

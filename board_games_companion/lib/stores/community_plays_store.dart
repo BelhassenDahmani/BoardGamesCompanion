@@ -260,6 +260,10 @@ class CommunityPlaysStore {
     }
   }
 
+  /// A player of this phone, who isn't anybody's account yet.
+  Future<Player> createPlayer(String name) =>
+      _addPlayer(Player(id: const Uuid().v4(), name: name));
+
   Future<void> link(CommunityUser user, Player? player) async {
     if (user.id == _client.userId) {
       await _extrasStore.setMyPlayerId(player?.id);

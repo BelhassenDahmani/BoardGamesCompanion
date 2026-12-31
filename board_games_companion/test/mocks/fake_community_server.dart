@@ -92,6 +92,9 @@ class FakeCommunityServer {
   /// Whether the players of the table of Blake have proposed games.
   bool hasProposal = false;
 
+  /// Whether Blake has a photo of Karim, who has no account, and of Casey.
+  bool hasPlayerPhotos = false;
+
   /// Whose phone the plays come from.
   String recorderId = alexId;
 
@@ -141,6 +144,12 @@ class FakeCommunityServer {
             'id': pictureId,
             'image': base64Encode(File('assets/icons/eagle.png').readAsBytesSync()),
           },
+        ],
+      'player_photos' => [
+          if (hasPlayerPhotos) ...[
+            {'id': 'karim', 'name': 'Karim', 'user_id': null, 'image': _eagle},
+            {'id': 'casey', 'name': 'Cas', 'user_id': caseyId, 'image': _eagle},
+          ],
         ],
       'profiles' => [
           if (hasProfile)
@@ -274,6 +283,7 @@ class FakeCommunityServer {
         'played_at': DateTime(DateTime.now().year - 1, 6, index + 1).toUtc().toIso8601String(),
       };
 
+  static final String _eagle = base64Encode(File('assets/icons/eagle.png').readAsBytesSync());
   final DateTime _startedAt = DateTime.now();
 
   /// In the current year, also in January.

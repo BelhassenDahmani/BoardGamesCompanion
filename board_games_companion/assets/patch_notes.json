@@ -7,6 +7,14 @@
         "text": "When a table has a vote, its players can add another game or date themselves. The others get a notification and can vote for it."
       },
       {
+        "title": "Photos of all players",
+        "text": "Players without a photo of their own now show up with the one from the phone where the plays were recorded. Only the members of your communities see them."
+      },
+      {
+        "title": "Import that works",
+        "text": "Adding your plays from the community failed when two members were linked to the same player. The app now sorts this out itself."
+      },
+      {
         "title": "Smoother updates",
         "text": "The app now installs its updates itself, without going through another app. A notification tells you when the new version is ready."
       },
@@ -19,6 +27,14 @@
       {
         "title": "Propose un jeu au vote",
         "text": "Quand une table a un vote, les joueurs peuvent y ajouter eux-mêmes un autre jeu ou une autre date. Les autres reçoivent une notification et peuvent voter."
+      },
+      {
+        "title": "Les photos de tous les joueurs",
+        "text": "Les joueurs sans photo de profil s'affichent maintenant avec celle du téléphone où les parties ont été notées. Seuls les membres de tes communautés les voient."
+      },
+      {
+        "title": "Un import qui marche",
+        "text": "L'ajout de tes parties depuis la communauté échouait quand deux membres étaient liés au même joueur. L'app règle ça toute seule maintenant."
       },
       {
         "title": "Des mises à jour plus simples",

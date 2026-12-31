@@ -133,6 +133,18 @@ create table if not exists public.pictures (
   image text not null check (char_length(image) between 100 and 150000),
   check ((user_id is null) <> (community_id is null))
 );
+
+-- The photos that the recorder of plays has of the players on their phone. Members without a photo
+-- of their own are shown with it, and so is everybody without an account.
+create table if not exists public.player_photos (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  player_key text not null check (char_length(player_key) <= 64),
+  name text not null check (char_length(name) <= 60),
+  user_id uuid references public.profiles (id) on delete set null,
+  image text not null check (char_length(image) between 100 and 150000),
+  unique (owner_id, player_key)
+);
 alter table public.profiles add column if not exists picture_id uuid;
 alter table public.communities add column if not exists picture_id uuid;
 
@@ -241,6 +253,15 @@ returns boolean language sql stable security definer set search_path = '' as $$
   );
 $$;
 
+create or replace function private.can_see_plays_of(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.community_members mine
+    join public.community_members theirs using (community_id)
+    where mine.user_id = auth.uid() and theirs.user_id = p_user and theirs.shares_plays
+  );
+$$;
+
 create or replace function private.can_see_profile(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select p_user = auth.uid()
@@ -271,7 +292,7 @@ begin
   foreach v_table in array array[
     'profiles', 'friendships', 'communities', 'community_codes', 'community_members',
     'community_invites', 'shared_games', 'shared_plays', 'photos', 'guides', 'game_tables',
-    'table_players', 'table_options', 'table_votes', 'community_tokens', 'pictures'
+    'table_players', 'table_options', 'table_votes', 'community_tokens', 'pictures', 'player_photos'
   ] loop
     execute format('alter table public.%I enable row level security', v_table);
     execute format('drop policy if exists "read" on public.%I', v_table);
@@ -289,6 +310,8 @@ create policy "read" on public.communities for select to authenticated
   using (private.can_see_community(id));
 create policy "read" on public.pictures for select to authenticated
   using (private.can_see_profile(user_id) or private.can_see_community(community_id));
+create policy "read" on public.player_photos for select to authenticated
+  using (owner_id = auth.uid() or private.can_see_plays_of(owner_id));
 create policy "read" on public.community_codes for select to authenticated
   using (exists (
     select 1 from public.communities c where c.id = community_id and c.owner_id = auth.uid()
@@ -449,6 +472,37 @@ begin
     raise exception 'no_profile';
   end if;
 end;
+$$;
+
+-- A new photo gets a new id, so that nobody has to look for changes.
+create or replace function public.share_player_photo(
+  p_key text, p_name text, p_user uuid, p_image text
+)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := private.me();
+begin
+  if p_image is null or p_image !~ '^/9j/[A-Za-z0-9+/]+={0,2}$'
+    or char_length(p_image) not between 100 and 150000 then
+    raise exception 'invalid_picture';
+  end if;
+  delete from public.player_photos where owner_id = v_me and player_key = p_key;
+  if (select count(*) from public.player_photos where owner_id = v_me) >= 300 then
+    raise exception 'too_many';
+  end if;
+  insert into public.player_photos (owner_id, player_key, name, user_id, image)
+  values (
+    v_me, p_key, left(trim(p_name), 60),
+    (select id from public.profiles where id = p_user), p_image
+  );
+end;
+$$;
+
+-- Removes the photos of all other players.
+create or replace function public.keep_player_photos(p_keys text[])
+returns void language sql security definer set search_path = '' as $$
+  delete from public.player_photos
+  where owner_id = auth.uid() and not (player_key = any (coalesce(p_keys, '{}')));
 $$;
 
 -- The photo of the user, or the logo of a community of theirs. No image takes it away.
@@ -1318,7 +1372,7 @@ revoke all on all functions in schema private from public, anon, authenticated;
 grant usage on schema private to authenticated;
 grant execute on function
   private.is_member(uuid, uuid), private.can_see_community(uuid), private.can_see_table(uuid),
-  private.can_see_option(uuid),
+  private.can_see_option(uuid), private.can_see_plays_of(uuid),
   private.can_see_profile(uuid), private.can_see_photo(text), private.can_add_photo(text),
   private.can_delete_photo(text)
 to authenticated;
@@ -1330,7 +1384,7 @@ begin
   for v_function in
     select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in (
-      'create_profile', 'set_display_name', 'set_picture', 'set_shares_all_plays', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
+      'create_profile', 'set_display_name', 'set_picture', 'share_player_photo', 'keep_player_photos', 'set_shares_all_plays', 'delete_account', 'send_friend_request', 'accept_friend', 'remove_friend',
       'create_community', 'rename_community', 'delete_community', 'give_community', 'renew_code', 'share_token',
       'join_with_code', 'invite_to_community', 'answer_invite', 'remove_member',
       'set_shares_games', 'share_games', 'community_games', 'set_shares_plays', 'share_plays',

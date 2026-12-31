@@ -1538,8 +1538,8 @@ class AppText {
         'Toute personne qui a ce code peut rejoindre la communauté. Toi seul le vois, en tant que propriétaire.',
       );
   static String get communitySharingNotice => tr(
-        'Members see your username, the games you own and the plays that members log with you, with names, notes and expansions. You can stop sharing them at any time.',
-        "Les membres voient ton nom d'utilisateur, tes jeux et les parties que des membres notent avec toi, avec les noms, les notes et les extensions. Tu peux arrêter de les partager à tout moment.",
+        'Members see your username, the games you own and the plays that members log with you, with names, photos, notes and expansions. You can stop sharing them at any time.',
+        "Les membres voient ton nom d'utilisateur, tes jeux et les parties que des membres notent avec toi, avec les noms, les photos, les notes et les extensions. Tu peux arrêter de les partager à tout moment.",
       );
   static String get communityFriends => tr('Friends', 'Amis');
   static String get communityAddFriend => tr('Add a friend', 'Ajouter un ami');
@@ -1651,8 +1651,8 @@ class AppText {
         'Que peut voir %s de tes parties ?',
       );
   static String get sharingText => tr(
-        'Your plays make the statistics, the rankings and the crowns of the community. Only its members see them, with the names of everybody at the table, your notes and the expansions.',
-        'Tes parties font les statistiques, les classements et les couronnes de la communauté. Seuls ses membres les voient, avec les noms de tous les joueurs, tes notes et les extensions.',
+        'Your plays make the statistics, the rankings and the crowns of the community. Only its members see them, with the names and photos of everybody at the table, your notes and the expansions.',
+        'Tes parties font les statistiques, les classements et les couronnes de la communauté. Seuls ses membres les voient, avec les noms et photos de tous les joueurs, tes notes et les extensions.',
       );
   static String get sharingChange => tr(
         'You can change this at any time: open the community, then the wheel at the top.',
@@ -2757,4 +2757,6 @@ class AppText {
   static String get highScoresTop => tr('Only the top 10', 'Seulement le top 10');
   static String get highScoresAllFormat => tr('All %i scores', 'Les %i scores');
   static String get highScoresPlayersFormat => tr('players: %i', 'joueurs : %i');
+
+  static String get memberNewPlayerFormat => tr('New player: %s', 'Nouveau joueur : %s');
 }
