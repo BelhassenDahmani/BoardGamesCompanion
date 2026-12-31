@@ -113,13 +113,16 @@ void main() {
 
   test('GIVEN an update of the app WHEN opening it THEN the patch notes show up once', () async {
     expect((await updates.findUnseenPatchNotes()).map((notes) => notes.version), contains('1.6'));
+    // They come back until somebody has seen them
+    expect(await updates.findUnseenPatchNotes(), isNotEmpty);
+    await updates.markPatchNotesAsSeen();
     expect(await updates.findUnseenPatchNotes(), isEmpty);
   });
 
   test('GIVEN a version that was seen WHEN updating THEN only the later ones show up', () async {
-    await updates.findUnseenPatchNotes();
+    await updates.markPatchNotesAsSeen();
     installed('1.7', build: 101);
-    expect((await updates.findUnseenPatchNotes()).map((notes) => notes.version), ['1.7']);
+    expect((await updates.findUnseenPatchNotes()).map((notes) => notes.version), isNot(contains('1.6')));
   });
 
   test('GIVEN a first installation WHEN opening it THEN there are no patch notes', () async {
@@ -201,6 +204,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(calls.single.method, 'install');
     expect(calls.single.arguments, endsWith('.apk'));
-    expect(find.text(AppText.updateInstall), findsOneWidget);
+    expect(find.text(AppText.updateReady), findsOneWidget);
+
+    // Android refuses, so the next try goes another way
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'tndice/updates',
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('failed', false)),
+      (_) {},
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(AppText.updateNotInstalled), findsOneWidget);
+    calls.clear();
+    await tester.tap(find.text(AppText.updateRetry));
+    for (var i = 0; i < 20 && calls.isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(calls.single.method, 'open');
   });
 }

@@ -51,6 +51,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
   double _progress = 0;
   String? _error;
 
+  /// Whether the phone has refused the direct way.
+  bool _isRefused = false;
+
   AppUpdate get _update => widget.update;
 
   @override
@@ -102,12 +105,18 @@ class _UpdateDialogState extends State<UpdateDialog> {
               style: AppTheme.theme.textTheme.titleMedium,
             ),
           ],
-          if (_step == _Step.ready)
+          if (_step == _Step.ready) ...[
+            const LinearProgressIndicator(
+              color: AppColors.accentColor,
+              backgroundColor: AppColors.lineColor,
+            ),
+            const SizedBox(height: Dimensions.standardSpacing),
             Text(
               AppText.updateReady,
               textAlign: TextAlign.center,
               style: AppTheme.theme.textTheme.bodyLarge,
             ),
+          ],
           if (_error case final error?)
             Padding(
               padding: const EdgeInsets.only(top: Dimensions.standardSpacing),
@@ -134,10 +143,18 @@ class _UpdateDialogState extends State<UpdateDialog> {
           setState(() => _progress = progress);
         }
       });
-      await widget.updates.install(path);
       _show(_Step.ready);
+      if (_isRefused) {
+        await widget.updates.open(path);
+      } else {
+        await widget.updates.install(path, onFailed: ({required isCancelled}) {
+          _isRefused = !isCancelled;
+          _show(_Step.offer, isCancelled ? null : AppText.updateNotInstalled);
+        });
+      }
     } catch (e) {
       Fimber.w('Update to ${_update.version}', ex: e);
+      _isRefused = path != null;
       _show(_Step.offer, path == null ? AppText.updateFailed : AppText.updateNotInstalled);
     }
   }

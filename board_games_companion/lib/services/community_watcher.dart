@@ -123,7 +123,10 @@ class CommunityWatcher with WidgetsBindingObserver {
     try {
       final versions = await _updates.findUnseenPatchNotes();
       if (versions.isNotEmpty) {
-        await _showWindow((context) => showPatchNotes(context, versions));
+        await _showWindow((context) async {
+          await showPatchNotes(context, versions);
+          await _updates.markPatchNotesAsSeen();
+        });
       }
       final update = await _updates.check();
       if (update != null && await _updates.isDue(update)) {

@@ -2690,12 +2690,12 @@ class AppText {
   static String get updateDownloadingFormat =>
       tr('Downloading, %i%% of %s MB', 'Téléchargement, %i%% de %s Mo');
   static String get updateHint => tr(
-        'Android then asks you to confirm. The first time, allow TN Dice Companion to install apps. Your games, plays and photos stay.',
-        "Android te demande ensuite de confirmer. La première fois, autorise TN Dice Companion à installer des applis. Tes jeux, tes parties et tes photos restent.",
+        "The app closes for a moment, then open it again. Your games, plays and photos stay. If Google Play Protect suggests a scan, tap \"Scan app\".",
+        "L'app se ferme un instant, rouvre-la ensuite. Tes jeux, tes parties et tes photos restent. Si Google Play Protect propose une analyse, touche « Analyser l'appli » (Scan app).",
       );
   static String get updateReady => tr(
-        'Downloaded. Confirm the installation, the app closes for a moment.',
-        "Téléchargée. Confirme l'installation, l'app se ferme un instant.",
+        "Installing. If Android asks something, agree. The app closes at the end, then open it again.",
+        "Installation en cours. Si Android te demande quelque chose, accepte. L'app se ferme à la fin, rouvre-la ensuite.",
       );
   static String get updateInstall => tr('Install', 'Installer');
   static String get updateRetry => tr('Try again', 'Réessayer');

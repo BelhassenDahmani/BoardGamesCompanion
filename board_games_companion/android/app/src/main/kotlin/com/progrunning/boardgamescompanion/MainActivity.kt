@@ -13,6 +13,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -34,19 +35,34 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tndice/updates")
-            .setMethodCallHandler { call, result ->
-                if (call.method == "install") {
+        val updates = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tndice/updates")
+        UpdateReceiver.onFailed = { isCancelled ->
+            runOnUiThread { updates.invokeMethod("failed", isCancelled) }
+        }
+        updates.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "install" -> {
+                    val file = File(call.arguments as String)
+                    thread {
+                        try {
+                            UpdateReceiver.install(applicationContext, file)
+                            runOnUiThread { result.success(null) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("install", e.message, null) }
+                        }
+                    }
+                }
+                "open" -> {
                     try {
-                        installUpdate(File(call.arguments as String))
+                        openUpdate(File(call.arguments as String))
                         result.success(null)
                     } catch (e: Exception) {
-                        result.error("install", e.message, null)
+                        result.error("open", e.message, null)
                     }
-                } else {
-                    result.notImplemented()
                 }
+                else -> result.notImplemented()
             }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tndice/screen")
             .setMethodCallHandler { call, result ->
                 if (call.method == "keepOn") {
@@ -62,7 +78,22 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun installUpdate(file: File) {
+    override fun onResume() {
+        super.onResume()
+        val installedAt = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
+        if (startedFrom == 0L) {
+            startedFrom = installedAt
+        } else if (installedAt != startedFrom) {
+            // Some phones keep the old version running after an update
+            packageManager.getLaunchIntentForPackage(packageName)?.component?.let {
+                startActivity(Intent.makeRestartActivityTask(it))
+            }
+            Runtime.getRuntime().exit(0)
+        }
+    }
+
+    /** Whichever app the user has chosen for this takes over. Only when the direct way fails. */
+    private fun openUpdate(file: File) {
         val uri = FileProvider.getUriForFile(this, "$packageName.updates", file)
         startActivity(
             Intent(Intent.ACTION_VIEW)
@@ -109,5 +140,10 @@ class MainActivity : FlutterActivity() {
             )
         }
         startActivity(intent)
+    }
+
+    private companion object {
+        /** When the version that is running was installed. */
+        var startedFrom = 0L
     }
 }

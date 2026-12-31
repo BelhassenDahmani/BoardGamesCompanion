@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.8",
+    "english": [
+      {
+        "title": "Smoother updates",
+        "text": "The app now installs its updates itself, without going through another app. A notification tells you when the new version is ready."
+      },
+      {
+        "title": "No more old window",
+        "text": "After an update, the app always opens in the new version and shows what has changed."
+      }
+    ],
+    "french": [
+      {
+        "title": "Des mises à jour plus simples",
+        "text": "L'app installe maintenant ses mises à jour elle-même, sans passer par une autre appli. Une notification te prévient quand la nouvelle version est prête."
+      },
+      {
+        "title": "Plus de vieille fenêtre",
+        "text": "Après une mise à jour, l'app s'ouvre toujours dans la nouvelle version et te montre ce qui a changé."
+      }
+    ]
+  },
+  {
     "version": "1.7",
     "english": [
       {

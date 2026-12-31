@@ -3,6 +3,7 @@
 set -uo pipefail
 APP=com.belhassen.boardgamescompanion
 DATA=/data/data/$APP/app_flutter
+NEW=$(jq -r '.[0].version' board_games_companion/assets/patch_notes.json)
 
 picture() {
   adb exec-out screencap -p > "/tmp/$1.png"
@@ -22,6 +23,7 @@ trap 'kill %1' EXIT
 adb root; sleep 5; adb wait-for-device
 adb install -r /tmp/old.apk || fail install
 adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
+adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 echo "before: $(version)"
 
 start 35
@@ -32,30 +34,19 @@ picture update_offer
 adb shell input tap 539 1811
 for _ in $(seq 1 30); do grep -q 'app.apk' /tmp/requests.txt && break; sleep 2; done
 grep -q 'app.apk' /tmp/requests.txt || fail "nothing was downloaded"
-sleep 15; picture update_installer
-tap() {
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null
-  read -r X Y < <(python3 - <<'P'
-import re
-text = open('/tmp/ui.xml', encoding='utf8').read()
-for node in re.finditer(r'text="(?:Update|Install|UPDATE|INSTALL)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', text):
-    left, top, right, bottom = map(int, node.groups())
-    print((left + right) // 2, (top + bottom) // 2)
-    break
-P
-)
-  [ -n "${X:-}" ] && adb shell input tap "$X" "$Y"
-}
-tap || fail "Android hasn't asked"
-for _ in $(seq 1 30); do [ "$(version)" = versionCode=2 ] && break; sleep 3; done
+sleep 5; picture update_installing
+for _ in $(seq 1 40); do [ "$(version)" = versionCode=2 ] && break; sleep 3; done
 echo "after: $(version)"
 [ "$(version)" = versionCode=2 ] || fail "not updated"
 
-echo "--- patch notes after the update"
-# The window of Android stays until somebody closes it
-adb shell input keyevent BACK; sleep 2; adb shell input keyevent HOME; sleep 2
-adb shell am force-stop $APP
-adb shell rm -f $DATA/patch_notes.txt
+echo "--- back in the app, the way a user would"
+sleep 5; picture update_done
+adb shell dumpsys notification --noredact | grep -q "The update is done" || fail "no notification"
 start 35; picture update_patch_notes
-adb shell ls $DATA | grep patch_notes || fail "no patch notes"
+adb logcat -d | grep -E 'Force finishing|Killing .*boardgames' | tail -5
+adb shell input tap 539 2168; sleep 5; picture update_home
+adb shell cat $DATA/patch_notes.txt; echo
+[ "$(adb shell cat $DATA/patch_notes.txt)" = "$NEW" ] || fail "the patch notes weren't closed, or weren't there"
+
+adb logcat -d | grep -i 'AndroidRuntime.*FATAL' && fail "crash"
 echo "ALL GOOD"

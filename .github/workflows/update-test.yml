@@ -38,11 +38,11 @@ jobs:
             cp build/app/outputs/flutter-apk/app-release.apk "$3"
           }
           mkdir -p /tmp/server/latest/download /tmp/server/download
-          build 1.6 1 /tmp/old.apk
-          build 1.7 2 /tmp/server/download/app.apk
+          build "$(jq -r '.[1].version' assets/patch_notes.json)" 1 /tmp/old.apk
+          build "$(jq -r '.[0].version' assets/patch_notes.json)" 2 /tmp/server/download/app.apk
           jq --argjson size "$(stat -c %s /tmp/server/download/app.apk)" \
             --arg sha256 "$(sha256sum /tmp/server/download/app.apk | cut -d ' ' -f 1)" \
-            '{version: "1.7", build: 2, url: "http://10.0.2.2:8000/download/app.apk", $size, $sha256, patchNotes: .[0]}' \
+            '{version: .[0].version, build: 2, url: "http://10.0.2.2:8000/download/app.apk", $size, $sha256, patchNotes: .[0]}' \
             assets/patch_notes.json > /tmp/server/latest/download/version.json
       - name: Allow the emulator to use the processor
         run: |

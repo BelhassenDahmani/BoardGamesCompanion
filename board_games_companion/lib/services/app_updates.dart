@@ -19,7 +19,7 @@ import 'file_service.dart';
 
 /// Finds new versions of the app, which .github/workflows/publish.yml puts on GitHub.
 ///
-/// Android only installs an update that was signed with the same key, and asks the user first.
+/// Android only installs an update that was signed with the same key.
 @singleton
 class AppUpdates {
   AppUpdates(this._fileService, this._center);
@@ -155,8 +155,19 @@ class AppUpdates {
   Future<bool> _isComplete(File file, AppUpdate update) async =>
       (await sha256.bind(file.openRead()).first).toString() == update.sha256;
 
-  /// Android takes over from here. The app closes when the user agrees.
-  Future<void> install(String path) => _channel.invokeMethod('install', path);
+  /// The app closes when everything goes well. Android may ask the user before that, and
+  /// [onFailed] tells whether it was them who has cancelled.
+  Future<void> install(String path, {void Function({required bool isCancelled})? onFailed}) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'failed') {
+        onFailed?.call(isCancelled: call.arguments == true);
+      }
+    });
+    return _channel.invokeMethod('install', path);
+  }
+
+  /// The way of a downloaded file, in case the phone doesn't accept the other one.
+  Future<void> open(String path) => _channel.invokeMethod('open', path);
 
   // ------------------------------------------------------------------ patch notes
 
@@ -167,7 +178,7 @@ class AppUpdates {
           .toList();
 
   /// What has changed since the user has last opened the app. Empty after the first installation,
-  /// and only once after an update.
+  /// and once [markPatchNotesAsSeen] was called.
   Future<List<PatchNotes>> findUnseenPatchNotes() async {
     final info = await PackageInfo.fromPlatform();
     final file = File(await _fileService.createDocumentsFilePath(_notesFileName));
@@ -176,11 +187,11 @@ class AppUpdates {
       return const [];
     }
 
-    await file.writeAsString(info.version, flush: true);
     // Versions before 1.6 haven't left a file
     final isNew = seenVersion == null &&
         (info.installTime == null || info.installTime == info.updateTime);
     if (isNew) {
+      await markPatchNotesAsSeen();
       return const [];
     }
 
@@ -188,4 +199,8 @@ class AppUpdates {
         .takeWhile((notes) => notes.version != seenVersion)
         .toList();
   }
+
+  Future<void> markPatchNotesAsSeen() async =>
+      File(await _fileService.createDocumentsFilePath(_notesFileName))
+          .writeAsString((await PackageInfo.fromPlatform()).version, flush: true);
 }
