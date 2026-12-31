@@ -17,6 +17,7 @@ import '../../models/player_profile_statistics.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/player/player_title.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import 'play_details_page.dart';
@@ -65,14 +66,14 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text(
-            widget.opponent == null
+          title: PlayerTitle.of(
+            [widget.player, if (widget.opponent != null) widget.opponent!],
+            title: widget.opponent == null
                 ? sprintf(AppText.playerPlaysPageTitleFormat, [widget.player.name ?? ''])
                 : sprintf(
                     AppText.playerPlaysPageTogetherTitleFormat,
                     [widget.player.name ?? '', widget.opponent!.name ?? ''],
                   ),
-            style: AppTheme.titleTextStyle,
           ),
           actions: [
             // Friends of friends aren't ranked

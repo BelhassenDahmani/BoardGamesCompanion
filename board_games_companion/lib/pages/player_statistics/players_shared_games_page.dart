@@ -5,7 +5,6 @@ import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
-import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
@@ -14,6 +13,7 @@ import '../../models/play_stats_filter.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/player/player_title.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import 'player_plays_page.dart';
@@ -64,9 +64,9 @@ class _PlayersSharedGamesPageState extends State<PlayersSharedGamesPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text(
-            sprintf(AppText.sharedGamesPageTitleFormat, [_playerName, _opponentName]),
-            style: AppTheme.titleTextStyle,
+          title: PlayerTitle.of(
+            [widget.player, widget.opponent],
+            title: sprintf(AppText.sharedGamesPageTitleFormat, [_playerName, _opponentName]),
           ),
         ),
         body: SafeArea(

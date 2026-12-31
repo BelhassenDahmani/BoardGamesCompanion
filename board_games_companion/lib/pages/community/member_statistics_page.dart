@@ -15,6 +15,7 @@ import '../../widgets/common/loading_indicator_widget.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
+import '../../widgets/player/player_title.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import '../collections/friend_collection_tab.dart';
 import '../player_statistics/player_statistics_view_model.dart';
@@ -50,7 +51,10 @@ class MemberStatisticsPage extends StatelessWidget {
         initialIndex: hasCollection && !opensCollection ? 1 : 0,
         child: Scaffold(
           appBar: AppBar(
-            title: Text(user.name, style: AppTheme.titleTextStyle),
+            title: PlayerTitle(
+              title: user.name,
+              avatars: [CommunityUserAvatar(user: user, size: PlayerTitle.avatarSize)],
+            ),
             bottom: SectionTabBar(
               titles: [
                 if (hasCollection) AppText.collectionTab,

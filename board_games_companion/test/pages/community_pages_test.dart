@@ -935,6 +935,10 @@ void main() {
     // Not on this phone
     when(() => server.data.playthroughsStore.finishedPlaythroughs).thenReturn(const []);
     await pump(tester, page);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.byType(CommunityUserAvatar)),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Azul').first);
     await settle(tester);
     expect(find.byType(PlayDetailsPage), findsOneWidget);

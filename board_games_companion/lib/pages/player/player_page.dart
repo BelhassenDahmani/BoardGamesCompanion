@@ -24,6 +24,7 @@ import '../../widgets/common/section_tab_bar.dart';
 import '../../widgets/elevated_container.dart';
 import '../../widgets/player/player_image.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
+import '../../widgets/player/player_title.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player/player_statistics_tabs.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
@@ -109,11 +110,12 @@ class PlayerPageState extends BasePageState<PlayerPage> with SingleTickerProvide
           appBar: AppBar(
             title: Observer(
               builder: (_) {
-                return Text(
-                  widget.viewModel.playerHasName
+                final player = widget.viewModel.playerWorkingCopy;
+                return PlayerTitle.of(
+                  [if (widget.viewModel.playerHasName && player != null) player],
+                  title: widget.viewModel.playerHasName
                       ? widget.viewModel.playerName!
                       : AppText.newPlayerPageTitle,
-                  style: AppTheme.titleTextStyle,
                 );
               },
             ),

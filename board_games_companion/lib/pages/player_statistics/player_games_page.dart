@@ -3,7 +3,6 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_text.dart';
-import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../extensions/int_extensions.dart';
 import '../../extensions/string_extensions.dart';
@@ -15,6 +14,7 @@ import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/coop_icon.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/player/player_title.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import 'player_plays_page.dart';
@@ -59,9 +59,9 @@ class _PlayerGamesPageState extends State<PlayerGamesPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text(
-            sprintf(AppText.playerGamesPageTitleFormat, [widget.player.name ?? '']),
-            style: AppTheme.titleTextStyle,
+          title: PlayerTitle.of(
+            [widget.player],
+            title: sprintf(AppText.playerGamesPageTitleFormat, [widget.player.name ?? '']),
           ),
         ),
         body: SafeArea(
