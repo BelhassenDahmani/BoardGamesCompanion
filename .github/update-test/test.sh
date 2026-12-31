@@ -52,6 +52,8 @@ echo "after: $(version)"
 [ "$(version)" = versionCode=2 ] || fail "not updated"
 
 echo "--- patch notes after the update"
+# The window of Android stays until somebody closes it
+adb shell input keyevent BACK; sleep 2; adb shell input keyevent HOME; sleep 2
 adb shell am force-stop $APP
 adb shell rm -f $DATA/patch_notes.txt
 start 35; picture update_patch_notes
