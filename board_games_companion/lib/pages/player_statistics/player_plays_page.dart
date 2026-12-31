@@ -11,7 +11,6 @@ import '../../common/dimensions.dart';
 import '../../extensions/int_extensions.dart';
 import '../../extensions/string_extensions.dart';
 import '../../models/hive/player.dart';
-import '../../models/navigation/edit_playthrough_page_arguments.dart';
 import '../../models/navigation/player_statistics_page_arguments.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
@@ -20,7 +19,7 @@ import '../../widgets/common/bgc_search_field.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
-import '../edit_playthrough/edit_playthrough_page.dart';
+import 'play_details_page.dart';
 import 'player_statistics_view_model.dart';
 import 'players_ranking_page.dart';
 
@@ -219,16 +218,13 @@ class _PlayerPlaysPageState extends State<PlayerPlaysPage> {
               ? AppText.playerPlaysWon
               : AppText.playerPlaysLost,
       valueColor: (result?.isWin ?? false) ? AppColors.greenColor : AppColors.redColor,
-      onTap: play.boardGame == null || widget.viewModel.isElsewhere
+      onTap: play.boardGame == null
           ? null
-          : () => Navigator.pushNamed(
+          : () => openPlay(
                 context,
-                EditPlaythroughPage.pageRoute,
-                arguments: EditPlaythroughPageArguments(
-                  playthroughId: play.playthrough.id,
-                  boardGameId: play.boardGame!.id,
-                  goBackPageRoute: PlayerPlaysPage.pageRoute,
-                ),
+                widget.viewModel,
+                play,
+                goBackPageRoute: PlayerPlaysPage.pageRoute,
               ),
     );
   }

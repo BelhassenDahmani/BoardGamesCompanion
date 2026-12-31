@@ -117,7 +117,7 @@ String _gameKeyOf(SharedPlay play) => play.gameName.trim().toLowerCase();
 
 /// Shared plays in the shape that the statistics are calculated from. Nothing is stored.
 class ConvertedSharedPlays {
-  ConvertedSharedPlays(Iterable<SharedPlay> plays) {
+  ConvertedSharedPlays(Iterable<SharedPlay> plays) : _plays = plays.toList() {
     final gameIds = <String, String>{};
     final uniquePlays = withoutDuplicates(plays);
     for (final MapEntry(key: name, value: plays) in groupBy(uniquePlays, _gameKeyOf).entries) {
@@ -132,12 +132,31 @@ class ConvertedSharedPlays {
     }
   }
 
+  /// With the duplicates.
+  final List<SharedPlay> _plays;
   final Map<String, bool> _isLowestByName = {};
   final Map<String, Player> playersById = {};
   final List<Playthrough> playthroughs = [];
   final List<Score> scores = [];
   final Map<String, BoardGameDetails> boardGamesById = {};
   final Map<String, String> firstPlayerIds = {};
+
+  SharedPlay? _playOf(String id) => _plays.firstWhereOrNull((play) => play.id == id);
+
+  String? recorderIdOf(String id) => _playOf(id)?.recorderId;
+
+  /// The id that the play has on the phone of the user, who may have recorded it as well.
+  String? recordedPlayId(String id, String userId) {
+    final play = _playOf(id);
+    if (play == null || play.recorderId == userId) {
+      return play?.playId;
+    }
+
+    final key = _keyOf(play);
+    return _plays
+        .firstWhereOrNull((other) => other.recorderId == userId && _keyOf(other) == key)
+        ?.playId;
+  }
 
   void _add(SharedPlay play, String gameId) {
     final playerIds = <String>[];

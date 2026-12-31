@@ -1,3 +1,7 @@
+import 'package:board_games_companion/utilities/shared_plays_converter.dart';
+import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
+import 'package:board_games_companion/pages/player_statistics/play_details_page.dart';
+import 'package:board_games_companion/models/play_stats_filter.dart';
 import 'package:board_games_companion/common/app_language.dart';
 import 'package:board_games_companion/pages/playthroughs/move_game_section.dart';
 import 'package:board_games_companion/pages/community/community_settings_page.dart';
@@ -124,6 +128,7 @@ void main() {
       ..pictureId = 'picture';
     await signedInServer.store.signIn('alex@example.com', 'password');
     await signedInServer.store.loadCommunity(FakeCommunityServer.communityId);
+    await signedInServer.playsStore.load(FakeCommunityServer.communityId);
     final nyx =
         signedInServer.ownersStore.ofUser(signedInServer.store.user(FakeCommunityServer.blakeId)!);
     await signedInServer.ownersStore.setOwners(ExpansionsTestData.settlers, [nyx]);
@@ -509,6 +514,20 @@ void main() {
           ),
       800
     ),
+    'play_details': (
+      () {
+        final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(
+          signedInServer.playsStore.of(FakeCommunityServer.communityId)!.plays,
+        ));
+        final player = viewModel.player(FakeCommunityServer.alexId)!;
+        return PlayDetailsPage(
+          viewModel: viewModel,
+          play: viewModel.plays(player, const PlayStatsFilter()).first,
+          communityStore: signedInServer.store,
+        );
+      },
+      600
+    ),
     'nyx_stats': (
       () => CommunityDetailsPage(
             store: signedInServer.store,
@@ -738,6 +757,7 @@ void main() {
   };
 
   const frenchPages = [
+    'play_details',
     'start_empty',
     'start_drawer',
     'player_stats',

@@ -127,6 +127,28 @@ void main() {
       expect(standing.previousChampion!.user.id, 'a');
     });
 
+    test('GIVEN the same play on two phones WHEN looking for mine THEN it is found', () {
+      final original = play(0, 'a');
+      final copy = SharedPlay(
+        recorderId: 'other',
+        playId: 'copy',
+        gameId: 'x',
+        gameName: original.gameName,
+        imageUrl: null,
+        isCoop: false,
+        isLowest: false,
+        playedAt: original.playedAt,
+        duration: original.duration,
+        players: original.players,
+      );
+      final converted = ConvertedSharedPlays([original, copy]);
+      expect(converted.playthroughs, hasLength(1));
+      final id = converted.playthroughs.single.id;
+      expect(converted.recordedPlayId(id, 'other'), 'copy');
+      expect(converted.recordedPlayId(id, original.recorderId), original.playId);
+      expect(converted.recordedPlayId(id, 'nobody'), isNull);
+    });
+
     test('GIVEN phones that disagree WHEN converting THEN the order of the plays is not important',
         () {
       SharedPlay lowest(SharedPlay play) => SharedPlay(

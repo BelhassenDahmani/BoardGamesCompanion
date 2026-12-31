@@ -38,6 +38,9 @@ typedef PlayedGame = ({
   DateTime lastTimePlayed,
 });
 
+/// How somebody did in a play. They have no name when they aren't in the community.
+typedef PlayScore = ({Player? player, PlayResult? result, String? points, bool isFirst});
+
 /// Where the statistics are calculated from.
 abstract class _PlaysSource {
   Iterable<Player> get players;
@@ -164,6 +167,19 @@ class PlayerStatisticsViewModel {
       : _extrasStore = null,
         _source = _SharedSource(plays),
         isElsewhere = true;
+
+  /// Whose phone the play comes from, only known for shared plays.
+  String? recorderIdOf(String playId) => switch (_source) {
+        final _SharedSource source => source._plays.recorderIdOf(playId),
+        _ => null,
+      };
+
+  /// The id of a shared play on the phone of the user. Null when only others have recorded it.
+  String? recordedPlayId(String playId, String? userId) => switch (_source) {
+        final _SharedSource source when userId != null =>
+          source._plays.recordedPlayId(playId, userId),
+        _ => null,
+      };
 
   /// Null for shared plays, the extras are about the ones on this phone.
   final PlayerExtrasStore? _extrasStore;
@@ -395,6 +411,24 @@ class PlayerStatisticsViewModel {
             : scores.firstWhereOrNull((score) => score.playerId == player.id)?.scoreFormatted,
       );
     }).toList();
+  }
+
+  /// Everybody who took part, the best first.
+  List<PlayScore> scoresOf(PlayerPlay play) {
+    final playthroughId = play.playthrough.id;
+    final scores =
+        _source.scores.where((score) => score.playthroughId == playthroughId).toList();
+    final playersById = _source.playersById;
+    return play.playthrough.playerIds
+        .map((playerId) => (
+              player: playersById[playerId],
+              result: calculatePlayResult(playerId, scores, play.boardGame),
+              points: scores
+                  .firstWhereOrNull((score) => score.playerId == playerId)
+                  ?.scoreFormatted,
+              isFirst: _source.firstPlayerIds[playthroughId] == playerId,
+            ))
+        .sortedBy<num>((score) => score.result?.place ?? play.playthrough.playerIds.length + 1);
   }
 
   PlayerProfileStatistics? _calculate(Player player, List<Playthrough> playthroughs) =>

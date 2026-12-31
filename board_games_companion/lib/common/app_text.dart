@@ -2621,4 +2621,10 @@ class AppText {
         'This deletes your imported games and the history of their plays. A backup is made first, you will find it below.',
         "Cela supprime tes jeux importés et l'historique de leurs parties. Une sauvegarde est faite avant, tu la trouveras plus bas.",
       );
+  static String get playDetailsRecordedByFormat => tr(
+        'Recorded by %s, on whose phone it can be changed.',
+        'Notée par %s. Elle ne peut être modifiée que sur son téléphone.',
+      );
+  static String get playDetailsOtherPlayer => tr('Another player', 'Autre joueur');
+  static String get playDetailsWentFirst => tr('Went first', 'A commencé');
 }

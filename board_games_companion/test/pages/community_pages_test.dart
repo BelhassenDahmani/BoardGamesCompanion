@@ -1,3 +1,11 @@
+import 'package:board_games_companion/utilities/shared_plays_converter.dart';
+import 'package:board_games_companion/stores/playthroughs_store.dart';
+import 'package:board_games_companion/stores/community_store.dart';
+import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
+import 'package:board_games_companion/pages/player_statistics/play_details_page.dart';
+import 'package:board_games_companion/pages/edit_playthrough/edit_playthrough_page.dart';
+import 'package:board_games_companion/models/play_stats_filter.dart';
+import 'package:board_games_companion/models/navigation/edit_playthrough_page_arguments.dart';
 import 'package:board_games_companion/widgets/common/bgc_search_field.dart';
 import 'package:board_games_companion/widgets/player_statistics/player_statistics_row.dart';
 import 'package:board_games_companion/stores/community_plays_store.dart';
@@ -839,6 +847,52 @@ void main() {
     await tester.tap(find.text('Brass').last);
     await settle(tester);
     expect(pushedRoutes.last.name, PlayerPlaysPage.pageRoute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN shared plays WHEN tapping one THEN its details open', (tester) async {
+    await signIn(tester);
+    await tester.runAsync(() => server.playsStore.load(FakeCommunityServer.communityId));
+    final viewModel = PlayerStatisticsViewModel.shared(
+      ConvertedSharedPlays(server.playsStore.of(FakeCommunityServer.communityId)!.plays),
+    );
+    final alex = viewModel.player(FakeCommunityServer.alexId)!;
+    final page = PlayerPlaysPage(viewModel: viewModel, player: alex);
+    getIt
+      ..registerSingleton<CommunityStore>(server.store)
+      ..registerSingleton<PlaythroughsStore>(server.data.playthroughsStore)
+      ..registerSingleton<BoardGamesStore>(server.data.boardGamesStore);
+    addTearDown(() async {
+      await getIt.unregister<CommunityStore>();
+      await getIt.unregister<PlaythroughsStore>();
+      await getIt.unregister<BoardGamesStore>();
+    });
+
+    // Not on this phone
+    when(() => server.data.playthroughsStore.finishedPlaythroughs).thenReturn(const []);
+    await pump(tester, page);
+    await tester.tap(find.text('Azul').first);
+    await settle(tester);
+    expect(find.byType(PlayDetailsPage), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text(AppText.playDetailsOtherPlayer), findsOneWidget);
+    expect(find.text(AppText.playDetailsWentFirst), findsOneWidget);
+    expect(find.text('1 h 30 min'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
+
+    // On this phone it can be changed
+    final boardGame = server.data.boardGamesStore.allBoardGames.first;
+    final play = viewModel.plays(alex, const PlayStatsFilter()).first.playthrough;
+    when(() => server.data.playthroughsStore.finishedPlaythroughs).thenReturn([
+      play.copyWith(id: 'play0', boardGameId: boardGame.id),
+    ]);
+    await tester.tap(find.text('Brass').first);
+    await settle(tester);
+    expect(pushedRoutes.last.name, EditPlaythroughPage.pageRoute);
+    final arguments = pushedRoutes.last.arguments! as EditPlaythroughPageArguments;
+    expect(arguments.playthroughId, 'play0');
+    expect(arguments.boardGameId, boardGame.id);
     expect(tester.takeException(), isNull);
   });
 
