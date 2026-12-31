@@ -536,6 +536,18 @@ void main() {
       },
       600
     ),
+    'shared_plays': (
+      () {
+        final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(
+          signedInServer.playsStore.of(FakeCommunityServer.communityId)!.plays,
+        ));
+        return PlayerPlaysPage(
+          viewModel: viewModel,
+          player: viewModel.player(FakeCommunityServer.alexId)!,
+        );
+      },
+      800
+    ),
     'nyx_stats': (
       () => CommunityDetailsPage(
             store: signedInServer.store,
@@ -766,6 +778,7 @@ void main() {
 
   const frenchPages = [
     'play_details',
+    'shared_plays',
     'history_import',
     'start_empty',
     'start_drawer',
@@ -865,6 +878,10 @@ void main() {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
             await tester.pump(const Duration(milliseconds: 400));
           }
+        }
+        if (page.key.startsWith('shared_plays')) {
+          await tester.tap(find.text(AppText.playSearchFilters));
+          await tester.pumpAndSettle();
         }
         if (page.key == 'shelf') {
           for (final text in [AppText.photosFromGallery, AppText.shelfRead]) {

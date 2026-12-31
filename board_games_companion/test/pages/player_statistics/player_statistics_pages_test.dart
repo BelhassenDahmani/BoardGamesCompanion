@@ -24,6 +24,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../mocks/app_fonts.dart';
 import '../../mocks/player_statistics_test_data.dart';
+import 'package:board_games_companion/widgets/player_statistics/player_statistics_row.dart';
 import 'package:board_games_companion/widgets/player/player_profile_statistics_section.dart';
 
 void main() {
@@ -164,6 +165,23 @@ void main() {
       final arguments = pushedRoutes.single.arguments! as EditPlaythroughPageArguments;
       expect(pushedRoutes.single.name, EditPlaythroughPage.pageRoute);
       expect(arguments.playthroughId, 'play0');
+    });
+
+    testWidgets('WHEN sorting plays by score THEN the best ones of the player come first',
+        (tester) async {
+      await pump(tester, PlayerPlaysPage(viewModel: data.viewModel, player: alex));
+      await tester.tap(find.text(AppText.playsSortNewest));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppText.playsSortHighestScore).last);
+      await tester.pumpAndSettle();
+      final points = tester
+          .widgetList<PlayerStatisticsRow>(find.byType(PlayerStatisticsRow))
+          .map((row) => RegExp(r'(\d+) pts').firstMatch(row.subtitle!)?.group(1))
+          .nonNulls
+          .map(int.parse)
+          .toList();
+      expect(points.length, greaterThan(1));
+      expect(points, [...points]..sort((score, otherScore) => otherScore.compareTo(score)));
     });
 
     testWidgets('WHEN searching for a game THEN only matching games are listed', (tester) async {

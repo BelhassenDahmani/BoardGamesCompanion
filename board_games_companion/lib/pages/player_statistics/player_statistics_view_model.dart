@@ -2,12 +2,15 @@ import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../common/app_text.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/hive/player.dart';
 import '../../models/hive/playthrough.dart';
 import '../../models/hive/score.dart';
 import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
+import '../../models/player_score.dart';
+import '../../models/playthroughs/playthrough_details.dart';
 import '../../stores/board_games_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../stores/players_store.dart';
@@ -17,6 +20,7 @@ import '../../utilities/bgg_play_converter.dart';
 import '../../utilities/period_review_calculator.dart';
 import '../../utilities/player_statistics_calculator.dart';
 import '../../utilities/shared_plays_converter.dart';
+import '../plays/board_game_playthrough.dart';
 
 /// How often two players have played a game, together and in total.
 ///
@@ -411,6 +415,30 @@ class PlayerStatisticsViewModel {
             : scores.firstWhereOrNull((score) => score.playerId == player.id)?.scoreFormatted,
       );
     }).toList();
+  }
+
+  /// The [plays] with everybody's scores, to search through them.
+  List<BoardGamePlaythrough> withScores(List<PlayerPlay> plays) {
+    final scoresByPlaythroughId =
+        groupBy(_source.scores, (Score score) => score.playthroughId);
+    final playersById = _source.playersById;
+    return [
+      for (final PlayerPlay(:playthrough, :boardGame) in plays)
+        BoardGamePlaythrough(
+          playthrough: PlaythroughDetails(
+            playthrough: playthrough,
+            playerScores: [
+              for (final score in scoresByPlaythroughId[playthrough.id] ?? <Score>[])
+                PlayerScore(player: playersById[score.playerId], score: score),
+            ],
+          ),
+          boardGameDetails: boardGame ??
+              BoardGameDetails(
+                id: playthrough.boardGameId,
+                name: AppText.playerPlaysRemovedGame,
+              ),
+        ),
+    ];
   }
 
   /// Everybody who took part, the best first.

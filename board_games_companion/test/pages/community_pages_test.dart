@@ -857,7 +857,9 @@ void main() {
     final data = server.data;
     final playersById = <String, Player>{};
     final playthroughs = <Playthrough>[];
-    final games = {for (final game in data.boardGamesStore.allBoardGames) game.id: game};
+    final games = ObservableMap.of(
+      {for (final game in data.boardGamesStore.allBoardGames) game.id: game},
+    );
     registerFallbackValue(PlayerStatisticsTestData.alex);
     registerFallbackValue(games.values.first);
     registerFallbackValue(DateTime(2020));
@@ -939,6 +941,14 @@ void main() {
       find.descendant(of: find.byType(AppBar), matching: find.byType(CommunityUserAvatar)),
       findsOneWidget,
     );
+    // The same filters as for the plays on this phone, except for what isn't shared
+    await tester.tap(find.text(AppText.playSearchFilters));
+    await settle(tester);
+    expect(find.text(AppText.playSearchWinner), findsOneWidget);
+    expect(find.text(AppText.playSearchAddPlayer), findsOneWidget);
+    expect(find.text(AppText.playSearchWithNotes), findsNothing);
+    await tester.tap(find.text(AppText.playSearchFilters));
+    await settle(tester);
     await tester.tap(find.text('Azul').first);
     await settle(tester);
     expect(find.byType(PlayDetailsPage), findsOneWidget);

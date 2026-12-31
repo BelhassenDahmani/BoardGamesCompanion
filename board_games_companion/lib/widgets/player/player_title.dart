@@ -44,14 +44,18 @@ class PlayerTitle extends StatelessWidget {
 
 /// The photo on this phone, then the one of the account, then the first letter of the name.
 class PlayerTitleAvatar extends StatelessWidget {
-  const PlayerTitleAvatar({required this.player, super.key});
+  const PlayerTitleAvatar({
+    required this.player,
+    this.size = PlayerTitle.avatarSize,
+    super.key,
+  });
 
   final Player player;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Observer(
         builder: (_) {
-          const size = PlayerTitle.avatarSize;
           final imageUri = player.avatarImageUri;
           if (imageUri.isNotEmpty && imageUri != Constants.defaultAvatartAssetsPath) {
             return ClipOval(
@@ -59,7 +63,7 @@ class PlayerTitleAvatar extends StatelessWidget {
                 dimension: size,
                 child: PlayerImage(
                   imageUri: imageUri,
-                  avatarImageSize: const Size.square(size),
+                  avatarImageSize: Size.square(size),
                 ),
               ),
             );

@@ -9,6 +9,7 @@ import '../../models/hive/board_game_details.dart';
 import '../../models/hive/player.dart';
 import '../../models/play_search.dart';
 import '../common/bgc_search_field.dart';
+import '../player/player_title.dart';
 import 'play_stats_filter_bar.dart';
 import 'player_statistics_row.dart';
 import 'search_selection_page.dart';
@@ -24,6 +25,11 @@ class PlaySearchBar extends StatefulWidget {
     this.playedGames = const [],
     this.firstYear,
     this.hasGameFilter = true,
+    this.hasNotesAndExpansions = true,
+    this.moreFilters = const [],
+    this.numberOfMoreFilters = 0,
+    this.onCleared,
+    this.summary,
     super.key,
   });
 
@@ -36,6 +42,19 @@ class PlaySearchBar extends StatefulWidget {
   final int? firstYear;
   final bool hasGameFilter;
 
+  /// Shared plays have neither.
+  final bool hasNotesAndExpansions;
+
+  /// Filters that aren't part of the [search], with how many of them are active.
+  final List<Widget> moreFilters;
+  final int numberOfMoreFilters;
+
+  /// Called together with [onChanged] when all filters are removed.
+  final VoidCallback? onCleared;
+
+  /// Replaces the number of plays below the filters.
+  final String? summary;
+
   @override
   State<PlaySearchBar> createState() => _PlaySearchBarState();
 }
@@ -45,6 +64,8 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
   bool _isExpanded = false;
 
   PlaySearch get _search => widget.search;
+  int get _numberOfFilters => _search.numberOfFilters + widget.numberOfMoreFilters;
+  bool get _isActive => _search.isActive || widget.numberOfMoreFilters > 0;
 
   @override
   void dispose() {
@@ -72,10 +93,10 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
                 InkWell(
                   onTap: () => setState(() => _isExpanded = !_isExpanded),
                   child: StatsFilterChip(
-                    label: _search.numberOfFilters == 0
+                    label: _numberOfFilters == 0
                         ? AppText.playSearchFilters
-                        : sprintf(AppText.playSearchFiltersFormat, [_search.numberOfFilters]),
-                    isActive: _search.numberOfFilters > 0,
+                        : sprintf(AppText.playSearchFiltersFormat, [_numberOfFilters]),
+                    isActive: _numberOfFilters > 0,
                     icon: _isExpanded ? AppIcons.fold : AppIcons.filters,
                   ),
                 ),
@@ -85,10 +106,11 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
                   options: {for (final sort in PlaysSort.values) sort: playsSortLabel(sort)},
                   onSelected: (sort) => widget.onChanged(_search.copyWith(sort: sort)),
                 ),
-                if (_search.isActive)
+                if (_isActive)
                   InkWell(
                     onTap: () {
                       _searchController.clear();
+                      widget.onCleared?.call();
                       widget.onChanged(PlaySearch(sort: _search.sort));
                     },
                     child: StatsFilterChip(
@@ -115,12 +137,13 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
             child: Text(
               widget.numberOfResults == 0
                   ? AppText.playStatsNoResults
-                  : _search.isActive
-                      ? sprintf(
-                          AppText.playSearchResultsFormat,
-                          [widget.numberOfResults, formatPlays(widget.numberOfPlays)],
-                        )
-                      : formatPlays(widget.numberOfPlays),
+                  : widget.summary ??
+                      (_isActive
+                          ? sprintf(
+                              AppText.playSearchResultsFormat,
+                              [widget.numberOfResults, formatPlays(widget.numberOfPlays)],
+                            )
+                          : formatPlays(widget.numberOfPlays)),
               style: AppTheme.theme.textTheme.titleMedium,
             ),
           ),
@@ -171,17 +194,20 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
               icon: AppIcons.trophy,
             ),
           ),
-        _toggle(
-          AppText.playSearchWithExpansions,
-          isActive: _search.isOnlyWithExpansions,
-          toggled: () =>
-              _search.copyWith(isOnlyWithExpansions: !_search.isOnlyWithExpansions),
-        ),
-        _toggle(
-          AppText.playSearchWithNotes,
-          isActive: _search.isOnlyWithNotes,
-          toggled: () => _search.copyWith(isOnlyWithNotes: !_search.isOnlyWithNotes),
-        ),
+        if (widget.hasNotesAndExpansions) ...[
+          _toggle(
+            AppText.playSearchWithExpansions,
+            isActive: _search.isOnlyWithExpansions,
+            toggled: () =>
+                _search.copyWith(isOnlyWithExpansions: !_search.isOnlyWithExpansions),
+          ),
+          _toggle(
+            AppText.playSearchWithNotes,
+            isActive: _search.isOnlyWithNotes,
+            toggled: () => _search.copyWith(isOnlyWithNotes: !_search.isOnlyWithNotes),
+          ),
+        ],
+        ...widget.moreFilters,
       ];
 
   String? get _winnerName {
@@ -223,7 +249,7 @@ class _PlaySearchBarState extends State<PlaySearchBar> {
             searchHint: AppText.playerPageSearchHintText,
             items: players,
             nameOf: (player) => player.name ?? '',
-            leadingOf: (player) => PlayerStatisticsAvatar(player: player),
+            leadingOf: (player) => PlayerTitleAvatar(player: player, size: 40),
           ),
         ),
       );
