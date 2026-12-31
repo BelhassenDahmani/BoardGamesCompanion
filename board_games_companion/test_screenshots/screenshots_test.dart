@@ -289,6 +289,7 @@ void main() {
     'friends_games': (() => Scaffold(body: createCollectionsPage(friendsGames, players: const [Player(id: 'sami', name: 'Sami')])), 650),
     'my_games': (() => Scaffold(body: createCollectionsPage(expansions)), 650),
     'picker': (() => const FingerPickerPage(), 700),
+    'picker_first': (() => const FingerPickerPage(players: PlayTestData.players), 700),
     'bgg_import': (
       () => BggImportPage(
             player: blake,
@@ -1003,6 +1004,13 @@ void main() {
         for (final (index, position)
             in const [Offset(90, 260), Offset(300, 330), Offset(110, 520), Offset(290, 590)]
                 .indexed) {
+          await tester.startGesture(position, pointer: 20 + index);
+        }
+        await tester.pump(FingerPickerPage.holdDuration);
+        await tester.pump(const Duration(milliseconds: 400));
+      } else if (page.key == 'picker_first') {
+        for (final (index, position)
+            in const [Offset(90, 200), Offset(300, 270), Offset(150, 420)].indexed) {
           await tester.startGesture(position, pointer: 20 + index);
         }
         await tester.pump(FingerPickerPage.holdDuration);

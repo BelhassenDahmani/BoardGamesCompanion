@@ -5,12 +5,28 @@
       {
         "title": "Export to BG Stats without doubles",
         "text": "Pick your backup of BG Stats, and the app compares both: it recognises players and games, and leaves out the plays that BG Stats has already. You can check and change everything before you send it."
+      },
+      {
+        "title": "Play the games of the community",
+        "text": "Log a game now also offers the games of the other members, and a game of the community has \"Play now\" in its menu."
+      },
+      {
+        "title": "Who starts?",
+        "text": "Draw the first player with your fingers right before you start the game, on the page to log it."
       }
     ],
     "french": [
       {
         "title": "Export vers BG Stats sans doublons",
         "text": "Choisis ta sauvegarde BG Stats, et l'appli compare les deux : elle reconnaît les joueurs et les jeux, et laisse de côté les parties que BG Stats a déjà. Tu peux tout vérifier et corriger avant l'envoi."
+      },
+      {
+        "title": "Jouer aux jeux de la communauté",
+        "text": "« Log game » propose aussi les jeux des autres membres, et chaque jeu de la communauté a « Lancer une partie » dans son menu."
+      },
+      {
+        "title": "Qui commence ?",
+        "text": "Tire le premier joueur au doigt juste avant de lancer la partie, sur la même page."
       }
     ]
   },

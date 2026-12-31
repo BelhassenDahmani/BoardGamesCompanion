@@ -14,6 +14,7 @@ import '../../models/community/community_models.dart';
 import '../../models/community/game_champion.dart';
 import '../../models/hive/player.dart';
 import '../../models/home_community.dart';
+import '../../models/navigation/play_now_arguments.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
@@ -646,6 +647,11 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
           : ChampionRow(champion: champion, playsStore: widget.playsStore),
       [
         MenuOption(
+          value: () => _play(game),
+          title: AppText.communityPlayGame,
+          icon: AppIcons.play,
+        ),
+        MenuOption(
           value: () => _plan(context, game),
           title: AppText.communityNewTable,
           icon: AppIcons.table,
@@ -704,6 +710,18 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
     );
     if (mounted) {
       await action?.call();
+    }
+  }
+
+  /// Opens the page to log a play, whoever owns the game.
+  Future<void> _play(CommunityGame game) async {
+    final boardGame = await widget.playsStore.gameToPlay(game);
+    if (mounted) {
+      await Navigator.pushNamed(
+        context,
+        PlayNowArguments.route,
+        arguments: PlayNowArguments(boardGame: boardGame),
+      );
     }
   }
 

@@ -297,6 +297,8 @@ class HomePageState extends BasePageState<HomePage> with TickerProviderStateMixi
         builder: (_) => PickGamePage(
           boardGamesStore: getIt<BoardGamesStore>(),
           playthroughsStore: getIt<PlaythroughsStore>(),
+          communityStore: getIt<CommunityStore>(),
+          communityPlaysStore: getIt<CommunityPlaysStore>(),
         ),
       ),
     );

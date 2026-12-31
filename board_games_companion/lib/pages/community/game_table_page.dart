@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../extensions/string_extensions.dart';
 import '../../models/community/community_models.dart';
 import '../../models/community/game_champion.dart';
 import '../../models/hive/board_game_details.dart';
@@ -196,16 +198,12 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               kind: kind,
               ownersStore: widget.ownersStore,
             ),
-      if (localGame != null && !table.isCancelled)
+      if (!table.isCancelled)
         Center(
           child: ElevatedIconButton(
             title: AppText.tablePlay,
             icon: const DefaultIcon(AppIcons.play),
-            onPressed: () => Navigator.pushNamed(
-              context,
-              PlayNowArguments.route,
-              arguments: PlayNowArguments(boardGame: localGame, players: _localPlayers(joined)),
-            ),
+            onPressed: () => _play(table, localGame, joined),
           ),
         ),
       if (!table.isCancelled && table.startsAt.isBefore(DateTime.now()))
@@ -396,6 +394,24 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
     );
     if (user != null && mounted) {
       await run(() => _store.inviteToTable(table, {user.id}));
+    }
+  }
+
+  /// Nobody but the owner may have the game on their phone.
+  Future<void> _play(GameTable table, BoardGameDetails? localGame, List<CommunityUser> joined) async {
+    final boardGame = localGame ??
+        await widget.playsStore.gameToPlay(
+          _store.details(table.communityId)?.games.firstWhereOrNull((game) =>
+                  game.ids.contains(table.gameId) ||
+                  normalizeName(game.name) == normalizeName(table.gameName)) ??
+              CommunityGame(id: table.gameId, name: table.gameName, owners: const []),
+        );
+    if (mounted) {
+      await Navigator.pushNamed(
+        context,
+        PlayNowArguments.route,
+        arguments: PlayNowArguments(boardGame: boardGame, players: _localPlayers(joined)),
+      );
     }
   }
 

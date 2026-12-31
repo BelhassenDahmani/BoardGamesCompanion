@@ -44,6 +44,7 @@ import '../../widgets/playthrough/calendar_card.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
 import '../../widgets/playthrough/duration_dialog.dart';
 import '../../widgets/playthrough/expansions_sheet.dart';
+import '../../widgets/playthrough/first_player_row.dart';
 import '../../widgets/playthrough/playthrough_note_list_item.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
 import '../edit_playthrough/playthrough_note_page.dart';
@@ -77,6 +78,7 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
 
   late PlaythroughsLogGameViewModel viewModel;
   late Set<String> _expansionIds = widget.initialExpansionIds;
+  String? _firstPlayerId;
 
   final ExpansionsService _expansionsService = getIt<ExpansionsService>();
 
@@ -137,6 +139,17 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
                   ? null
                   : () => _pickExpansions(),
             ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Observer(
+            builder: (_) => _selectedPlayers.length < 2
+                ? const SizedBox.shrink()
+                : FirstPlayerRow(
+                    players: _selectedPlayers,
+                    firstPlayerId: _firstPlayerId,
+                    onChanged: (playerId) => setState(() => _firstPlayerId = playerId),
+                  ),
           ),
         ),
         SliverToBoxAdapter(
@@ -282,6 +295,17 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
     if (newPlaythrough == null) {
       _showLogGameFailureSnackbar(scaffoldMessengerState);
       return;
+    }
+
+    final firstPlayerId = _firstPlayerId;
+    if (firstPlayerId != null) {
+      // Whoever has left the table since doesn't start
+      if (_selectedPlayers.any((player) => player.id == firstPlayerId)) {
+        await getIt<PlayerExtrasStore>().setFirstPlayerId(newPlaythrough.id, firstPlayerId);
+      }
+      if (mounted) {
+        setState(() => _firstPlayerId = null);
+      }
     }
 
     if (_expansionIds.isNotEmpty) {

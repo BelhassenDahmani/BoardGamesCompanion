@@ -10,12 +10,15 @@ import '../../common/app_icons.dart';
 import '../../common/app_text.dart';
 import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
+import '../../models/hive/player.dart';
 import '../../utilities/finger_picker.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
+import '../../widgets/player_statistics/player_statistics_row.dart';
 
 /// Everyone puts a finger on the screen and the app draws lots.
 class FingerPickerPage extends StatefulWidget {
   const FingerPickerPage({
+    this.players = const [],
     this.random,
     super.key,
   });
@@ -24,6 +27,9 @@ class FingerPickerPage extends StatefulWidget {
 
   /// How long the fingers have to stay before the lots are drawn.
   static const Duration holdDuration = Duration(milliseconds: 2500);
+
+  /// The players of a play. One finger is drawn, and the page pops with the player it belongs to.
+  final List<Player> players;
 
   final Random? random;
 
@@ -66,33 +72,34 @@ class _FingerPickerPageState extends State<FingerPickerPage> with SingleTickerPr
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.standardSpacing),
-                child: Wrap(
-                  spacing: Dimensions.standardSpacing,
-                  runSpacing: Dimensions.standardSpacing,
-                  children: [
-                    _countMenu(
-                      mode: FingerPickerMode.winners,
-                      format: AppText.fingerPickerWinnersFormat,
-                      firstCount: 1,
-                    ),
-                    _countMenu(
-                      mode: FingerPickerMode.teams,
-                      format: AppText.fingerPickerTeamsFormat,
-                      firstCount: 2,
-                    ),
-                    InkWell(
-                      onTap: () => _setMode(FingerPickerMode.order, 1),
-                      child: StatsFilterChip(
-                        label: AppText.fingerPickerOrder,
-                        isActive: _mode == FingerPickerMode.order,
-                        icon: AppIcons.order,
+              if (widget.players.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(Dimensions.standardSpacing),
+                  child: Wrap(
+                    spacing: Dimensions.standardSpacing,
+                    runSpacing: Dimensions.standardSpacing,
+                    children: [
+                      _countMenu(
+                        mode: FingerPickerMode.winners,
+                        format: AppText.fingerPickerWinnersFormat,
+                        firstCount: 1,
                       ),
-                    ),
-                  ],
+                      _countMenu(
+                        mode: FingerPickerMode.teams,
+                        format: AppText.fingerPickerTeamsFormat,
+                        firstCount: 2,
+                      ),
+                      InkWell(
+                        onTap: () => _setMode(FingerPickerMode.order, 1),
+                        child: StatsFilterChip(
+                          label: AppText.fingerPickerOrder,
+                          isActive: _mode == FingerPickerMode.order,
+                          icon: AppIcons.order,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               Expanded(
                 child: Listener(
                   behavior: HitTestBehavior.opaque,
@@ -128,6 +135,56 @@ class _FingerPickerPageState extends State<FingerPickerPage> with SingleTickerPr
                     ],
                   ),
                 ),
+              ),
+              // The fingers have no names
+              if (widget.players.isNotEmpty)
+                // Its place is kept, otherwise it would cover the finger that was drawn
+                Visibility(
+                  visible: _result != null,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: _winner(),
+                ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _winner() => ColoredBox(
+        color: AppColors.primaryColorExtraLight,
+        child: Padding(
+          padding: const EdgeInsets.all(Dimensions.doubleStandardSpacing),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                AppText.fingerPickerWho,
+                textAlign: TextAlign.center,
+                style: AppTheme.theme.textTheme.displaySmall,
+              ),
+              const SizedBox(height: Dimensions.standardSpacing),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: Dimensions.standardSpacing,
+                runSpacing: Dimensions.standardSpacing,
+                children: [
+                  for (final player in widget.players)
+                    InkWell(
+                      onTap: () => Navigator.pop(context, player),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PlayerStatisticsAvatar(player: player),
+                            const SizedBox(height: Dimensions.halfStandardSpacing),
+                            Text(player.name ?? '', style: AppTheme.theme.textTheme.bodyLarge),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

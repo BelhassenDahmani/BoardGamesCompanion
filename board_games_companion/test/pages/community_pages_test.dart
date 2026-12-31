@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/playthroughs/pick_game_page.dart';
 import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/models/hive/playthrough_note.dart';
 import 'package:board_games_companion/common/enums/playthrough_status.dart';
@@ -16,7 +17,7 @@ import 'package:board_games_companion/stores/community_plays_store.dart';
 import 'package:board_games_companion/pages/community/community_header.dart';
 import 'package:board_games_companion/pages/community/game_statistics_page.dart';
 import 'package:board_games_companion/pages/community/community_widgets.dart';
-import 'package:mobx/mobx.dart' show ObservableMap;
+import 'package:mobx/mobx.dart' show ObservableList, ObservableMap;
 import 'package:board_games_companion/stores/board_games_store.dart';
 import 'package:board_games_companion/pages/collections/game_owners_row.dart';
 import 'package:board_games_companion/injectable.dart';
@@ -1394,4 +1395,57 @@ void main() {
 }
 
 Finder _button(Finder tooltip) =>
-    find.ancestor(of: tooltip, matching: find.byType(IconButton));
+    find.ancestor(of: tooltip, matching: find.byType(IconButton))
+  testWidgets('GIVEN a game of somebody else WHEN logging a play THEN it can be picked',
+      (tester) async {
+    final data = server.data;
+    final games = ObservableMap.of(
+      {for (final game in data.boardGamesStore.allBoardGames) game.id: game},
+    );
+    registerFallbackValue(games.values.first);
+    when(() => data.boardGamesStore.allBoardGamesMap).thenReturn(games);
+    when(() => data.playthroughsStore.playthroughs).thenReturn(ObservableList.of(const []));
+    when(() => data.boardGamesStore.addOrUpdateBoardGame(any())).thenAnswer((invocation) async {
+      final game = invocation.positionalArguments.single as BoardGameDetails;
+      games[game.id] = game;
+    });
+    // The community hasn't been opened yet
+    await tester.runAsync(() => server.store.signIn('a@b.c', 'password'));
+    BoardGameDetails? picked;
+    await pump(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => picked = await Navigator.push<BoardGameDetails>(
+            context,
+            MaterialPageRoute<BoardGameDetails>(
+              builder: (_) => PickGamePage(
+                boardGamesStore: data.boardGamesStore,
+                playthroughsStore: data.playthroughsStore,
+                communityStore: server.store,
+                communityPlaysStore: server.playsStore,
+              ),
+            ),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    expect(find.text('Duel'), findsNothing);
+    await tester.tap(find.text(AppText.logGameFilterAll));
+    await settle(tester);
+    await tester.tap(find.text(AppText.logGameFilterCommunity).last);
+    await settle(tester);
+    expect(find.text('Brass'), findsOneWidget);
+    expect(find.text('Brass: More'), findsNothing);
+    await tester.tap(find.text('Duel'));
+    await settle(tester);
+    expect(picked!.name, 'Duel');
+    expect(picked!.maxPlayers, 2);
+    expect(picked!.isInAnyCollection, isFalse);
+    expect(games['3'], picked);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -620,6 +620,52 @@ class CommunityPlaysStore {
     return boardGame;
   }
 
+  /// Makes the [game] of a community known on this phone, so that it can be played.
+  ///
+  /// It isn't added to any collection. How it is scored comes from the plays of the others.
+  Future<BoardGameDetails> gameToPlay(CommunityGame game) async {
+    final name = normalizeName(game.name);
+    final gamesById = _boardGamesStore.allBoardGamesMap;
+    final knownGame = [
+      for (final id in {game.id, ...game.ids}) ...[
+        gamesById[_extrasStore.replacedGames[id]],
+        gamesById[id],
+      ],
+    ].nonNulls.firstOrNull ??
+        gamesById.values
+            .where((other) => normalizeName(other.name) == name)
+            .sortedBy<num>((other) => other.isInAnyCollection ? 0 : 1)
+            .firstOrNull;
+    if (knownGame?.settings != null) {
+      return knownGame!;
+    }
+
+    final plays = allPlays.where((play) => normalizeName(play.gameName) == name).toList();
+    final settings = plays.isEmpty
+        ? null
+        : boardGameFromSharedPlay(
+            plays.first,
+            isLowest: plays.where((play) => play.isLowest).length * 2 > plays.length,
+          ).settings;
+    if (knownGame != null && settings == null) {
+      return knownGame;
+    }
+
+    final boardGame = knownGame?.copyWith(settings: settings) ??
+        BoardGameDetails(
+          id: game.id,
+          name: game.name,
+          thumbnailUrl: game.imageUrl,
+          minPlayers: game.minPlayers,
+          maxPlayers: game.maxPlayers,
+          maxPlaytime: game.minutes,
+          isExpansion: game.isExpansion,
+          settings: settings,
+        );
+    await _boardGamesStore.addOrUpdateBoardGame(boardGame);
+    return boardGame;
+  }
+
   Future<Player> _findOrCreatePlayer(CommunityUser user) async {
     final knownPlayer = playerOf(user);
     if (knownPlayer != null) {

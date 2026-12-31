@@ -64,6 +64,10 @@ echo "after: $(version)"
 
 echo "--- back in the app, the way a user would"
 sleep 5; picture update_done
+# Android tells the app about its update when it has time for it
+for _ in $(seq 1 30); do
+  adb shell dumpsys notification --noredact | grep -q "The update is done" && break; sleep 3
+done
 adb shell dumpsys notification --noredact | grep -q "The update is done" || fail "no notification"
 start 35; picture update_patch_notes
 adb logcat -d | grep -E 'Force finishing|Killing .*boardgames' | tail -5

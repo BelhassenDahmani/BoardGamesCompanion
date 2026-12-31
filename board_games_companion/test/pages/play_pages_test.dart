@@ -1,3 +1,6 @@
+import 'package:board_games_companion/models/hive/playthrough.dart';
+import 'package:board_games_companion/models/playthroughs/playthrough_details.dart';
+import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
 import 'package:board_games_companion/pages/playthroughs/move_game_section.dart';
 import 'package:board_games_companion/models/hive/player.dart';
 import 'package:board_games_companion/models/player_score.dart';
@@ -270,5 +273,45 @@ void main() {
     expect(data.data.expansionsService.separatePlays('5'), hasLength(1));
     expect(data.data.boardGames['1']!.isOwned, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN players WHEN drawing who starts THEN the new play knows it', (tester) async {
+    await pump(tester, data.logPage());
+    await tester.tap(find.text(AppText.fingerPickerTitle));
+    await settle(tester);
+    expect(find.byType(FingerPickerPage), findsOneWidget);
+    // Only one finger is drawn, so there is nothing to choose
+    expect(find.text(AppText.fingerPickerOrder), findsNothing);
+    expect(find.text(AppText.fingerPickerWho), findsNothing);
+    final fingers = [
+      await tester.startGesture(const Offset(90, 200), pointer: 20),
+      await tester.startGesture(const Offset(250, 300), pointer: 21),
+    ];
+    await tester.pump(FingerPickerPage.holdDuration);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(AppText.fingerPickerWho), findsOneWidget);
+    for (final finger in fingers) {
+      await finger.up();
+    }
+    await tester.tap(find.text('Sami'));
+    await settle(tester);
+    expect(find.byType(FingerPickerPage), findsNothing);
+
+    registerFallbackValue(DateTime(2020));
+    when(() => data.detailsStore.createPlaythrough(any(), any(), any(), any(), any(),
+        notes: any(named: 'notes'))).thenAnswer((_) async => PlaythroughDetails(
+          playthrough: Playthrough(
+            id: 'new',
+            boardGameId: '1',
+            playerIds: const ['awa', 'nyx', 'sami'],
+            scoreIds: const [],
+            startDate: DateTime.now(),
+          ),
+          playerScores: const [],
+        ));
+    await tester.tap(find.text(AppText.logGameStart));
+    await settle(tester);
+    expect(data.data.extrasStore.firstPlayerIds['new'], 'sami');
+    tester.takeException();
   });
 }

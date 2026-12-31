@@ -2902,4 +2902,10 @@ class AppText {
         'Check the players',
         "Vérifier les joueurs",
       );
+
+  // Playing with the games of the others, and drawing who starts
+  static String get logGameFilterCommunity => tr('Community games', 'Jeux de la communauté');
+  static String get logGameOwnersFormat => tr('Owned by %s', 'Chez %s');
+  static String get communityPlayGame => tr('Play now', 'Lancer une partie');
+  static String get fingerPickerWho => tr('Whose finger is it?', "C'est le doigt de qui ?");
 }

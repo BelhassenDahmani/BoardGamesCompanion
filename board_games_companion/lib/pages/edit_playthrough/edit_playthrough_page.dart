@@ -37,6 +37,7 @@ import '../../widgets/player/player_avatar.dart';
 import '../../widgets/player/player_image.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
 import '../../widgets/playthrough/expansions_sheet.dart';
+import '../../widgets/playthrough/first_player_row.dart';
 import '../../widgets/playthrough/playthrough_note_list_item.dart';
 import '../community/add_photos_page.dart';
 import '../enter_score/enter_score_view_model.dart';
@@ -160,10 +161,18 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
                 return CustomScrollView(
                   slivers: [
                     if (widget.extrasStore != null && widget.viewModel.players.length > 1)
-                      _FirstPlayerSection(
-                        playthroughId: widget.viewModel.playthrough.id,
-                        players: widget.viewModel.players,
-                        extrasStore: widget.extrasStore!,
+                      SliverToBoxAdapter(
+                        child: Observer(
+                          builder: (_) => FirstPlayerRow(
+                            players: widget.viewModel.players,
+                            firstPlayerId: widget
+                                .extrasStore!.firstPlayerIds[widget.viewModel.playthrough.id],
+                            onChanged: (playerId) => widget.extrasStore!.setFirstPlayerId(
+                              widget.viewModel.playthrough.id,
+                              playerId,
+                            ),
+                          ),
+                        ),
                       ),
                     widget.viewModel.editPlaythroughPageVisualState.when(
                       init: () => const SizedBox.shrink(),
@@ -726,112 +735,6 @@ class _NoScoreSection extends StatelessWidget {
       ],
     );
   }
-}
-
-/// One thin line, the players scroll sideways when they don't fit.
-class _FirstPlayerSection extends StatelessWidget {
-  const _FirstPlayerSection({
-    required this.playthroughId,
-    required this.players,
-    required this.extrasStore,
-  });
-
-  final String playthroughId;
-  final List<Player> players;
-  final PlayerExtrasStore extrasStore;
-
-  @override
-  Widget build(BuildContext context) => SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.only(left: Dimensions.standardSpacing),
-          child: Row(
-            spacing: Dimensions.standardSpacing,
-            children: [
-              Text(
-                AppText.editPlaythroughFirstPlayer,
-                style: AppTheme.theme.textTheme.titleMedium,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Observer(
-                    builder: (_) {
-                      final firstPlayerId = extrasStore.firstPlayerIds[playthroughId];
-                      return Row(
-                        children: [
-                          for (final player in players)
-                            _FirstPlayerButton(
-                              player: player,
-                              isFirst: player.id == firstPlayerId,
-                              onTap: () => extrasStore.setFirstPlayerId(
-                                playthroughId,
-                                player.id == firstPlayerId ? null : player.id,
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
-class _FirstPlayerButton extends StatelessWidget {
-  const _FirstPlayerButton({required this.player, required this.isFirst, required this.onTap});
-
-  static const double _avatarSize = 24;
-
-  final Player player;
-  final bool isFirst;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Padding(
-          // Makes a thin button easy to hit
-          padding: const EdgeInsets.symmetric(
-            horizontal: Dimensions.quarterStandardSpacing,
-            vertical: Dimensions.standardSpacing,
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.primaryColor,
-              borderRadius: BorderRadius.circular(_avatarSize),
-              border: Border.all(
-                color: isFirst ? AppColors.accentColor : AppColors.lineColor,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.only(right: Dimensions.standardSpacing),
-              child: Row(
-                spacing: Dimensions.halfStandardSpacing,
-                children: [
-                  ClipOval(
-                    child: SizedBox.square(
-                      dimension: _avatarSize,
-                      child: PlayerImage(
-                        player: player,
-                        avatarImageSize: const Size.square(_avatarSize),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    player.name ?? '',
-                    style: AppTheme.theme.textTheme.titleMedium?.copyWith(
-                      color: isFirst ? AppColors.accentColorLight : AppColors.defaultTextColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
 }
 
 class _NotesSection extends StatelessWidget {
