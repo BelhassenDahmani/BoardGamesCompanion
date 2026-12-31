@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.10",
+    "english": [
+      {
+        "title": "Export to BG Stats without doubles",
+        "text": "Pick your backup of BG Stats, and the app compares both: it recognises players and games, and leaves out the plays that BG Stats has already. You can check and change everything before you send it."
+      }
+    ],
+    "french": [
+      {
+        "title": "Export vers BG Stats sans doublons",
+        "text": "Choisis ta sauvegarde BG Stats, et l'appli compare les deux : elle reconnaît les joueurs et les jeux, et laisse de côté les parties que BG Stats a déjà. Tu peux tout vérifier et corriger avant l'envoi."
+      }
+    ]
+  },
+  {
     "version": "1.9",
     "english": [
       {

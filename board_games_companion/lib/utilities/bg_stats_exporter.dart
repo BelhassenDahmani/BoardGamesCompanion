@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../common/enums/game_family.dart';
@@ -9,6 +8,7 @@ import '../models/hive/playthrough.dart';
 import '../models/hive/score.dart';
 import '../models/play_stats_filter.dart';
 import '../models/player_profile_statistics.dart';
+import 'bg_stats_matching.dart';
 import 'player_statistics_calculator.dart';
 
 /// Makes the content of a file that the app Board Game Stats can import.
@@ -25,6 +25,8 @@ class BgStatsExporter {
     this.firstPlayerIds = const {},
     this.expansionIds = const {},
     this.myPlayerId,
+    this.knownPlayers = const {},
+    this.knownGames = const {},
   }) : _scores = groupBy(scores, (score) => score.playthroughId) {
     for (final playthrough
         in everyPlaythrough.sortedBy((playthrough) => playthrough.startDate)) {
@@ -45,12 +47,15 @@ class BgStatsExporter {
   final Map<String, String> firstPlayerIds;
   final Map<String, List<String>> expansionIds;
   final String? myPlayerId;
+
+  /// What Board Game Stats has already, by the ids of this app.
+  final Map<String, BgStatsEntry> knownPlayers;
+  final Map<String, BgStatsEntry> knownGames;
   final Map<String?, List<Score>> _scores;
 
   /// The first time that somebody has played a game.
   final Map<(String, String), String> _firstPlays = {};
 
-  @visibleForTesting
   static String uuidOf(String kind, String id) =>
       const Uuid().v5(_namespace, '$kind $id').toUpperCase();
 
@@ -62,29 +67,30 @@ class BgStatsExporter {
     final modifiedAt = _format(now);
 
     // Inside of the file everything is known by a number
-    final playerNumbers = <String, int>{};
-    final gameNumbers = <String, int>{};
-    int numberOf(Map<String, int> numbers, String id) =>
-        numbers.putIfAbsent(id, () => numbers.length + 1);
+    final players = <String, Map<String, dynamic>>{};
+    final games = <String, Map<String, dynamic>>{};
+    int playerNumberOf(String id) => players.putIfAbsent(
+          knownPlayers[id]?.uuid ?? uuidOf('player', id),
+          () => _playerOf(id, players.length + 1, modifiedAt),
+        )['id'] as int;
+    int gameNumberOf(String id) => games.putIfAbsent(
+          knownGames[id]?.uuid ?? uuidOf('game', id),
+          () => _gameOf(boardGamesById[id]!, games.length + 1, modifiedAt),
+        )['id'] as int;
     final plays = [
       for (final playthrough in exported)
-        _playOf(
-          playthrough,
-          modifiedAt,
-          (id) => numberOf(playerNumbers, id),
-          (id) => numberOf(gameNumbers, id),
-        ),
+        _playOf(playthrough, modifiedAt, playerNumberOf, gameNumberOf),
     ];
+    final me = myPlayerId == null
+        ? null
+        : players[knownPlayers[myPlayerId]?.uuid ?? uuidOf('player', myPlayerId!)];
 
     return {
       'challenges': <dynamic>[],
       'userInfo': {
-        if (playerNumbers[myPlayerId] case final number?) 'meRefId': number,
+        if (me != null) 'meRefId': me['id'],
       },
-      'games': [
-        for (final entry in gameNumbers.entries)
-          _gameOf(boardGamesById[entry.key]!, entry.value, modifiedAt),
-      ],
+      'games': games.values.toList(),
       'plays': plays,
       'locations': [
         {
@@ -94,13 +100,25 @@ class BgStatsExporter {
           'modificationDate': modifiedAt,
         },
       ],
-      'players': [
-        for (final entry in playerNumbers.entries) _playerOf(entry.key, entry.value, modifiedAt),
-      ],
+      'players': players.values.toList(),
     };
   }
 
+  /// With its own date, so that Board Game Stats keeps what it has and only links to it.
+  ///
+  /// Lists like the tags lead to parts of the backup that aren't in the new file.
+  Map<String, dynamic> _known(BgStatsEntry entry, int number) => {
+        for (final MapEntry(:key, :value) in entry.json.entries)
+          if (value is num || value is bool || value is String) key: value,
+        'id': number,
+        'modificationDate': entry.json['modificationDate'] ?? '2000-01-01 00:00:00',
+      };
+
   Map<String, dynamic> _playerOf(String id, int number, String modifiedAt) {
+    if (knownPlayers[id] case final known?) {
+      return _known(known, number);
+    }
+
     final player = playersById[id];
     final name = player?.name?.trim() ?? '';
     return {
@@ -114,6 +132,10 @@ class BgStatsExporter {
   }
 
   Map<String, dynamic> _gameOf(BoardGameDetails game, int number, String modifiedAt) {
+    if (knownGames[game.id] case final known?) {
+      return _known(known, number);
+    }
+
     // Games that the user has created have another kind of id
     final bggId = game.isCreatedByUser ? 0 : int.tryParse(game.id) ?? 0;
     final photo = game.thumbnailUrl ?? '';
@@ -192,7 +214,10 @@ class BgStatsExporter {
             'winner': results[playerId]?.isWin ?? false,
             'rank': results[playerId]?.place ?? 0,
             'startPlayer': firstPlayerIds[playthrough.id] == playerId,
-            'newPlayer': _firstPlays[(playthrough.boardGameId, playerId)] == playthrough.id,
+            // Board Game Stats may know of earlier plays
+            'newPlayer': _firstPlays[(playthrough.boardGameId, playerId)] == playthrough.id &&
+                !(knownPlayers.containsKey(playerId) &&
+                    knownGames.containsKey(playthrough.boardGameId)),
           },
       ],
     };

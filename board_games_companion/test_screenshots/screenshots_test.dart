@@ -1,3 +1,5 @@
+import 'package:board_games_companion/pages/bg_stats/bg_stats_matching_page.dart';
+import 'package:board_games_companion/utilities/bg_stats_matching.dart';
 import 'package:board_games_companion/pages/bg_stats/bg_stats_export_page.dart';
 import 'dart:convert';
 import 'package:board_games_companion/pages/community/table_vote_card.dart';
@@ -652,6 +654,29 @@ void main() {
           ),
       1150
     ),
+    'bg_stats_ready': (
+      () => BgStatsExportPage(
+            playersStore: data.playersStore,
+            playthroughsStore: data.playthroughsStore,
+            scoresStore: data.scoresStore,
+            boardGamesStore: data.boardGamesStore,
+            extrasStore: data.extrasStore,
+            fileService: TemporaryFileService(),
+            matching: bgStatsMatching(data),
+          ),
+      1400
+    ),
+    'bg_stats_players': (
+      () => BgStatsMatchingPage(matching: bgStatsMatching(data)),
+      700
+    ),
+    'bg_stats_plays': (
+      () => BgStatsMatchingPage(
+            matching: bgStatsMatching(data),
+            initialPart: BgStatsPart.plays,
+          ),
+      700
+    ),
     'high_scores': (
       () => HighScoresPage(
             store: signedInServer.store,
@@ -923,6 +948,9 @@ void main() {
     'shared_plays',
     'vote_proposals',
     'bg_stats',
+    'bg_stats_ready',
+    'bg_stats_players',
+    'bg_stats_plays',
     'high_scores',
     'high_scores_me',
     'game_high_scores',
@@ -1153,4 +1181,43 @@ void main() {
       }
     });
   }
+}
+
+/// Blake has another name in Board Game Stats, and Casey isn't there.
+BgStatsMatching bgStatsMatching(PlayerStatisticsTestData data) {
+  final plays = data.playthroughs.take(3).toList();
+  return BgStatsMatching(
+    backup: BgStatsBackup(
+      players: const [
+        BgStatsEntry({'id': 1, 'uuid': 'A', 'name': 'Alex'}),
+        BgStatsEntry({'id': 2, 'uuid': 'B', 'name': 'Bedis'}),
+      ],
+      games: const [
+        BgStatsEntry({'id': 1, 'uuid': 'G', 'name': 'Fewest Points'}),
+        BgStatsEntry({
+          'id': 2,
+          'uuid': 'H',
+          'name': 'The Very Long Name of a Board Game (Second Edition)',
+        }),
+      ],
+      plays: [
+        for (final play in plays)
+          BgStatsPlay(
+            uuid: play.id,
+            gameId: play.boardGameId == PlayerStatisticsTestData.lowest.id ? 1 : 2,
+            date: play.startDate,
+            pointsByPlayer: {
+              for (final (index, id) in play.playerIds.take(2).indexed)
+                index + 1: data.scores
+                    .firstWhere((score) => score.playthroughId == play.id && score.playerId == id)
+                    .score,
+            },
+          ),
+      ],
+    ),
+    playersById: data.playersStore.playersById,
+    boardGamesById: data.boardGamesStore.allBoardGamesMap,
+    playthroughs: data.playthroughs,
+    scores: data.scores,
+  );
 }

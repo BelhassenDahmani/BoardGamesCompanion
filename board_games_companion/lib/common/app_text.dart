@@ -2765,20 +2765,20 @@ class AppText {
   static String get bgStatsWhich => tr('Your BG Stats', 'Ton BG Stats');
   static String get bgStatsEmpty => tr('It is still empty', 'Il est encore vide');
   static String get bgStatsEmptyHint => tr(
-        'Import the file in the settings of BG Stats, where the backups are. Games and players are created. (.json)',
-        "Importe le fichier dans les réglages de BG Stats, là où sont les sauvegardes. Les jeux et les joueurs sont créés. (.json)",
+        'Every play is sent. Games and players are created.',
+        "Toutes les parties sont envoyées. Les jeux et les joueurs sont créés.",
       );
   static String get bgStatsUsed => tr('It already has plays', 'Il a déjà des parties');
   static String get bgStatsUsedHint => tr(
-        'Open the file with BG Stats. It asks which games and players you already have. (.bgsplay)',
-        'Ouvre le fichier avec BG Stats. Il te demande quels jeux et joueurs tu as déjà. (.bgsplay)',
+        'The two apps are compared first, so that nothing is there twice.',
+        "Les deux applis sont d'abord comparées, pour ne rien avoir en double.",
       );
   static String get bgStatsOnlyMine => tr('Only with me', 'Seulement avec moi');
   static String get bgStatsCountFormat =>
       tr('%s, games: %i, players: %i', '%s, jeux : %i, joueurs : %i');
   static String get bgStatsTestHint => tr(
-        'Try it with a few plays first. In BG Stats, make a backup before you import.',
-        "Essaie d'abord avec quelques parties. Dans BG Stats, fais une sauvegarde avant d'importer.",
+        'Try it with a few plays first. Import the file in BG Stats, in the settings under "Export, import and backup".',
+        "Essaie d'abord avec quelques parties. Importe le fichier dans BG Stats, dans les réglages, sous « Export, import and backup ».",
       );
   static String get bgStatsTestFormat =>
       tr('Try with %i plays', 'Essayer avec %i parties');
@@ -2786,7 +2786,120 @@ class AppText {
   static String get bgStatsSave => tr('Save the file', 'Enregistrer le fichier');
   static String get bgStatsLimitsTitle => tr('What comes along', 'Ce qui est transféré');
   static String get bgStatsLimits => tr(
-        'Plays with their date, duration, players, scores, winners, first player, expansions and notes. Photos, crowns, tables and games without plays stay here. If you export again later, plays that are already there should be updated, not added twice.',
-        "Les parties avec leur date, leur durée, les joueurs, les scores, les gagnants, le premier joueur, les extensions et les notes. Les photos, les couronnes, les tables et les jeux jamais joués restent ici. Si tu refais un export plus tard, les parties déjà là devraient être mises à jour, pas ajoutées en double.",
+        'Plays with their date, duration, players, scores, winners, first player, expansions and notes. Photos, crowns, tables and games without plays stay here. Before a later export, make a new backup in BG Stats and pick it here.',
+        "Les parties avec leur date, leur durée, les joueurs, les scores, les gagnants, le premier joueur, les extensions et les notes. Les photos, les couronnes, les tables et les jeux jamais joués restent ici. Avant un prochain export, refais une sauvegarde dans BG Stats et choisis-la ici.",
+      );
+
+  static String get bgStatsBackupTitle => tr(
+        'What BG Stats has already',
+        "Ce que BG Stats a déjà",
+      );
+  static String get bgStatsBackupHint => tr(
+        'In BG Stats, open the settings, then "Export, import and backup". Make a backup, save the file on this phone and pick it here. It stays on your phone, and you can go back to it if something goes wrong.',
+        "Dans BG Stats, ouvre les réglages, puis « Export, import and backup ». Fais une sauvegarde, enregistre le fichier sur ce téléphone et choisis-le ici. Il reste sur ton téléphone, et tu pourras revenir en arrière avec lui en cas de problème.",
+      );
+  static String get bgStatsBackupPick => tr(
+        'Pick the backup',
+        "Choisir la sauvegarde",
+      );
+  static String get bgStatsBackupPickAnother => tr(
+        'Pick another backup',
+        "Choisir une autre sauvegarde",
+      );
+  static String get bgStatsBackupWrong => tr(
+        'This is not a backup of BG Stats. Its name ends with .json.',
+        "Ce n'est pas une sauvegarde de BG Stats. Son nom finit par .json.",
+      );
+  static String get bgStatsCheck => tr(
+        'Check',
+        "Vérifier",
+      );
+  static String get bgStatsPartPlayers => tr(
+        'Players',
+        "Joueurs",
+      );
+  static String get bgStatsPartGames => tr(
+        'Games',
+        "Jeux",
+      );
+  static String get bgStatsPartPlays => tr(
+        'Plays',
+        "Parties",
+      );
+  static String get bgStatsKnownFormat => tr(
+        'recognised: %i, new: %i',
+        "reconnus : %i, nouveaux : %i",
+      );
+  static String get bgStatsToCheckFormat => tr(
+        'to check: %i',
+        "à vérifier : %i",
+      );
+  static String get bgStatsExistingFormat => tr(
+        'already in BG Stats: %i',
+        "déjà dans BG Stats : %i",
+      );
+  static String get bgStatsLeftOutFormat => tr(
+        '%s to send, left out because BG Stats has them: %i',
+        "%s à envoyer, laissées de côté car déjà dans BG Stats : %i",
+      );
+  static String get bgStatsMatchTitle => tr(
+        'Who is who',
+        "Qui est qui",
+      );
+  static String get bgStatsIsFormat => tr(
+        'In BG Stats: %s',
+        "Dans BG Stats : %s",
+      );
+  static String get bgStatsIsNew => tr(
+        'New in BG Stats',
+        "Nouveau dans BG Stats",
+      );
+  static String get bgStatsToCheck => tr(
+        'To check',
+        "À vérifier",
+      );
+  static String get bgStatsOnlyOpen => tr(
+        'Only new and to check',
+        "Seulement nouveaux et à vérifier",
+      );
+  static String get bgStatsPlayersHint => tr(
+        'Tap somebody to say who it is in BG Stats.',
+        "Touche quelqu'un pour dire qui c'est dans BG Stats.",
+      );
+  static String get bgStatsGamesHint => tr(
+        'Tap a game to pick the one of BG Stats.',
+        "Touche un jeu pour choisir celui de BG Stats.",
+      );
+  static String get bgStatsPlaysHint => tr(
+        'The same game on the same day: these plays are not sent. Tick one if it is another play.',
+        "Même jeu, même jour : ces parties ne sont pas envoyées. Coche celle qui est en fait une autre partie.",
+      );
+  static String get bgStatsPlaysNone => tr(
+        'BG Stats has none of your plays.',
+        "BG Stats n'a aucune de tes parties.",
+      );
+  static String get bgStatsSearch => tr(
+        'Search',
+        "Chercher",
+      );
+  static String get bgStatsPlayersTitle => tr(
+        'Are these players right?',
+        "Ces joueurs sont-ils bons ?",
+      );
+  static String get bgStatsPlayersNewFormat => tr(
+        'BG Stats will create: %s.',
+        "BG Stats va créer : %s.",
+      );
+  static String get bgStatsPlayersGuessedFormat => tr(
+        'Recognised by their scores: %s.',
+        "Reconnus par leurs scores : %s.",
+      );
+  static String get bgStatsPlayersOk => tr(
+        'Yes, continue',
+        "Oui, continuer",
+      );
+  static String get bgStatsPlayersCheck => tr(
+        'Check the players',
+        "Vérifier les joueurs",
       );
 }
