@@ -8,14 +8,19 @@ import 'package:flutter/foundation.dart';
 import 'package:mobx/mobx.dart';
 import 'package:uuid/uuid.dart';
 
+import '../common/app_text.dart';
+import '../extensions/string_extensions.dart';
 import '../models/community/community_models.dart';
 import '../models/community/game_champion.dart';
 import '../models/community/plays_sharing.dart';
 import '../models/community/shared_play.dart';
+import '../models/hive/board_game_details.dart';
 import '../models/hive/player.dart';
 import '../models/hive/playthrough.dart';
+import '../models/player_score.dart';
 import '../services/community_client.dart';
 import '../services/file_service.dart';
+import '../utilities/community_history_planner.dart';
 import '../utilities/game_champions_calculator.dart';
 import '../utilities/shared_plays_converter.dart';
 import 'board_games_store.dart';
@@ -257,6 +262,156 @@ class CommunityPlaysStore {
   Map<String, String> get _userIdsByPlayerId =>
       {for (final entry in _playerIds.entries) entry.value: entry.key};
 
+  // ------------------------------------------------------------------ my history
+
+  static const String _hiddenImportKey = 'history';
+
+  late final Computed<List<SharedPlay>> _playsToImport = Computed(() {
+    // Read first, so that it's calculated again when they arrive after signing in
+    final plays = allPlays.toList();
+    final userId = _client.userId;
+    return userId == null || plays.isEmpty
+        ? const []
+        : findPlaysToImport(
+            plays: plays,
+            userId: userId,
+            importedIds: _extrasStore.importedPlays.values.toSet(),
+            importedPlaythroughIds: _extrasStore.importedPlays.keys.toSet(),
+            playthroughs: _playthroughsStore.finishedPlaythroughs,
+            boardGamesById: _boardGamesStore.allBoardGamesMap,
+            replacedGames: _extrasStore.replacedGames,
+          );
+  });
+
+  /// Plays with the user that others have recorded, and that aren't on this phone.
+  List<SharedPlay> get playsToImport => _playsToImport.value;
+
+  /// Whether the user has said "not now" about all of them.
+  bool get isImportHidden {
+    final hiddenIds = _extrasStore.hiddenSetups[_hiddenImportKey] ?? const <String>[];
+    return playsToImport.every((play) => hiddenIds.contains(play.id));
+  }
+
+  Future<void> hideImport() => _extrasStore.hideSetup(
+        _hiddenImportKey,
+        playsToImport.map((play) => play.id).toList(),
+      );
+
+  /// Names of the members in the [plays] who become players of this phone.
+  List<String> newPlayersIn(List<SharedPlay> plays) => plays
+      .expand((play) => play.players)
+      .map((player) => player.user)
+      .nonNulls
+      .where((user) => playerOf(user) == null && suggestedPlayerOf(user) == null)
+      .map((user) => (_communityStore.user(user.id) ?? user).name)
+      .toSet()
+      .sorted((name, other) => name.compareTo(other));
+
+  /// Copies the [plays] to this phone. Returns the number of plays that couldn't be added.
+  Future<int> importPlays(List<SharedPlay> plays, {void Function(int added)? onProgress}) async {
+    final sharedIds = <String, String>{};
+    final firstPlayerIds = <String, String>{};
+    try {
+      for (final play in plays) {
+        final boardGame = await _findOrCreateGame(play);
+        final players = <Player>[];
+        final scores = <String, PlayerScore>{};
+        var numberOfOthers = 0;
+        for (final sharedPlayer in play.players) {
+          final user = sharedPlayer.user;
+          final player = user == null
+              ? await _otherPlayer(++numberOfOthers)
+              : await _findOrCreatePlayer(user);
+          players.add(player);
+          scores[player.id] = PlayerScore(
+            player: player,
+            score: scoreFromSharedPlay(
+              sharedPlayer,
+              id: const Uuid().v4(),
+              playerId: player.id,
+              boardGameId: boardGame.id,
+              isCoop: play.isCoop,
+            ),
+          );
+        }
+
+        // Two members may be the same player on this phone
+        final playthrough = scores.length == players.length
+            ? await _playthroughsStore.createPlaythrough(
+                boardGame.id,
+                players,
+                scores,
+                play.playedAt,
+                play.duration,
+              )
+            : null;
+        if (playthrough != null) {
+          sharedIds[playthrough.id] = play.id;
+          final firstPlayer = play.players.indexWhere((player) => player.isFirst);
+          if (firstPlayer >= 0) {
+            firstPlayerIds[playthrough.id] = players[firstPlayer].id;
+          }
+          onProgress?.call(sharedIds.length);
+        }
+      }
+    } finally {
+      // Otherwise the ones that made it would be offered again
+      await _extrasStore.addImportedPlays(sharedIds, firstPlayerIds);
+    }
+
+    return plays.length - sharedIds.length;
+  }
+
+  Future<BoardGameDetails> _findOrCreateGame(SharedPlay play) async {
+    final gamesById = _boardGamesStore.allBoardGamesMap;
+    final knownGame = gamesById[_extrasStore.replacedGames[play.gameId]] ??
+        gamesById[play.gameId] ??
+        // Games created by hand have another id on every phone
+        gamesById.values
+            .where((game) => normalizeName(game.name) == normalizeName(play.gameName))
+            .sortedBy<num>((game) => game.isInAnyCollection ? 0 : 1)
+            .firstOrNull;
+    if (knownGame?.settings != null) {
+      return knownGame!;
+    }
+
+    final sharedGame = boardGameFromSharedPlay(play);
+    final boardGame = knownGame?.copyWith(settings: sharedGame.settings) ?? sharedGame;
+    await _boardGamesStore.addOrUpdateBoardGame(boardGame);
+    return boardGame;
+  }
+
+  Future<Player> _findOrCreatePlayer(CommunityUser user) async {
+    final knownPlayer = playerOf(user);
+    if (knownPlayer != null) {
+      return knownPlayer;
+    }
+
+    final player = suggestedPlayerOf(user) ??
+        Player(id: const Uuid().v4(), name: (_communityStore.user(user.id) ?? user).name);
+    await _addPlayer(player);
+    await link(user, player);
+    return player;
+  }
+
+  /// Only the members have a name, the others are numbered.
+  Future<Player> _otherPlayer(int number) async {
+    final player = Player(
+      id: 'community-other-$number',
+      name: number == 1
+          ? AppText.playDetailsOtherPlayer
+          : '${AppText.playDetailsOtherPlayer} $number',
+    );
+    return _playersStore.playersById[player.id] ?? await _addPlayer(player);
+  }
+
+  Future<Player> _addPlayer(Player player) async {
+    if (!_playersStore.playersById.containsKey(player.id)) {
+      await _playersStore.createOrUpdatePlayer(player);
+    }
+    return player;
+  }
+
   // ------------------------------------------------------------------ sharing
 
   /// Sends the plays with other members, but only when something has changed.
@@ -290,6 +445,7 @@ class CommunityPlaysStore {
       boardGamesById: _boardGamesStore.allBoardGamesMap,
       firstPlayerIds: _extrasStore.firstPlayerIds,
       isEverything: isEverything,
+      importedIds: _extrasStore.importedPlays.keys.toSet(),
     );
     final fingerprint = '$userId ${_fingerprintOf(jsonEncode(plays))}';
     if (fingerprint != lastShared) {

@@ -40,6 +40,7 @@ class PlayerExtrasStore {
 
   final ObservableMap<String, List<String>> _hiddenSetups = ObservableMap.of({});
   final ObservableMap<String, String> _replacedGames = ObservableMap.of({});
+  final ObservableMap<String, String> _importedPlays = ObservableMap.of({});
   final ObservableMap<String, PlayPause> _playPauses = ObservableMap.of({});
 
   String? get myPlayerId => _myPlayerId.value;
@@ -52,6 +53,9 @@ class PlayerExtrasStore {
 
   /// Ids of the editions that took over the history of a game, by the id of that game.
   Map<String, String> get replacedGames => _replacedGames;
+
+  /// Ids of the shared plays that were copied to this phone, by the id of the copy.
+  Map<String, String> get importedPlays => _importedPlays;
 
   /// The pauses of the running plays, by the id of the playthrough.
   Map<String, PlayPause> get playPauses => _playPauses;
@@ -136,6 +140,9 @@ class PlayerExtrasStore {
       final replacedGames =
           (json['replacedGames'] as Map<String, dynamic>? ?? {}).cast<String, String>();
       runInAction(() {
+        _importedPlays
+          ..clear()
+          ..addAll((json['importedPlays'] as Map<String, dynamic>? ?? {}).cast<String, String>());
         _replacedGames
           ..clear()
           ..addAll(replacedGames);
@@ -196,6 +203,17 @@ class PlayerExtrasStore {
       } else {
         _firstPlayerIds[playthroughId] = playerId;
       }
+    });
+    await _save();
+  }
+
+  Future<void> addImportedPlays(
+    Map<String, String> sharedIds,
+    Map<String, String> firstPlayerIds,
+  ) async {
+    runInAction(() {
+      _importedPlays.addAll(sharedIds);
+      _firstPlayerIds.addAll(firstPlayerIds);
     });
     await _save();
   }
@@ -362,6 +380,7 @@ class PlayerExtrasStore {
       jsonEncode(<String, dynamic>{
         'myPlayerId': myPlayerId,
         'firstPlayerIds': Map<String, String>.of(_firstPlayerIds),
+        'importedPlays': Map<String, String>.of(_importedPlays),
         'replacedGames': Map<String, String>.of(_replacedGames),
         'hiddenSetups': Map<String, List<String>>.of(_hiddenSetups),
         'playPauses': <String, dynamic>{

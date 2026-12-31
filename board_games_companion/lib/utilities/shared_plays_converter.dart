@@ -18,6 +18,8 @@ import '../stores/community_store.dart';
 /// The plays of this phone that another member took part in, or all of the ones with the user when
 /// [isEverything], as they are sent to the server.
 ///
+/// The [importedIds] came from another member, who shares them already.
+///
 /// Nobody else is named: whoever isn't in [userIdsByPlayerId] is only sent as a score.
 List<Json> createSharedPlays({
   required String myUserId,
@@ -27,11 +29,13 @@ List<Json> createSharedPlays({
   required Map<String, BoardGameDetails> boardGamesById,
   required Map<String, String> firstPlayerIds,
   bool isEverything = false,
+  Set<String> importedIds = const {},
 }) {
   final scoresByPlaythroughId = groupBy(scores, (Score score) => score.playthroughId);
   return [
     for (final playthrough in playthroughs)
-      if (boardGamesById[playthrough.boardGameId] != null &&
+      if (!importedIds.contains(playthrough.id) &&
+          boardGamesById[playthrough.boardGameId] != null &&
           playthrough.playerIds.any((id) =>
               (userIdsByPlayerId[id] ?? myUserId) != myUserId ||
               (isEverything && userIdsByPlayerId[id] == myUserId)))
@@ -96,14 +100,15 @@ List<SharedPlay> withoutDuplicates(Iterable<SharedPlay> plays) {
   }
 
   return [
-    for (final samePlays in groupBy(playsById.values, _keyOf).values)
+    for (final samePlays in groupBy(playsById.values, sharedPlayKeyOf).values)
       ...groupBy(samePlays, (SharedPlay play) => play.recorderId)
           .values
           .reduce((plays, otherPlays) => otherPlays.length > plays.length ? otherPlays : plays),
   ];
 }
 
-String _keyOf(SharedPlay play) {
+/// The same for a play that several people have recorded.
+String sharedPlayKeyOf(SharedPlay play) {
   final results = [
     for (final player in play.players)
       '${player.user?.id ?? ''}:${player.points ?? ''}:${player.isWinner ?? ''}',
@@ -152,9 +157,9 @@ class ConvertedSharedPlays {
       return play?.playId;
     }
 
-    final key = _keyOf(play);
+    final key = sharedPlayKeyOf(play);
     return _plays
-        .firstWhereOrNull((other) => other.recorderId == userId && _keyOf(other) == key)
+        .firstWhereOrNull((other) => other.recorderId == userId && sharedPlayKeyOf(other) == key)
         ?.playId;
   }
 
@@ -171,24 +176,13 @@ class ConvertedSharedPlays {
         firstPlayerIds[play.id] = playerId;
       }
       playerIds.add(playerId);
-      scores.add(Score(
+      scores.add(scoreFromSharedPlay(
+        player,
         id: '${play.id}-$index',
         playerId: playerId,
         boardGameId: gameId,
         playthroughId: play.id,
-        scoreGameResult: play.isCoop
-            ? null
-            : ScoreGameResult(
-                points: player.points,
-                place: player.place,
-                tiebreakerType: ScoreTiebreakerType.values.asNameMap()[player.tie],
-              ),
-        noScoreGameResult: player.isWinner == null
-            ? null
-            : NoScoreGameResult(
-                cooperativeGameResult:
-                    player.isWinner! ? CooperativeGameResult.win : CooperativeGameResult.loss,
-              ),
+        isCoop: play.isCoop,
       ));
     }
     playthroughs.add(Playthrough(
@@ -202,19 +196,52 @@ class ConvertedSharedPlays {
     ));
   }
 
-  BoardGameDetails _createBoardGame(String gameId, SharedPlay play) => BoardGameDetails(
-        id: gameId,
-        name: play.gameName,
-        thumbnailUrl: play.imageUrl,
-        settings: play.isCoop
-            ? const BoardGameSettings(
-                gameFamily: GameFamily.Cooperative,
-                gameClassification: GameClassification.NoScore,
-              )
-            : BoardGameSettings(
-                gameFamily: _isLowestByName[_gameKeyOf(play)]!
-                    ? GameFamily.LowestScore
-                    : GameFamily.HighestScore,
-              ),
-      );
+  BoardGameDetails _createBoardGame(String gameId, SharedPlay play) =>
+      boardGameFromSharedPlay(play, id: gameId, isLowest: _isLowestByName[_gameKeyOf(play)]);
 }
+
+/// All that is known about a game from a [play] of it.
+BoardGameDetails boardGameFromSharedPlay(SharedPlay play, {String? id, bool? isLowest}) =>
+    BoardGameDetails(
+      id: id ?? play.gameId,
+      name: play.gameName,
+      thumbnailUrl: play.imageUrl,
+      settings: play.isCoop
+          ? const BoardGameSettings(
+              gameFamily: GameFamily.Cooperative,
+              gameClassification: GameClassification.NoScore,
+            )
+          : BoardGameSettings(
+              gameFamily:
+                  isLowest ?? play.isLowest ? GameFamily.LowestScore : GameFamily.HighestScore,
+            ),
+    );
+
+/// How [player] did, for whoever they are on this phone.
+Score scoreFromSharedPlay(
+  SharedPlayPlayer player, {
+  required String id,
+  required String playerId,
+  required String boardGameId,
+  required bool isCoop,
+  String? playthroughId,
+}) =>
+    Score(
+      id: id,
+      playerId: playerId,
+      boardGameId: boardGameId,
+      playthroughId: playthroughId,
+      scoreGameResult: isCoop
+          ? null
+          : ScoreGameResult(
+              points: player.points,
+              place: player.place,
+              tiebreakerType: ScoreTiebreakerType.values.asNameMap()[player.tie],
+            ),
+      noScoreGameResult: player.isWinner == null
+          ? null
+          : NoScoreGameResult(
+              cooperativeGameResult:
+                  player.isWinner! ? CooperativeGameResult.win : CooperativeGameResult.loss,
+            ),
+    );

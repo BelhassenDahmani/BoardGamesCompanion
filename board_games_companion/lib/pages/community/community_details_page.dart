@@ -32,6 +32,7 @@ import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import 'champion_widgets.dart';
 import 'community_header.dart';
+import 'community_history_card.dart';
 import 'community_owner_actions.dart';
 import 'community_settings_page.dart';
 import 'community_statistics_card.dart';
@@ -476,12 +477,18 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
 
   // ------------------------------------------------------------------ games
 
-  Widget _setup(BuildContext context) => CommunitySetupCard(
-        store: _store,
-        playsStore: widget.playsStore,
-        communityId: _id,
-        onShowMembers: () =>
-            DefaultTabController.of(context).animateTo(_tabs.indexOf(AppText.communityMembers)),
+  Widget _setup(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CommunitySetupCard(
+            store: _store,
+            playsStore: widget.playsStore,
+            communityId: _id,
+            onShowMembers: () =>
+                DefaultTabController.of(context).animateTo(_tabs.indexOf(AppText.communityMembers)),
+          ),
+          CommunityHistoryCard(playsStore: widget.playsStore, canHide: true),
+        ],
       );
 
   Widget _games(BuildContext context, CommunityDetails details) {

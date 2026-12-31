@@ -26,6 +26,7 @@ import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
 import '../community/champion_widgets.dart';
 import '../community/community_details_page.dart';
+import '../community/community_history_card.dart';
 import '../community/community_page.dart';
 import '../community/community_widgets.dart';
 import '../community/game_table_row.dart';
@@ -150,6 +151,7 @@ class _ProfilePageState extends State<ProfilePage>
                       _tab([
                         if (me != null || _store.me != null) _header(me),
                         if (me == null) _whoAmI(),
+                        CommunityHistoryCard(playsStore: widget.playsStore),
                         ..._community(),
                       ]),
                       for (final part in PlayerStatisticsPart.values)

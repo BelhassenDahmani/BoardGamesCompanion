@@ -1,3 +1,4 @@
+import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/utilities/shared_plays_converter.dart';
 import 'package:board_games_companion/stores/playthroughs_store.dart';
 import 'package:board_games_companion/stores/community_store.dart';
@@ -847,6 +848,69 @@ void main() {
     await tester.tap(find.text('Brass').last);
     await settle(tester);
     expect(pushedRoutes.last.name, PlayerPlaysPage.pageRoute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN plays that only others have recorded WHEN adding them THEN they are mine too',
+      (tester) async {
+    server.recorderId = FakeCommunityServer.blakeId;
+    final data = server.data;
+    final playersById = <String, Player>{};
+    final playthroughs = <Playthrough>[];
+    final games = {for (final game in data.boardGamesStore.allBoardGames) game.id: game};
+    registerFallbackValue(PlayerStatisticsTestData.alex);
+    registerFallbackValue(games.values.first);
+    registerFallbackValue(DateTime(2020));
+    when(() => data.playersStore.playersById).thenReturn(playersById);
+    when(() => data.playersStore.activePlayers).thenReturn(const []);
+    when(() => data.playersStore.createOrUpdatePlayer(any())).thenAnswer((invocation) async {
+      final player = invocation.positionalArguments.single as Player;
+      playersById[player.id] = player;
+      return Result.success(data: player);
+    });
+    when(() => data.boardGamesStore.allBoardGamesMap).thenReturn(games);
+    when(() => data.boardGamesStore.addOrUpdateBoardGame(any())).thenAnswer((invocation) async {
+      final game = invocation.positionalArguments.single as BoardGameDetails;
+      games[game.id] = game;
+    });
+    when(() => data.playthroughsStore.createPlaythrough(any(), any(), any(), any(), any()))
+        .thenAnswer((invocation) async {
+      final playthrough = Playthrough(
+        id: 'copy${playthroughs.length}',
+        boardGameId: invocation.positionalArguments.first as String,
+        playerIds: (invocation.positionalArguments[1] as List<Player>)
+            .map((player) => player.id)
+            .toList(),
+        scoreIds: const [],
+        startDate: invocation.positionalArguments[3] as DateTime,
+      );
+      playthroughs.add(playthrough);
+      return playthrough;
+    });
+    await signIn(tester);
+    await pump(tester, details());
+    expect(find.text(AppText.historyImportTitle), findsOneWidget);
+    expect(server.playsStore.playsToImport, hasLength(8));
+
+    await tester.tap(find.text(AppText.historyImportButton));
+    await settle(tester);
+    expect(find.textContaining('New players on this phone: alex, blake.'), findsOneWidget);
+    await tester.tap(find.text(AppText.tableYes));
+    await settle(tester);
+
+    expect(playthroughs, hasLength(8));
+    // Me, the other member and somebody without a name
+    expect(playersById, hasLength(3));
+    expect(data.extrasStore.myPlayerId, isNotNull);
+    expect(data.extrasStore.importedPlays, hasLength(8));
+    expect(games.values.where((game) => game.name == 'Azul'), hasLength(1));
+    expect(playthroughs.first.playerIds.first, data.extrasStore.myPlayerId);
+    expect(
+      playersById[data.extrasStore.firstPlayerIds['copy0']]!.name,
+      'blake',
+    );
+    expect(server.playsStore.playsToImport, isEmpty);
+    expect(find.text(AppText.historyImportTitle), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

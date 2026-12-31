@@ -31,6 +31,7 @@ import '../../models/navigation/playthroughs_page_arguments.dart';
 import '../../models/play_search.dart';
 import '../../models/play_stats_filter.dart';
 import '../../services/expansions_service.dart';
+import '../../stores/community_plays_store.dart';
 import '../../widgets/board_games/board_game_tile.dart';
 import '../../widgets/common/app_bar/app_bar_bottom_tab.dart';
 import '../../widgets/common/app_icon.dart';
@@ -44,6 +45,7 @@ import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/stats/vertical_statistics_item.dart';
 import '../../widgets/player_statistics/play_search_bar.dart';
 import '../board_game_details/board_game_details_page.dart';
+import '../community/community_history_card.dart';
 import '../edit_playthrough/edit_playthrough_page.dart';
 import '../game_suggestions/game_suggestions_page.dart';
 import '../home/home_page.dart';
@@ -1241,6 +1243,8 @@ class _NoPlaythroughsSliver extends StatelessWidget {
                 textAlign: TextAlign.justify,
                 style: TextStyle(fontSize: Dimensions.mediumFontSize),
               ),
+              if (getIt.isRegistered<CommunityPlaysStore>())
+                CommunityHistoryCard(playsStore: getIt<CommunityPlaysStore>()),
             ],
           ),
         ),

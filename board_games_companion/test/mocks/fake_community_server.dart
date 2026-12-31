@@ -83,6 +83,9 @@ class FakeCommunityServer {
   /// Three plays of the year before, that Blake has won.
   bool hasLastYear = false;
 
+  /// Whose phone the plays come from.
+  String recorderId = alexId;
+
   /// The logo of the community and the photo of Blake.
   String? pictureId;
 
@@ -260,7 +263,7 @@ class FakeCommunityServer {
   }
 
   Json _play(int index) => {
-        'recorder_id': alexId,
+        'recorder_id': recorderId,
         'play_id': 'play$index',
         'game_id': hasManyGames ? 'many$index' : (index.isEven ? '1' : '2'),
         'game_name': hasManyGames

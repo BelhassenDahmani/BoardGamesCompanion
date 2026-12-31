@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/community/community_history_card.dart';
 import 'package:board_games_companion/utilities/shared_plays_converter.dart';
 import 'package:board_games_companion/pages/player_statistics/player_statistics_view_model.dart';
 import 'package:board_games_companion/pages/player_statistics/play_details_page.dart';
@@ -114,6 +115,7 @@ void main() {
     PlayerStatisticsTestData().boardGamesStore,
   );
   final signedInServer = FakeCommunityServer();
+  final historyServer = FakeCommunityServer()..recorderId = FakeCommunityServer.blakeId;
   final crownsServer = FakeCommunityServer()
     ..hasLastYear = true
     ..blakeName = 'NYX'
@@ -129,6 +131,8 @@ void main() {
     await signedInServer.store.signIn('alex@example.com', 'password');
     await signedInServer.store.loadCommunity(FakeCommunityServer.communityId);
     await signedInServer.playsStore.load(FakeCommunityServer.communityId);
+    await historyServer.store.signIn('alex@example.com', 'password');
+    await historyServer.playsStore.loadAll();
     final nyx =
         signedInServer.ownersStore.ofUser(signedInServer.store.user(FakeCommunityServer.blakeId)!);
     await signedInServer.ownersStore.setOwners(ExpansionsTestData.settlers, [nyx]);
@@ -514,6 +518,10 @@ void main() {
           ),
       800
     ),
+    'history_import': (
+      () => Scaffold(body: CommunityHistoryCard(playsStore: historyServer.playsStore, canHide: true)),
+      260
+    ),
     'play_details': (
       () {
         final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(
@@ -758,6 +766,7 @@ void main() {
 
   const frenchPages = [
     'play_details',
+    'history_import',
     'start_empty',
     'start_drawer',
     'player_stats',

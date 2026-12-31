@@ -2627,4 +2627,24 @@ class AppText {
       );
   static String get playDetailsOtherPlayer => tr('Another player', 'Autre joueur');
   static String get playDetailsWentFirst => tr('Went first', 'A commencé');
+
+  static String get historyImportTitle => tr('Your plays in the community', 'Tes parties dans la communauté');
+  static String get historyImportHintFormat => tr(
+        '%s with you were recorded by other members and are not on this phone. Add them to see them in your games, your history and your statistics.',
+        "%s avec toi ont été notées par d'autres membres et ne sont pas sur ce téléphone. Ajoute-les pour les voir dans tes jeux, ton historique et tes statistiques.",
+      );
+  static String get historyImportButton => tr('Add to my history', 'Ajouter à mon historique');
+  static String get historyImportConfirmFormat => tr(
+        '%s will be copied to this phone (games: %i). Plays that you have already noted are left out.',
+        '%s vont être copiées sur ce téléphone (jeux : %i). Celles que tu as déjà notées sont ignorées.',
+      );
+  static String get historyImportPlayersFormat =>
+      tr('New players on this phone: %s.', 'Nouveaux joueurs sur ce téléphone : %s.');
+  static String get historyImportLimits => tr(
+        'Notes and expansions are not shared, so they are missing. Players outside of the community are called "Another player". What you change on your phone stays on your phone.',
+        "Les notes et les extensions ne sont pas partagées, elles manqueront donc. Les joueurs hors de la communauté s'appellent « Autre joueur ». Ce que tu modifies sur ton téléphone reste sur ton téléphone.",
+      );
+  static String get historyImportProgressFormat => tr('%s added...', '%s ajoutées...');
+  static String get historyImportDoneFormat =>
+      tr('%s added to your history.', '%s ajoutées à ton historique.');
 }

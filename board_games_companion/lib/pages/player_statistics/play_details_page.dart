@@ -15,6 +15,7 @@ import '../../models/play_stats_filter.dart';
 import '../../models/player_profile_statistics.dart';
 import '../../stores/board_games_store.dart';
 import '../../stores/community_store.dart';
+import '../../stores/player_extras_store.dart';
 import '../../stores/playthroughs_store.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/coop_icon.dart';
@@ -36,7 +37,8 @@ Future<void> openPlay(
 }) async {
   final communityStore = getIt.isRegistered<CommunityStore>() ? getIt<CommunityStore>() : null;
   final playthroughId = viewModel.isElsewhere
-      ? viewModel.recordedPlayId(play.playthrough.id, communityStore?.me?.id)
+      ? _importedId(play.playthrough.id) ??
+          viewModel.recordedPlayId(play.playthrough.id, communityStore?.me?.id)
       : play.playthrough.id;
   final boardGameId = viewModel.isElsewhere
       ? _boardGameIdOnThisPhone(playthroughId)
@@ -66,6 +68,16 @@ Future<void> openPlay(
     ),
   );
 }
+
+/// The id of the copy that the user has made of a shared play.
+String? _importedId(String sharedId) => getIt.isRegistered<PlayerExtrasStore>()
+    ? getIt<PlayerExtrasStore>()
+        .importedPlays
+        .entries
+        .where((entry) => entry.value == sharedId)
+        .firstOrNull
+        ?.key
+    : null;
 
 /// Null when the play, or its game, has been deleted since.
 String? _boardGameIdOnThisPhone(String? playthroughId) {

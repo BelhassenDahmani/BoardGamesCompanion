@@ -1,3 +1,6 @@
+import 'package:board_games_companion/utilities/community_history_planner.dart';
+import 'package:board_games_companion/models/hive/playthrough.dart';
+import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/common/enums/game_family.dart';
 import 'dart:typed_data';
 
@@ -125,6 +128,67 @@ void main() {
       final standing = calculateGameStandings(plays, 2027, hasUnplayedGames: true).single;
       expect(standing.best!.user.id, 'b');
       expect(standing.previousChampion!.user.id, 'a');
+    });
+
+    test('GIVEN plays that I have noted WHEN importing THEN only the missing ones are found', () {
+      final evening = play(0, 'a');
+      final secondGame = SharedPlay(
+        recorderId: evening.recorderId,
+        playId: 'second',
+        gameId: evening.gameId,
+        gameName: evening.gameName,
+        imageUrl: null,
+        isCoop: false,
+        isLowest: false,
+        playedAt: evening.playedAt.add(const Duration(hours: 1)),
+        duration: evening.duration,
+        players: evening.players.reversed.toList(),
+      );
+      // Not the one who has recorded them
+      final me = evening.players.last.user!.id;
+      List<SharedPlay> find({
+        List<Playthrough> mine = const [],
+        Map<String, String> imported = const {},
+        String? userId,
+      }) =>
+          findPlaysToImport(
+            plays: [evening, secondGame, play(1, 'b')],
+            userId: userId ?? me,
+            importedIds: imported.values.toSet(),
+            importedPlaythroughIds: imported.keys.toSet(),
+            playthroughs: mine,
+            boardGamesById: const {},
+            replacedGames: const {},
+          );
+      Playthrough mine(String id) => Playthrough(
+            id: id,
+            boardGameId: evening.gameId,
+            playerIds: [for (final _ in evening.players) 'p'],
+            scoreIds: const [],
+            startDate: evening.playedAt,
+          );
+
+      expect(find(), hasLength(3));
+      expect(find().first.playedAt.isBefore(find().last.playedAt), isFalse);
+      // One of the two of that evening
+      expect(find(mine: [mine('x')]), hasLength(2));
+      expect(find(mine: [mine('x'), mine('y')]).single.id, play(1, 'b').id);
+      expect(find(userId: 'nobody'), isEmpty);
+      expect(find(imported: {'copy': play(1, 'b').id}), hasLength(2));
+      expect(
+        createSharedPlays(
+          myUserId: 'me',
+          userIdsByPlayerId: const {'p': 'friend'},
+          playthroughs: [mine('x')],
+          scores: const [],
+          boardGamesById: {
+            evening.gameId: BoardGameDetails(id: evening.gameId, name: evening.gameName),
+          },
+          firstPlayerIds: const {},
+          importedIds: const {'x'},
+        ),
+        isEmpty,
+      );
     });
 
     test('GIVEN the same play on two phones WHEN looking for mine THEN it is found', () {
