@@ -1392,10 +1392,7 @@ void main() {
     await tester.tap(find.text('Show TNDice here'));
     expect(homeCommunityId.value, FakeCommunityServer.communityId);
   });
-}
 
-Finder _button(Finder tooltip) =>
-    find.ancestor(of: tooltip, matching: find.byType(IconButton))
   testWidgets('GIVEN a game of somebody else WHEN logging a play THEN it can be picked',
       (tester) async {
     final data = server.data;
@@ -1449,3 +1446,6 @@ Finder _button(Finder tooltip) =>
     expect(tester.takeException(), isNull);
   });
 }
+
+Finder _button(Finder tooltip) =>
+    find.ancestor(of: tooltip, matching: find.byType(IconButton));

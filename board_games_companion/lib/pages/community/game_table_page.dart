@@ -1,6 +1,6 @@
-import 'package:collection/collection.dart';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:sprintf/sprintf.dart';
@@ -198,7 +198,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               kind: kind,
               ownersStore: widget.ownersStore,
             ),
-      if (!table.isCancelled)
+      if ((localGame != null || table.gameId != null) && !table.isCancelled)
         Center(
           child: ElevatedIconButton(
             title: AppText.tablePlay,
@@ -404,7 +404,7 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
           _store.details(table.communityId)?.games.firstWhereOrNull((game) =>
                   game.ids.contains(table.gameId) ||
                   normalizeName(game.name) == normalizeName(table.gameName)) ??
-              CommunityGame(id: table.gameId, name: table.gameName, owners: const []),
+              CommunityGame(id: table.gameId!, name: table.gameName, owners: const []),
         );
     if (mounted) {
       await Navigator.pushNamed(
