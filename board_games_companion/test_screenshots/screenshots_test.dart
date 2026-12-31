@@ -335,6 +335,15 @@ void main() {
           ),
       700
     ),
+    'community_pick': (
+      () => PickGamePage(
+            boardGamesStore: data.boardGamesStore,
+            playthroughsStore: data.playthroughsStore,
+            communityStore: community.store,
+            communityPlaysStore: community.playsStore,
+          ),
+      640
+    ),
     'community_games': (
       () => CommunityDetailsPage(
             store: community.store,
@@ -1025,6 +1034,9 @@ void main() {
           'community_guides': AppText.communityGuides,
           'community_members': AppText.communityMembers,
         };
+        if (page.key == 'community_pick') {
+          await tester.tap(find.text(AppText.logGameFilterCommunity));
+        }
         final tab = tabs[page.key];
         if (tab != null) {
           await tester.ensureVisible(find.widgetWithText(Tab, tab));

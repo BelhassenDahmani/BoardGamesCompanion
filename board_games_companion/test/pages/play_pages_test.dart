@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/edit_playthrough/edit_playthrough_page.dart';
 import 'package:board_games_companion/models/hive/playthrough.dart';
 import 'package:board_games_companion/models/playthroughs/playthrough_details.dart';
 import 'package:board_games_companion/pages/finger_picker/finger_picker_page.dart';
@@ -65,6 +66,10 @@ void main() {
               );
               return const Scaffold(body: BackButton());
             },
+          ),
+        EditPlaythroughPage.pageRoute => MaterialPageRoute<dynamic>(
+            settings: settings,
+            builder: (_) => const SizedBox(),
           ),
         _ => null,
       },
@@ -313,6 +318,6 @@ void main() {
     await tester.tap(find.text(AppText.logGameStart));
     await settle(tester);
     expect(data.data.extrasStore.firstPlayerIds['new'], 'sami');
-    tester.takeException();
+    expect(tester.takeException(), isNull);
   });
 }

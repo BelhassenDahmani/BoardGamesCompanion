@@ -36,6 +36,10 @@ class PlayTestData {
       maxPlayers: 5,
       thumbnailUrl: 'assets/icons/eagle.png',
     );
+    when(() => analyticsService.logEvent(
+          name: any(named: 'name'),
+          parameters: any(named: 'parameters'),
+        )).thenAnswer((_) async {});
     when(() => playersStore.players).thenReturn(ObservableList.of(players));
     when(() => playersStore.activePlayers).thenReturn(players);
     when(() => data.playthroughsStore.finishedPlaythroughs).thenReturn(const []);
@@ -64,8 +68,10 @@ class PlayTestData {
   final data = ExpansionsTestData();
   final playersStore = MockPlayersStore();
   final detailsStore = MockGamePlaythroughsDetailsStore();
+  final analyticsService = MockAnalyticsService();
   late final logViewModel =
-      PlaythroughsLogGameViewModel(playersStore, detailsStore, MockAnalyticsService());
+      PlaythroughsLogGameViewModel(playersStore, detailsStore, analyticsService);
+
   PlaythroughDetails? saved;
 
   Widget playersPage(List<Player> selectedPlayers) => PlahtyroughPlayersSelectionPage(
