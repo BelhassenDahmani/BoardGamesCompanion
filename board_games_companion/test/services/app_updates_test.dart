@@ -116,6 +116,12 @@ void main() {
     expect(await updates.findUnseenPatchNotes(), isEmpty);
   });
 
+  test('GIVEN a version that was seen WHEN updating THEN only the later ones show up', () async {
+    await updates.findUnseenPatchNotes();
+    installed('1.7', build: 101);
+    expect((await updates.findUnseenPatchNotes()).map((notes) => notes.version), ['1.7']);
+  });
+
   test('GIVEN a first installation WHEN opening it THEN there are no patch notes', () async {
     installed('1.6', isUpdated: false);
     expect(await updates.findUnseenPatchNotes(), isEmpty);

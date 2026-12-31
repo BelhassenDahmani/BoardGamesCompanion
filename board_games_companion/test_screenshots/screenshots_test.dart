@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:board_games_companion/pages/high_scores/high_scores_page.dart';
+import 'package:board_games_companion/pages/high_scores/game_high_scores_page.dart';
 import 'package:board_games_companion/utilities/community_news.dart';
 import 'package:board_games_companion/stores/notification_center.dart';
 import 'package:board_games_companion/services/app_updates.dart';
@@ -593,6 +595,32 @@ void main() {
       800
     ),
     'notifications': (() => NotificationsPage(center: noticeCenter), 700),
+    'high_scores': (
+      () => HighScoresPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            phoneViewModel: data.viewModel,
+          ),
+      800
+    ),
+    'high_scores_me': (
+      () => HighScoresPage(
+            store: signedInServer.store,
+            playsStore: signedInServer.playsStore,
+            phoneViewModel: data.viewModel,
+            isMine: true,
+          ),
+      800
+    ),
+    'game_high_scores': (
+      () => GameHighScoresPage(
+            viewModel: data.viewModel,
+            boardGame: PlayerStatisticsTestData.highest,
+            nameOf: (player) => player.name ?? '',
+            myId: alex.id,
+          ),
+      900
+    ),
     'shared_plays': (
       () {
         final viewModel = PlayerStatisticsViewModel.shared(ConvertedSharedPlays(
@@ -836,6 +864,9 @@ void main() {
   const frenchPages = [
     'play_details',
     'shared_plays',
+    'high_scores',
+    'high_scores_me',
+    'game_high_scores',
     'patch_notes',
     'update',
     'notifications',

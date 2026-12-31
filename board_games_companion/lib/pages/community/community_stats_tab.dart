@@ -14,6 +14,7 @@ import '../../common/dimensions.dart';
 import '../../extensions/date_time_extensions.dart';
 import '../../extensions/int_extensions.dart';
 import '../../extensions/string_extensions.dart';
+import '../../injectable.dart';
 import '../../models/community/community_models.dart';
 import '../../models/community/shared_play.dart';
 import '../../models/hive/player.dart';
@@ -33,6 +34,7 @@ import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import '../high_scores/high_scores_page.dart';
 import '../player_statistics/player_plays_page.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import '../player_statistics/players_ranking_page.dart';
@@ -134,6 +136,16 @@ class _CommunityStatsTabState extends State<CommunityStatsTab> {
     _calculate(plays);
     return [
       _filters(),
+      if (_viewModel.playedGames.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+          child: HighScoresRow(
+            store: widget.store,
+            playsStore: widget.playsStore,
+            phoneViewModel: () => getIt<PlayerStatisticsViewModel>(),
+            communityId: widget.communityId,
+          ),
+        ),
       if (!plays.isShared) _text(AppText.communityStatsNotShared),
       if (_statistics.plays.isEmpty)
         _text(AppText.playStatsNoResults)

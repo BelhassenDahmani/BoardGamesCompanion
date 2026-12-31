@@ -22,6 +22,7 @@ class PlayStatsFilterBar extends StatelessWidget {
     this.additionalFilters = const [],
     this.firstYear,
     this.hasGameFilter = true,
+    this.hasTypeFilter = true,
     this.canClear = true,
     this.isOnlyPeriod = false,
     super.key,
@@ -38,6 +39,7 @@ class PlayStatsFilterBar extends StatelessWidget {
   /// Year of the first play, all years since then can be picked.
   final int? firstYear;
   final bool hasGameFilter;
+  final bool hasTypeFilter;
   final bool canClear;
   final bool isOnlyPeriod;
 
@@ -70,7 +72,7 @@ class PlayStatsFilterBar extends StatelessWidget {
             ),
             _periodMenu(context),
             if (_year != null) _monthMenu(_year!),
-            if (!isOnlyPeriod)
+            if (hasTypeFilter && !isOnlyPeriod)
               StatsFilterMenu<PlayType>(
               value: filter.playType,
               label: _playTypeLabel(filter.playType),

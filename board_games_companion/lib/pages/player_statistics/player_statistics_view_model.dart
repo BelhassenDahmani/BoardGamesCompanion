@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../common/app_text.dart';
+import '../../models/high_scores.dart';
 import '../../models/hive/board_game_details.dart';
 import '../../models/hive/player.dart';
 import '../../models/hive/playthrough.dart';
@@ -396,6 +397,41 @@ class PlayerStatisticsViewModel {
       (filter.boardGameId == null || filter.boardGameId == boardGame.id) &&
       (filter.playType == PlayType.all ||
           (filter.playType == PlayType.coop) == isCoopGame(boardGame));
+
+  /// Every game with points. Co-op games have none, and like in the rankings of a community only
+  /// its members count.
+  List<GameHighScores> highScores(PlayStatsFilter filter) {
+    final playersById = {for (final player in _source.players) player.id: player};
+    final scoresByPlaythroughId =
+        groupBy(_source.scores, (Score score) => score.playthroughId);
+    final games = <GameHighScores>[];
+    for (final MapEntry(key: gameId, value: playthroughs) in groupBy(
+      _playthroughs(filter, const []),
+      (Playthrough playthrough) => playthrough.boardGameId,
+    ).entries) {
+      final boardGame = _source.boardGamesById[gameId];
+      if (boardGame == null || isCoopGame(boardGame)) {
+        continue;
+      }
+
+      final scores = [
+        for (final playthrough in playthroughs)
+          for (final score in scoresByPlaythroughId[playthrough.id] ?? const <Score>[])
+            if ((playersById[score.playerId], score.score) case (final player?, final points?)
+                when playthrough.playerIds.contains(player.id))
+              HighScore(player: player, playthrough: playthrough, points: points),
+      ];
+      if (scores.isNotEmpty) {
+        games.add(GameHighScores(
+          boardGame: boardGame,
+          numberOfPlays: playthroughs.length,
+          scores: scores,
+        ));
+      }
+    }
+
+    return games;
+  }
 
   /// Most recent first.
   List<PlayerPlay> plays(Player player, PlayStatsFilter filter, {Player? opponent}) {

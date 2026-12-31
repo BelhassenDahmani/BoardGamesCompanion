@@ -31,6 +31,7 @@ import '../community/community_history_card.dart';
 import '../community/community_page.dart';
 import '../community/community_widgets.dart';
 import '../community/game_table_row.dart';
+import '../high_scores/high_scores_page.dart';
 import '../player/player_page.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import '../settings/settings_page.dart';
@@ -154,6 +155,16 @@ class _ProfilePageState extends State<ProfilePage>
                         if (me != null || _store.me != null) _header(me),
                         if (me == null) _whoAmI(),
                         CommunityHistoryCard(playsStore: widget.playsStore),
+                        Padding(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: Dimensions.standardSpacing),
+                          child: HighScoresRow(
+                            store: _store,
+                            playsStore: widget.playsStore,
+                            phoneViewModel: () => widget.statisticsViewModel,
+                            isMine: true,
+                          ),
+                        ),
                         ..._community(),
                       ]),
                       for (final part in PlayerStatisticsPart.values)

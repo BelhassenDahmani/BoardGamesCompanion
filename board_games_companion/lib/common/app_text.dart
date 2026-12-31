@@ -2710,4 +2710,29 @@ class AppText {
   static const patchNotesTitleFormat = 'TN Dice Companion %s';
   static String get patchNotesSubtitle => tr('Patch notes', 'Patch note');
   static String get patchNotesClose => tr("Let's play", "C'est parti");
+
+  // High scores
+  static const highScoresTitle = 'High Scores';
+  static String get highScoresHint => tr(
+        'The record of every game, for everybody or one player',
+        'Le record de chaque jeu, pour tous ou pour un joueur',
+      );
+  static String get highScoresEverybody => tr('All players', 'Tous les joueurs');
+  static String get highScoresPhone => tr('This phone', 'Ce téléphone');
+  static String get highScoresOnlyRecords => tr('Records held', 'Records détenus');
+  static String get highScoresNone => tr('No scores found.', 'Aucun score trouvé.');
+  static String get highScoresSortName => tr('Name of the game', 'Nom du jeu');
+  static String get highScoresSortNewest => tr('Newest score', 'Score le plus récent');
+  static String get highScoresSortPlays => tr('Most played', 'Les plus joués');
+  static String get highScoresSortGap => tr('Closest to the record', 'Plus proche du record');
+  static String get highScoresGamesFormat => tr('Games: %i', 'Jeux : %i');
+  static String get highScoresHeldFormat =>
+      tr('Records held: %i of %i', 'Records détenus : %i sur %i');
+  static String get highScoresIsRecord => tr('The record', 'Le record');
+  static String get highScoresGapFormat =>
+      tr('Record %s by %s, %s apart', 'Record %s par %s, écart %s');
+  static String get highScoresOnePerPlayer => tr('One per player', 'Un par joueur');
+  static String get highScoresTop => tr('Only the top 10', 'Seulement le top 10');
+  static String get highScoresAllFormat => tr('All %i scores', 'Les %i scores');
+  static String get highScoresPlayersFormat => tr('players: %i', 'joueurs : %i');
 }

@@ -1,5 +1,36 @@
 [
   {
+    "version": "1.7",
+    "english": [
+      {
+        "title": "High Scores",
+        "text": "The record of every game on one page, with who holds it and since when. Open it from the Stats of your community or from your profile."
+      },
+      {
+        "title": "Everybody, me or a rival",
+        "text": "Pick a player to see their best score at every game, the records they hold and how close they are to the others."
+      },
+      {
+        "title": "The top 10 of every game",
+        "text": "Tap a game for its best scores, by period and number of players. Tap a score to open its play."
+      }
+    ],
+    "french": [
+      {
+        "title": "High Scores",
+        "text": "Le record de chaque jeu sur une seule page, avec qui le détient et depuis quand. Ouvre-la depuis les Stats de ta communauté ou depuis ton profil."
+      },
+      {
+        "title": "Tout le monde, moi ou un rival",
+        "text": "Choisis un joueur pour voir son meilleur score à chaque jeu, les records qu'il détient et l'écart avec les autres."
+      },
+      {
+        "title": "Le top 10 de chaque jeu",
+        "text": "Touche un jeu pour voir ses meilleurs scores, par période et par nombre de joueurs. Touche un score pour ouvrir la partie."
+      }
+    ]
+  },
+  {
     "version": "1.6",
     "english": [
       {
