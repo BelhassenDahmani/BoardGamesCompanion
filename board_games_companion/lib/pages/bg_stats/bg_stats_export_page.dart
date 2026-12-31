@@ -227,8 +227,7 @@ class _BgStatsExportPageState extends State<BgStatsExportPage> {
             Text(AppText.bgStatsTestHint, style: AppTheme.theme.textTheme.titleMedium),
             ElevatedIconButton(
               title: sprintf(AppText.bgStatsTestFormat, [_numberOfTestPlays]),
-              icon: const AppIcon(AppIcons.share, color: AppColors.accentColor),
-              color: AppColors.primaryColorExtraLight,
+              icon: const AppIcon(AppIcons.share, color: AppColors.onAccentColor),
               onPressed: canExport
                   ? () => _run(() => _share(plays.take(_numberOfTestPlays), 'test'))
                   : null,
