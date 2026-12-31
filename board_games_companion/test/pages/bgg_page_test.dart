@@ -23,7 +23,7 @@ void main() {
     Future<void> settle() async {
       for (var i = 0; i < 30; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 80));
       }
     }
 

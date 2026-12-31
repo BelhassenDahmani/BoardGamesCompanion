@@ -77,7 +77,7 @@ void main() {
     for (var i = 0; i < 30; i++) {
       // Files and answers of the server take real time, and more of it on a busy machine
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 120));
     }
   }
 
