@@ -1443,6 +1443,22 @@ void main() {
     expect(games['3'], picked);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('GIVEN shared plays WHEN opening the history THEN all of them can be searched',
+      (tester) async {
+    await signIn(tester);
+    await tester.runAsync(() => server.playsStore.load(FakeCommunityServer.communityId));
+    await pump(tester, details());
+    await openTab(tester, AppText.communityPlays);
+    await settle(tester);
+    expect(find.text('8 plays'), findsOneWidget);
+    expect(find.text('Brass'), findsWidgets);
+    expect(find.textContaining('blake'), findsWidgets);
+    await tester.enterText(find.byType(TextField), 'nothing like that');
+    await settle(tester);
+    expect(find.text('Brass'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Finder _button(Finder tooltip) =>

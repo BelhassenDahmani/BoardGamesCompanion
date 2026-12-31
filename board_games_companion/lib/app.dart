@@ -270,6 +270,8 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 store: getIt<CommunityStore>(),
                 playsStore: getIt<CommunityPlaysStore>(),
                 mediaStore: getIt<CommunityMediaStore>(),
+                playthroughsStore: getIt<PlaythroughsStore>(),
+                boardGamesStore: getIt<BoardGamesStore>(),
                 communityId: communityId,
               ),
             );

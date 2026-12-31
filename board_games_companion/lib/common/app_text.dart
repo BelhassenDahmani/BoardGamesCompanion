@@ -2908,4 +2908,46 @@ class AppText {
   static String get logGameOwnersFormat => tr('Owned by %s', 'Chez %s');
   static String get communityPlayGame => tr('Play now', 'Lancer une partie');
   static String get fingerPickerWho => tr('Whose finger is it?', "C'est le doigt de qui ?");
+
+  // Finishing plays, and the plays of a community
+  static String get playFinish => tr(
+        'Finish the game',
+        "Terminer la partie",
+      );
+  static String get playFinishQuestion => tr(
+        'Is the game over?',
+        "La partie est finie ?",
+      );
+  static String get playFinishHint => tr(
+        'Until you finish it, it is in no statistics and the community does not see it.',
+        "Tant que tu ne la termines pas, elle n'est dans aucune statistique et la communauté ne la voit pas.",
+      );
+  static String get playFinishYes => tr(
+        'Yes, finish it',
+        "Oui, la terminer",
+      );
+  static String get playFinishNo => tr(
+        'No, we play on',
+        "Non, on joue encore",
+      );
+  static String get playOpenToFinish => tr(
+        'Finish',
+        "Terminer",
+      );
+  static String get playsUnfinishedTitle => tr(
+        'Not finished yet',
+        "Pas encore terminé",
+      );
+  static String get playsUnfinishedHint => tr(
+        'These plays are running or paused, so they do not count anywhere yet.',
+        "Ces parties sont en cours ou en pause, elles ne comptent donc encore nulle part.",
+      );
+  static String get playsUnfinishedFormat => tr(
+        '%s, %s',
+        "%s, %s",
+      );
+  static String get communityPlays => tr(
+        'History',
+        "Historique",
+      );
 }

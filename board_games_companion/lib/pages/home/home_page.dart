@@ -401,6 +401,8 @@ class _HomeCommunityState extends State<_HomeCommunity> with AutomaticKeepAliveC
       store: getIt<CommunityStore>(),
       playsStore: getIt<CommunityPlaysStore>(),
       mediaStore: getIt<CommunityMediaStore>(),
+      playthroughsStore: getIt<PlaythroughsStore>(),
+      boardGamesStore: getIt<BoardGamesStore>(),
       communityId: widget.communityId,
       isHome: true,
     );

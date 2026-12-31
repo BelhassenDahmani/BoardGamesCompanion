@@ -19,11 +19,13 @@ import '../../stores/board_games_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/game_owners_store.dart';
+import '../../stores/playthroughs_store.dart';
 import '../../utilities/launcher_helper.dart';
 import '../../widgets/bottom_tab_icon.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/common/page_container.dart';
+import '../../widgets/playthrough/unfinished_plays_card.dart';
 import '../base_page_state.dart';
 import '../board_game_details/board_game_details_page.dart';
 import '../collections/game_owners_row.dart';
@@ -129,6 +131,12 @@ class PlaythroughsPageState extends BasePageState<PlaythroughsPage>
                         store: getIt<CommunityStore>(),
                         playsStore: getIt<CommunityPlaysStore>(),
                         gameName: widget.viewModel.boardGameName,
+                      ),
+                      UnfinishedPlaysCard(
+                        playthroughsStore: getIt<PlaythroughsStore>(),
+                        boardGamesStore: getIt<BoardGamesStore>(),
+                        gameName: widget.viewModel.boardGameName,
+                        goBackPageRoute: PlaythroughsPage.pageRoute,
                       ),
                     ],
                   ),

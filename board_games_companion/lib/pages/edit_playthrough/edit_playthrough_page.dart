@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:fimber/fimber.dart';
 import 'dart:math';
 
 import 'package:basics/basics.dart';
@@ -30,11 +32,12 @@ import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../widgets/common/app_icon.dart';
+import '../../widgets/common/app_menu.dart';
+import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/common/slivers/bgc_sliver_title_header_delegate.dart';
 import '../../widgets/common/tile_positioned_rank_ribbon.dart';
 import '../../widgets/player/player_avatar.dart';
-import '../../widgets/player/player_image.dart';
 import '../../widgets/playthrough/cooperative_game_result_segmented_button.dart';
 import '../../widgets/playthrough/expansions_sheet.dart';
 import '../../widgets/playthrough/first_player_row.dart';
@@ -214,6 +217,21 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
               }),
             ),
           ),
+          // Until then the play is in no statistics, which nobody would guess
+          bottomNavigationBar: Observer(
+            builder: (_) => widget.viewModel.playthoughEnded
+                ? const SizedBox.shrink()
+                : SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Dimensions.standardSpacing),
+                      child: ElevatedIconButton(
+                        title: AppText.playFinish,
+                        icon: const AppIcon(AppIcons.stop, color: AppColors.onAccentColor),
+                        onPressed: () => _stopPlaythrough(),
+                      ),
+                    ),
+                  ),
+          ),
           floatingActionButton: Observer(builder: (context) => SpeedDial(
             icon: AppIcons.menu,
             foregroundColor: AppColors.onAccentColor,
@@ -319,7 +337,44 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
     return viewModel.score;
   }
 
+  /// Whether the user has answered, and the play was finished if they wanted to.
+  Future<bool> _askToFinish() async {
+    if (!widget.viewModel.looksFinished) {
+      return true;
+    }
+
+    final isFinished = await showDialog<bool>(
+      context: context,
+      builder: (context) => AppDialog(
+        title: AppText.playFinishQuestion,
+        buttons: [
+          ElevatedIconButton(
+            title: AppText.playFinishYes,
+            icon: const AppIcon(AppIcons.stop, color: AppColors.onAccentColor),
+            onPressed: () => Navigator.pop(context, true),
+          ),
+          ElevatedIconButton(
+            title: AppText.playFinishNo,
+            icon: const AppIcon(AppIcons.play, color: AppColors.onAccentColor),
+            onPressed: () => Navigator.pop(context, false),
+          ),
+        ],
+        children: [
+          Text(AppText.playFinishHint, style: AppTheme.theme.textTheme.bodyLarge),
+        ],
+      ),
+    );
+    if (isFinished ?? false) {
+      await _stopPlaythrough();
+    }
+    return isFinished != null;
+  }
+
   Future<void> _save() async {
+    if (!await _askToFinish()) {
+      return;
+    }
+
     await widget.viewModel.saveChanges();
     if (!mounted) {
       return;
@@ -330,7 +385,20 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
 
   Future<void> _stopPlaythrough() async {
     await widget.viewModel.stopPlaythrough();
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
+    // The others don't have to wait until the app is closed
+    unawaited(_share());
+  }
+
+  Future<void> _share() async {
+    try {
+      await widget.playsStore?.share();
+    } catch (e) {
+      // It's sent the next time that there is a connection
+      Fimber.d('The play was not shared yet: $e');
+    }
   }
 
   Future<void> _close(BuildContext context) async {
@@ -370,6 +438,10 @@ class EditPlaythroughPageState extends State<EditPlaythroughPage> with EnterScor
 
   Future<void> _handleOnPop(BuildContext context, {required bool didPop}) async {
     if (didPop) {
+      return;
+    }
+
+    if (!await _askToFinish() || !context.mounted) {
       return;
     }
 

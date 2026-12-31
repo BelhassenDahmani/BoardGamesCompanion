@@ -272,8 +272,12 @@ class _PlaythroughPlayersStats extends StatelessWidget {
               if (!playthroughDetails.hasNotes) const Spacer(),
               if (!migrateToCooperativeResult)
                 ElevatedIconButton(
-                  title: AppText.edit,
-                  icon: const DefaultIcon(AppIcons.edit),
+                  title: playthroughDetails.playthoughEnded
+                      ? AppText.edit
+                      : AppText.playOpenToFinish,
+                  icon: DefaultIcon(
+                    playthroughDetails.playthoughEnded ? AppIcons.edit : AppIcons.stop,
+                  ),
                   color: AppColors.accentColor,
                   onPressed: () => _editPlaythrough(context),
                 ),

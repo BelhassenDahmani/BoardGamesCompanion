@@ -116,13 +116,12 @@ void main() {
     await settle(tester);
     expect(find.textContaining(RegExp(r'^0:32:\d\d$')), findsOneWidget);
 
-    await tester.tap(find.byIcon(AppIcons.menu));
-    await settle(tester);
-    await tester.tap(find.text(AppText.stop));
+    await tester.tap(find.text(AppText.playFinish));
     await settle(tester);
     expect(data.saved!.duration.inMinutes, 32);
     expect(data.data.extrasStore.playPauses, isEmpty);
     expect(find.text(AppText.playPause), findsNothing);
+    expect(find.text(AppText.playFinish), findsNothing);
     expect(find.text('32 min'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -319,5 +318,25 @@ void main() {
     await settle(tester);
     expect(data.data.extrasStore.firstPlayerIds['new'], 'sami');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN scores for everybody WHEN leaving a paused play THEN it can be finished',
+      (tester) async {
+    final page = data.playPage(const Duration(minutes: 39));
+    await pump(tester, page);
+    await tester.tap(find.text(AppText.playPause));
+    await settle(tester);
+    for (final (index, player) in PlayTestData.players.indexed) {
+      page.viewModel.updatePlayerScore(player.id, index + 1);
+    }
+    await settle(tester);
+    await tester.tap(find.byIcon(AppIcons.close).first);
+    await settle(tester);
+    expect(find.text(AppText.playFinishQuestion), findsOneWidget);
+    await tester.tap(find.text(AppText.playFinishYes));
+    await settle(tester);
+    expect(data.saved!.playthoughEnded, isTrue);
+    expect(data.saved!.duration.inMinutes, 39);
+    expect(data.data.extrasStore.playPauses, isEmpty);
   });
 }

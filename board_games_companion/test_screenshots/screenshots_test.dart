@@ -351,6 +351,13 @@ void main() {
             mediaStore: community.mediaStore,
             communityId: FakeCommunityServer.communityId,
           ),
+    'community_history': (
+      () => CommunityDetailsPage(
+            store: community.store,
+            playsStore: community.playsStore,
+            mediaStore: community.mediaStore,
+            communityId: FakeCommunityServer.communityId,
+          ),
       700
     ),
     'seats': (
@@ -954,6 +961,9 @@ void main() {
   };
 
   const frenchPages = [
+    'community_history',
+    'community_pick',
+    'picker_first',
     'play_details',
     'shared_plays',
     'vote_proposals',
@@ -1030,6 +1040,7 @@ void main() {
         final tabs = {
           'community_games': AppText.communityGames,
           'community_tables': AppText.communityTables,
+          'community_history': AppText.communityPlays,
           'community_photos': AppText.communityPhotos,
           'community_guides': AppText.communityGuides,
           'community_members': AppText.communityMembers,

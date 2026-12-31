@@ -95,6 +95,13 @@ abstract class _EditPlaythoughViewModel with Store {
   @computed
   Duration get playthoughDuration => durationAt(DateTime.now());
 
+  /// Everybody has points, or the table has won or lost, but the clock hasn't been stopped.
+  bool get looksFinished =>
+      !playthoughEnded &&
+      ((_playthroughDetailsWorkingCopy!.hasAnyScores &&
+              _playthroughDetailsWorkingCopy!.finishedScoring) ||
+          cooperativeGameResult != null);
+
   PlayPause get _pause => _extrasStore.playPauses[_playthroughId] ?? const PlayPause();
 
   bool get isPaused => !playthoughEnded && _pause.isPaused;

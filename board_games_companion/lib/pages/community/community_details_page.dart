@@ -15,9 +15,12 @@ import '../../models/community/game_champion.dart';
 import '../../models/hive/player.dart';
 import '../../models/home_community.dart';
 import '../../models/navigation/play_now_arguments.dart';
+import '../../models/play_search.dart';
+import '../../stores/board_games_store.dart';
 import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../stores/playthroughs_store.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/app_menu.dart';
@@ -32,10 +35,13 @@ import '../../widgets/player_statistics/play_stats_filter_bar.dart';
 import '../../widgets/player_statistics/player_statistics_row.dart';
 import '../../widgets/player_statistics/search_selection_page.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import '../../widgets/playthrough/unfinished_plays_card.dart';
+import '../home/home_page.dart';
 import 'champion_widgets.dart';
 import 'community_header.dart';
 import 'community_history_card.dart';
 import 'community_owner_actions.dart';
+import 'community_plays_tab.dart';
 import 'community_settings_page.dart';
 import 'community_statistics_card.dart';
 import 'community_stats_tab.dart';
@@ -61,6 +67,8 @@ class CommunityDetailsPage extends StatefulWidget {
     required this.playsStore,
     required this.mediaStore,
     required this.communityId,
+    this.playthroughsStore,
+    this.boardGamesStore,
     this.isHome = false,
     super.key,
   });
@@ -71,6 +79,10 @@ class CommunityDetailsPage extends StatefulWidget {
   final CommunityPlaysStore playsStore;
   final CommunityMediaStore mediaStore;
   final String communityId;
+
+  /// Set to point out plays that aren't finished.
+  final PlaythroughsStore? playthroughsStore;
+  final BoardGamesStore? boardGamesStore;
 
   /// Whether it's a part of the home page, which has the menu and no page to go back to.
   final bool isHome;
@@ -84,6 +96,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
   static List<String> get _tabs => [
     AppText.communityGames,
     AppText.communityTables,
+    AppText.communityPlays,
     AppText.championCrowns,
     AppText.communityStats,
     AppText.communityPhotos,
@@ -275,6 +288,10 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
         },
       );
 
+  /// The page below everything that is opened from here.
+  String get _route =>
+      widget.isHome ? HomePage.pageRoute : CommunityDetailsPage.pageRoute;
+
   /// In the order of [_tabs].
   List<Widget> _tabViews(
     BuildContext context,
@@ -284,6 +301,26 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
       [
         _games(context, details),
         _list(_tables(context, details)),
+        CommunityPlaysTab(
+          store: _store,
+          playsStore: widget.playsStore,
+          communityId: _id,
+          goBackPageRoute: _route,
+          isBusy: isBusy,
+          onRefresh: () => _refresh(),
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.playthroughsStore != null && widget.boardGamesStore != null)
+                UnfinishedPlaysCard(
+                  playthroughsStore: widget.playthroughsStore!,
+                  boardGamesStore: widget.boardGamesStore!,
+                  goBackPageRoute: _route,
+                ),
+              CommunityHistoryCard(playsStore: widget.playsStore, canHide: true),
+            ],
+          ),
+        ),
         CrownsTab(
           store: _store,
           playsStore: widget.playsStore,
@@ -666,6 +703,23 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
           ),
           title: AppText.gameMyStats,
           icon: AppIcons.statistics,
+        ),
+        MenuOption(
+          value: () => _showMedia(
+            game,
+            AppText.communityPlays,
+            CommunityPlaysTab(
+              store: _store,
+              playsStore: widget.playsStore,
+              communityId: _id,
+              goBackPageRoute: _route,
+              isBusy: false,
+              onRefresh: () => _refresh(),
+              initialSearch: PlaySearch(query: game.name),
+            ),
+          ),
+          title: AppText.communityPlays,
+          icon: AppIcons.history,
         ),
         MenuOption(
           value: () => openGameComparison(

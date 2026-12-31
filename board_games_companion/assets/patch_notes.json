@@ -13,6 +13,14 @@
       {
         "title": "Who starts?",
         "text": "Draw the first player with your fingers right before you start the game, on the page to log it."
+      },
+      {
+        "title": "History of the community",
+        "text": "A new tab lists every finished play with members, with or without a table. You can search, filter and sort it."
+      },
+      {
+        "title": "No more forgotten plays",
+        "text": "A paused play counts nowhere. There is now a big button to finish it, and the app asks when everybody has a score."
       }
     ],
     "french": [
@@ -27,6 +35,14 @@
       {
         "title": "Qui commence ?",
         "text": "Tire le premier joueur au doigt juste avant de lancer la partie, sur la même page."
+      },
+      {
+        "title": "Historique de la communauté",
+        "text": "Un nouvel onglet liste toutes les parties terminées avec des membres, avec ou sans table. Tu peux chercher, filtrer et trier."
+      },
+      {
+        "title": "Plus de parties oubliées",
+        "text": "Une partie en pause ne compte nulle part. Il y a maintenant un gros bouton pour la terminer, et l'appli te pose la question quand tout le monde a un score."
       }
     ]
   },

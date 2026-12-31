@@ -8,8 +8,10 @@ import '../../common/app_theme.dart';
 import '../../common/dimensions.dart';
 import '../../injectable.dart';
 import '../../models/play_stats_filter.dart';
+import '../../stores/board_games_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
+import '../../stores/playthroughs_store.dart';
 import '../../utilities/game_champions_calculator.dart';
 import '../../utilities/shared_plays_converter.dart';
 import '../../widgets/common/default_icon.dart';
@@ -17,6 +19,7 @@ import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/page_container.dart';
 import '../../widgets/player/player_profile_statistics_section.dart';
 import '../../widgets/player_statistics/statistics_card.dart';
+import '../../widgets/playthrough/unfinished_plays_card.dart';
 import '../player_statistics/player_statistics_view_model.dart';
 import 'game_comparison_page.dart';
 
@@ -37,6 +40,8 @@ Future<void> openGameStatistics(
           viewModel: getIt<PlayerStatisticsViewModel>(),
           communityId: communityId,
           gameName: gameName,
+          playthroughsStore: getIt<PlaythroughsStore>(),
+          boardGamesStore: getIt<BoardGamesStore>(),
         ),
       ),
     );
@@ -49,6 +54,8 @@ class GameStatisticsPage extends StatelessWidget {
     required this.viewModel,
     required this.communityId,
     required this.gameName,
+    this.playthroughsStore,
+    this.boardGamesStore,
     super.key,
   });
 
@@ -64,6 +71,10 @@ class GameStatisticsPage extends StatelessWidget {
   final PlayerStatisticsViewModel viewModel;
   final String communityId;
   final String gameName;
+
+  /// Set to point out plays that aren't finished.
+  final PlaythroughsStore? playthroughsStore;
+  final BoardGamesStore? boardGamesStore;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -87,6 +98,13 @@ class GameStatisticsPage extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (playthroughsStore != null && boardGamesStore != null)
+                    UnfinishedPlaysCard(
+                      playthroughsStore: playthroughsStore!,
+                      boardGamesStore: boardGamesStore!,
+                      gameName: gameName,
+                      goBackPageRoute: pageRoute,
+                    ),
                   ..._statistics(viewModel, viewModel.me?.id) ??
                       _statistics(
                         PlayerStatisticsViewModel.shared(
