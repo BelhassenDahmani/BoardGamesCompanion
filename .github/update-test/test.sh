@@ -18,6 +18,8 @@ fail() {
 version() { adb shell dumpsys package $APP | grep -oE 'versionCode=[0-9]+' | head -1; }
 # The app never rests, so uiautomator can't find anything. The buttons are the widest golden areas.
 tap_golden_button() {
+  # The home screen of the emulator sometimes hangs, and Android says so on top of our app
+  adb shell am force-stop com.google.android.apps.nexuslauncher; sleep 3
   adb exec-out screencap > /tmp/raw.bin
   read -r X Y < <(python3 - <<'P'
 import struct
