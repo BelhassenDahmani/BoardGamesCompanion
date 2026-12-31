@@ -21,6 +21,7 @@ import 'models/navigation/playthrough_migration_page_arguments.dart';
 import 'models/navigation/playthroughs_page_arguments.dart';
 import 'models/playthroughs/playthrough_players_selection_result.dart';
 import 'models/results/board_game_creation_result.dart';
+import 'pages/bg_stats/bg_stats_export_page.dart';
 import 'pages/collections/game_owners_row.dart';
 import 'pages/about/about_page.dart';
 import 'pages/bgg_sync/bgg_export_page.dart';
@@ -66,6 +67,7 @@ import 'services/bgg_token_service.dart';
 import 'services/community_notifications.dart';
 import 'services/community_watcher.dart';
 import 'services/expansions_service.dart';
+import 'services/file_service.dart';
 import 'services/preferences_service.dart';
 import 'services/shelf_comparer.dart';
 import 'services/shelf_reader.dart';
@@ -420,6 +422,19 @@ class BoardGamesCompanionAppState extends State<BoardGamesCompanionApp> {
                 playthroughsStore: getIt<PlaythroughsStore>(),
                 scoresStore: getIt<ScoresStore>(),
                 boardGamesStore: getIt<BoardGamesStore>(),
+              ),
+            );
+
+          case BgStatsExportPage.pageRoute:
+            return MaterialPageRoute<dynamic>(
+              settings: routeSettings,
+              builder: (_) => BgStatsExportPage(
+                playersStore: getIt<PlayersStore>(),
+                playthroughsStore: getIt<PlaythroughsStore>(),
+                scoresStore: getIt<ScoresStore>(),
+                boardGamesStore: getIt<BoardGamesStore>(),
+                extrasStore: getIt<PlayerExtrasStore>(),
+                fileService: getIt<FileService>(),
               ),
             );
 

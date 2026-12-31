@@ -2759,4 +2759,34 @@ class AppText {
   static String get highScoresPlayersFormat => tr('players: %i', 'joueurs : %i');
 
   static String get memberNewPlayerFormat => tr('New player: %s', 'Nouveau joueur : %s');
+
+  // Export for Board Game Stats
+  static String get bgStatsTitle => tr('Export to BG Stats', 'Exporter vers BG Stats');
+  static String get bgStatsWhich => tr('Your BG Stats', 'Ton BG Stats');
+  static String get bgStatsEmpty => tr('It is still empty', 'Il est encore vide');
+  static String get bgStatsEmptyHint => tr(
+        'Import the file in the settings of BG Stats, where the backups are. Games and players are created. (.json)',
+        "Importe le fichier dans les réglages de BG Stats, là où sont les sauvegardes. Les jeux et les joueurs sont créés. (.json)",
+      );
+  static String get bgStatsUsed => tr('It already has plays', 'Il a déjà des parties');
+  static String get bgStatsUsedHint => tr(
+        'Open the file with BG Stats. It asks which games and players you already have. (.bgsplay)',
+        'Ouvre le fichier avec BG Stats. Il te demande quels jeux et joueurs tu as déjà. (.bgsplay)',
+      );
+  static String get bgStatsOnlyMine => tr('Only with me', 'Seulement avec moi');
+  static String get bgStatsCountFormat =>
+      tr('%s, games: %i, players: %i', '%s, jeux : %i, joueurs : %i');
+  static String get bgStatsTestHint => tr(
+        'Try it with a few plays first. In BG Stats, make a backup before you import.',
+        "Essaie d'abord avec quelques parties. Dans BG Stats, fais une sauvegarde avant d'importer.",
+      );
+  static String get bgStatsTestFormat =>
+      tr('Try with %i plays', 'Essayer avec %i parties');
+  static String get bgStatsShare => tr('Send to BG Stats', 'Envoyer à BG Stats');
+  static String get bgStatsSave => tr('Save the file', 'Enregistrer le fichier');
+  static String get bgStatsLimitsTitle => tr('What comes along', 'Ce qui est transféré');
+  static String get bgStatsLimits => tr(
+        'Plays with their date, duration, players, scores, winners, first player, expansions and notes. Photos, crowns, tables and games without plays stay here. If you export again later, plays that are already there should be updated, not added twice.',
+        "Les parties avec leur date, leur durée, les joueurs, les scores, les gagnants, le premier joueur, les extensions et les notes. Les photos, les couronnes, les tables et les jeux jamais joués restent ici. Si tu refais un export plus tard, les parties déjà là devraient être mises à jour, pas ajoutées en double.",
+      );
 }

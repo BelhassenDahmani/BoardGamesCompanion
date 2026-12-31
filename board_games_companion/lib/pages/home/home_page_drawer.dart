@@ -16,6 +16,7 @@ import '../../widgets/common/elevated_icon_button.dart';
 import '../../widgets/common/language_button.dart';
 import '../../widgets/start_guide/start_here.dart';
 import '../about/about_page.dart';
+import '../bg_stats/bg_stats_export_page.dart';
 import '../bgg_sync/bgg_export_page.dart';
 import '../community/community_page.dart';
 import '../expansions/expansions_page.dart';
@@ -131,6 +132,12 @@ class HomePageDrawer extends StatelessWidget {
                     icon: AppIcons.missingOnBgg,
                     title: AppText.bggExportPageTitle,
                     onTap: () async => Navigator.pushNamed(context, BggExportPage.pageRoute),
+                  ),
+                  _MenuItem(
+                    icon: AppIcons.share,
+                    title: AppText.bgStatsTitle,
+                    onTap: () async =>
+                        Navigator.pushNamed(context, BgStatsExportPage.pageRoute),
                   ),
                   _MenuItem(
                     icon: AppIcons.gift,

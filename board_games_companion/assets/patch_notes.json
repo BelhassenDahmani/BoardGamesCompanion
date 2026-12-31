@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.9",
+    "english": [
+      {
+        "title": "Export to BG Stats",
+        "text": "Take your plays to the app BG Stats, with games, players, scores, winners, expansions and notes. You find it in the menu, and you can try it with three plays first."
+      }
+    ],
+    "french": [
+      {
+        "title": "Export vers BG Stats",
+        "text": "Emporte tes parties dans l'appli BG Stats, avec les jeux, les joueurs, les scores, les gagnants, les extensions et les notes. C'est dans le menu, et tu peux d'abord essayer avec trois parties."
+      }
+    ]
+  },
+  {
     "version": "1.8",
     "english": [
       {

@@ -1,3 +1,4 @@
+import 'package:board_games_companion/pages/bg_stats/bg_stats_export_page.dart';
 import 'dart:convert';
 import 'package:board_games_companion/pages/community/table_vote_card.dart';
 import 'package:board_games_companion/pages/high_scores/high_scores_page.dart';
@@ -640,6 +641,17 @@ void main() {
           ),
       620
     ),
+    'bg_stats': (
+      () => BgStatsExportPage(
+            playersStore: data.playersStore,
+            playthroughsStore: data.playthroughsStore,
+            scoresStore: data.scoresStore,
+            boardGamesStore: data.boardGamesStore,
+            extrasStore: data.extrasStore,
+            fileService: TemporaryFileService(),
+          ),
+      1150
+    ),
     'high_scores': (
       () => HighScoresPage(
             store: signedInServer.store,
@@ -910,6 +922,7 @@ void main() {
     'play_details',
     'shared_plays',
     'vote_proposals',
+    'bg_stats',
     'high_scores',
     'high_scores_me',
     'game_high_scores',
