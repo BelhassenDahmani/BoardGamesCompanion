@@ -2281,7 +2281,7 @@ class AppText {
         'Remove %s from the table?',
         'Retirer %s de la table ?',
       );
-  static String get tablePlay => tr('Log this play', 'Noter cette partie');
+  static String get tablePlay => tr('Start the game', 'Lancer la partie');
   static String get tableYes => tr('Yes', 'Oui');
   static String get tableVoteDate => tr('Vote for the date', 'Vote pour la date');
   static String get tableVoteGame => tr('Vote for the game', 'Vote pour le jeu');

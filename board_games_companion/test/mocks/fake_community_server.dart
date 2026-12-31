@@ -83,6 +83,9 @@ class FakeCommunityServer {
   /// Three plays of the year before, that Blake has won.
   bool hasLastYear = false;
 
+  /// The table of alex has just started, with everybody.
+  bool isTableNow = false;
+
   /// What the recorder has noted with the first play, null for a server that is out of date.
   String? note;
 
@@ -373,7 +376,11 @@ class FakeCommunityServer {
       };
 
   List<Json> get _tables => [
-        _table('mine', alexId, 'Brass', 'closed', 4, {alexId: 'joined', blakeId: 'invited'}),
+        _table('mine', alexId, 'Brass', 'closed', 4, {
+          alexId: 'joined',
+          blakeId: isTableNow ? 'joined' : 'invited',
+          if (isTableNow) caseyId: 'joined',
+        }),
         _table('invited', blakeId, 'Azul', 'hidden', 3, {blakeId: 'joined', alexId: 'invited'}),
         _table('open', caseyId, 'Duel', 'open', 2, {caseyId: 'joined'}),
       ];
@@ -416,7 +423,10 @@ class FakeCommunityServer {
         'host_id': hostId,
         'game_id': null,
         'game_name': gameName,
-        'starts_at': DateTime.now().toUtc().add(const Duration(days: 3)).toIso8601String(),
+        'starts_at': DateTime.now()
+            .toUtc()
+            .add(isTableNow ? const Duration(minutes: -20) : const Duration(days: 3))
+            .toIso8601String(),
         'location': 'Chez Blake',
         'notes': '',
         'seats': seats,

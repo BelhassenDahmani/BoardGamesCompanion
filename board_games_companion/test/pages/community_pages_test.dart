@@ -1,3 +1,4 @@
+import 'package:board_games_companion/models/navigation/play_now_arguments.dart';
 import 'package:board_games_companion/pages/playthroughs/pick_game_page.dart';
 import 'package:board_games_companion/models/hive/score.dart';
 import 'package:board_games_companion/models/hive/playthrough_note.dart';
@@ -1457,6 +1458,62 @@ void main() {
     await tester.enterText(find.byType(TextField), 'nothing like that');
     await settle(tester);
     expect(find.text('Brass'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN a table with strangers WHEN starting its game THEN everybody plays',
+      (tester) async {
+    server.isTableNow = true;
+    final data = server.data;
+    final playersById = <String, Player>{};
+    registerFallbackValue(PlayerStatisticsTestData.alex);
+    registerFallbackValue(data.boardGamesStore.allBoardGames.first);
+    // Nobody is linked on this phone
+    when(() => data.playersStore.playersById).thenReturn(playersById);
+    when(() => data.playersStore.activePlayers).thenAnswer((_) => playersById.values.toList());
+    when(() => data.playersStore.createOrUpdatePlayer(any())).thenAnswer((invocation) async {
+      final player = invocation.positionalArguments.single as Player;
+      playersById[player.id] = player;
+      return Result.success(data: player);
+    });
+    when(() => data.boardGamesStore.addOrUpdateBoardGame(any())).thenAnswer((_) async {});
+    await signIn(tester);
+    await pump(tester, tablePage('mine'));
+    await tester.ensureVisible(find.text(AppText.tablePlay));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(AppText.tablePlay));
+    await settle(tester);
+    final arguments = pushedRoutes.last.arguments! as PlayNowArguments;
+    expect(arguments.boardGame.name, 'Brass');
+    expect(arguments.players.map((player) => player.name), ['alex', 'blake', 'casey']);
+    expect(data.extrasStore.myPlayerId, arguments.players.first.id);
+
+    // The same from the page to log a game
+    const brass = BoardGameDetails(id: '1', name: 'brass');
+    final table = server.playsStore.tableNow(brass)!;
+    expect(table.id, 'mine');
+    final players = (await tester.runAsync(() => server.playsStore.playersAt(table)))!;
+    expect(players.map((player) => player.id), arguments.players.map((player) => player.id));
+    expect(playersById, hasLength(3));
+    expect(
+      server.playsStore.tableNow(const BoardGameDetails(id: '9', name: 'Chess')),
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GIVEN an expansion WHEN opening the community THEN its base game shows it',
+      (tester) async {
+    await signIn(tester);
+    await pump(tester, details());
+    expect(find.text('+1'), findsOneWidget);
+    expect(find.text('Brass: More'), findsNothing);
+    await tester.tap(find.byWidgetPredicate(
+      (widget) => widget is BoardGameTile && widget.name == 'Brass',
+    ));
+    await settle(tester);
+    expect(find.text('Brass: More'), findsOneWidget);
+    expect(find.text('Owned by casey'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

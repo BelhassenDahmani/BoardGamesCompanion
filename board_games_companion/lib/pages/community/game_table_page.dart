@@ -198,12 +198,12 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
               kind: kind,
               ownersStore: widget.ownersStore,
             ),
-      if ((localGame != null || table.gameId != null) && !table.isCancelled)
+      if (!table.isCancelled)
         Center(
           child: ElevatedIconButton(
             title: AppText.tablePlay,
             icon: const DefaultIcon(AppIcons.play),
-            onPressed: () => _play(table, localGame, joined),
+            onPressed: () => _play(table, localGame),
           ),
         ),
       if (!table.isCancelled && table.startsAt.isBefore(DateTime.now()))
@@ -398,19 +398,20 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
   }
 
   /// Nobody but the owner may have the game on their phone.
-  Future<void> _play(GameTable table, BoardGameDetails? localGame, List<CommunityUser> joined) async {
+  Future<void> _play(GameTable table, BoardGameDetails? localGame) async {
     final boardGame = localGame ??
         await widget.playsStore.gameToPlay(
           _store.details(table.communityId)?.games.firstWhereOrNull((game) =>
                   game.ids.contains(table.gameId) ||
                   normalizeName(game.name) == normalizeName(table.gameName)) ??
-              CommunityGame(id: table.gameId!, name: table.gameName, owners: const []),
+              CommunityGame(id: table.gameId ?? '', name: table.gameName, owners: const []),
         );
+    final players = await widget.playsStore.playersAt(table);
     if (mounted) {
       await Navigator.pushNamed(
         context,
         PlayNowArguments.route,
-        arguments: PlayNowArguments(boardGame: boardGame, players: _localPlayers(joined)),
+        arguments: PlayNowArguments(boardGame: boardGame, players: players),
       );
     }
   }
@@ -430,18 +431,5 @@ class _GameTablePageState extends State<GameTablePage> with CommunityActions {
     }
 
     return null;
-  }
-
-  /// Players of this phone who are at the table, either linked or with the same name.
-  List<Player> _localPlayers(List<CommunityUser> users) {
-    final usernames =
-        users.expand((user) => [user.username, user.name.toLowerCase()]).toSet();
-    final linkedPlayers = users.map((user) => widget.playsStore.playerOf(user)?.id).toSet();
-    return widget.playersStore.activePlayers
-        .where((player) =>
-            linkedPlayers.contains(player.id) ||
-            usernames.contains(player.name?.toLowerCase()) ||
-            usernames.contains(player.bggName?.toLowerCase()))
-        .toList();
   }
 }

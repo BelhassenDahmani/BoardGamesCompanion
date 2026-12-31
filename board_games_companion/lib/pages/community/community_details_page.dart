@@ -21,6 +21,7 @@ import '../../stores/community_media_store.dart';
 import '../../stores/community_plays_store.dart';
 import '../../stores/community_store.dart';
 import '../../stores/playthroughs_store.dart';
+import '../../utilities/community_expansions.dart';
 import '../../widgets/board_games/games_sliver.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/app_menu.dart';
@@ -531,8 +532,12 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
         ],
       );
 
+  Map<String, List<CommunityGame>> _expansions(Iterable<CommunityGame> games) =>
+      expansionsByBaseGame(games, widget.boardGamesStore?.allBoardGamesMap ?? const {});
+
   Widget _games(BuildContext context, CommunityDetails details) {
     final me = _store.me;
+    final expansions = _expansions(details.games);
     GameChampion? championOf(CommunityGame game) =>
         widget.playsStore.championOf(_id, game.name);
     final games = details.games
@@ -667,6 +672,7 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
                       user: _store.user(championOf(game)!.user.id) ?? championOf(game)!.user,
                     ),
               hasBadgeBox: false,
+              numberOfExpansions: expansions[game.id]?.length ?? 0,
               onTap: () => _showGame(game),
             ),
         ],
@@ -676,12 +682,26 @@ class _CommunityDetailsPageState extends State<CommunityDetailsPage>
 
   Future<void> _showGame(CommunityGame game) async {
     final champion = widget.playsStore.championOf(_id, game.name);
+    final expansions = _expansions(_store.details(_id)?.games ?? const [])[game.id] ?? const [];
     final action = await _choose(
       game.name,
       picture: GamePhoto(id: game.id, imageUrl: game.imageUrl, size: _menuPictureSize),
-      header: champion == null
+      header: champion == null && expansions.isEmpty
           ? null
-          : ChampionRow(champion: champion, playsStore: widget.playsStore),
+          : Column(
+              children: [
+                if (champion != null)
+                  ChampionRow(champion: champion, playsStore: widget.playsStore),
+                for (final expansion in expansions)
+                  PlayerStatisticsRow(
+                    leading: GamePhoto(id: expansion.id, imageUrl: expansion.imageUrl),
+                    title: expansion.name,
+                    subtitle: sprintf(AppText.logGameOwnersFormat, [
+                      expansion.owners.map((owner) => owner.name).join(', '),
+                    ]),
+                  ),
+              ],
+            ),
       [
         MenuOption(
           value: () => _play(game),

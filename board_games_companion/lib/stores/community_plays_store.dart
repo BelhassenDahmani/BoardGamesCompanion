@@ -620,6 +620,31 @@ class CommunityPlaysStore {
     return boardGame;
   }
 
+  /// Everybody at a table as players of this phone, with new ones for whoever isn't known yet.
+  Future<List<Player>> playersAt(GameTable table) async => [
+        for (final user in table.withStatus(TablePlayerStatus.joined))
+          await _findOrCreatePlayer(user),
+      ];
+
+  static const Duration _beforeTable = Duration(hours: 4);
+  static const Duration _afterTable = Duration(hours: 12);
+
+  /// The table where the user plays the game now, or else null.
+  GameTable? tableNow(BoardGameDetails game) {
+    final myId = _communityStore.me?.id;
+    final now = DateTime.now();
+    final name = normalizeName(game.name);
+    return _communityStore.tables
+        .where((table) =>
+            !table.isCancelled &&
+            table.statusOf(myId) == TablePlayerStatus.joined &&
+            now.isAfter(table.startsAt.subtract(_beforeTable)) &&
+            now.isBefore(table.startsAt.add(_afterTable)) &&
+            (table.gameId == game.id || normalizeName(table.gameName) == name))
+        .sortedBy<num>((table) => table.startsAt.difference(now).abs().inMinutes)
+        .firstOrNull;
+  }
+
   /// Makes the [game] of a community known on this phone, so that it can be played.
   ///
   /// It isn't added to any collection. How it is scored comes from the plays of the others.
@@ -653,7 +678,8 @@ class CommunityPlaysStore {
 
     final boardGame = knownGame?.copyWith(settings: settings) ??
         BoardGameDetails(
-          id: game.id,
+          id: game.id.isEmpty ? const Uuid().v4() : game.id,
+          isCreatedByUser: game.id.isEmpty,
           name: game.name,
           thumbnailUrl: game.imageUrl,
           minPlayers: game.minPlayers,

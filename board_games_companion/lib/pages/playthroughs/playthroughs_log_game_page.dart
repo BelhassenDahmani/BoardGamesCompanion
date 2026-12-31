@@ -30,6 +30,7 @@ import '../../models/player_score.dart';
 import '../../models/playthroughs/playthrough_players_selection_result.dart';
 import '../../services/expansions_service.dart';
 import '../../stores/board_games_store.dart';
+import '../../stores/community_plays_store.dart';
 import '../../stores/player_extras_store.dart';
 import '../../widgets/common/app_icon.dart';
 import '../../widgets/common/elevated_icon_button.dart';
@@ -90,6 +91,30 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
     if (widget.initialPlayers.isNotEmpty) {
       viewModel.futureLoadPlayers!
           .then((_) => viewModel.setSelectedPlayers([...widget.initialPlayers]));
+    } else {
+      _takePlayersFromTable();
+    }
+  }
+
+  /// Whoever has a table for this game right now doesn't have to pick everybody again.
+  Future<void> _takePlayersFromTable() async {
+    if (!getIt.isRegistered<CommunityPlaysStore>()) {
+      return;
+    }
+
+    final playsStore = getIt<CommunityPlaysStore>();
+    final boardGame = getIt<BoardGamesStore>().allBoardGamesMap[viewModel.boardGameId];
+    final table = boardGame == null ? null : playsStore.tableNow(boardGame);
+    if (table == null) {
+      return;
+    }
+
+    final players = await playsStore.playersAt(table);
+    // Some of them may be new
+    viewModel.loadPlayers();
+    await viewModel.futureLoadPlayers;
+    if (mounted && _selectedPlayers.isEmpty) {
+      viewModel.setSelectedPlayers(players);
     }
   }
 

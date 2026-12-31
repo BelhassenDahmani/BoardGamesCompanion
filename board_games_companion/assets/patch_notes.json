@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.11",
+    "english": [
+      {
+        "title": "Everybody at the table can start the game",
+        "text": "\"Start the game\" on a table now takes all its players along, whoever created it. \"Log Game\" does the same when you have a table for that game right now."
+      },
+      {
+        "title": "Expansions in the community",
+        "text": "A game shows how many expansions the members have, like +1. Tap it to see which ones and who owns them."
+      }
+    ],
+    "french": [
+      {
+        "title": "Toute la table peut lancer la partie",
+        "text": "« Lancer la partie » sur une table reprend maintenant tous ses joueurs, peu importe qui l'a créée. « Log Game » fait pareil si tu as une table pour ce jeu en ce moment."
+      },
+      {
+        "title": "Extensions dans la communauté",
+        "text": "Un jeu montre combien d'extensions les membres possèdent, par exemple +1. Touche-le pour voir lesquelles et chez qui."
+      }
+    ]
+  },
+  {
     "version": "1.10",
     "english": [
       {

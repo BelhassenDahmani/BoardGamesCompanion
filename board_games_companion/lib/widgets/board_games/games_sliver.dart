@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sprintf/sprintf.dart';
 
 import '../../common/app_colors.dart';
 import '../../common/app_styles.dart';
@@ -22,6 +23,7 @@ class GameEntry {
     this.value = '',
     this.badge,
     this.hasBadgeBox = true,
+    this.numberOfExpansions = 0,
     this.rank,
     this.onTap,
     this.onLongPress,
@@ -41,6 +43,12 @@ class GameEntry {
 
   /// Whether the badge needs something dark behind it.
   final bool hasBadgeBox;
+
+  /// Shown in the other corner, for games without a [rank].
+  final int numberOfExpansions;
+
+  String get _expansionsLabel =>
+      sprintf(AppText.expansionsBadgeFormat, [numberOfExpansions]);
 
   /// On BGG, shown for the best games only.
   final int? rank;
@@ -109,7 +117,9 @@ class GamesSliver extends StatelessWidget {
                             GamePhoto(id: games[index].id, imageUrl: games[index].imageUrl),
                           )
                         : games[index].badge,
-                    title: games[index].name,
+                    title: layout == GamesLayout.list && games[index].numberOfExpansions > 0
+                        ? '${games[index].name} (${games[index]._expansionsLabel})'
+                        : games[index].name,
                     subtitle: games[index].details,
                     footer: games[index].footer,
                     value: games[index].value,
@@ -121,33 +131,53 @@ class GamesSliver extends StatelessWidget {
       );
 }
 
-Widget _withBadge(GameEntry game, Widget photo) => game.badge == null
+Widget _withBadge(GameEntry game, Widget photo) => game.badge == null &&
+        game.numberOfExpansions == 0
     ? photo
     : Stack(
         fit: StackFit.passthrough,
         children: [
           photo,
-          Positioned(
-            top: Dimensions.halfStandardSpacing,
-            // The rank is on the right
-            left: Dimensions.halfStandardSpacing,
-            child: IgnorePointer(
-              child: !game.hasBadgeBox
-                  ? game.badge
-                  : DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withValues(alpha: 0.8),
-                        borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
-                        child: game.badge,
-                      ),
-                    ),
+          if (game.badge != null)
+            Positioned(
+              top: Dimensions.halfStandardSpacing,
+              // The rank is on the right
+              left: Dimensions.halfStandardSpacing,
+              child: IgnorePointer(
+                child: game.hasBadgeBox ? _badgeBox(game.badge!) : game.badge,
+              ),
             ),
-          ),
+          if (game.numberOfExpansions > 0)
+            Positioned(
+              top: Dimensions.halfStandardSpacing,
+              right: Dimensions.halfStandardSpacing,
+              child: IgnorePointer(
+                child: _badgeBox(
+                  Text(
+                    game._expansionsLabel,
+                    style: const TextStyle(
+                      color: AppColors.accentColor,
+                      fontSize: Dimensions.smallFontSize,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       );
+
+/// Something dark behind the [badge], as photos have all colours.
+Widget _badgeBox(Widget badge) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(AppStyles.defaultCornerRadius),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Dimensions.halfStandardSpacing),
+        child: badge,
+      ),
+    );
 
 /// The same as [GamesSliver] for a few games inside of a card.
 class GamesBox extends StatelessWidget {
