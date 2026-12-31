@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../common/enums/game_family.dart';
@@ -39,7 +38,7 @@ class BgStatsExporter {
   static const String _namespace = 'f0f2a7c4-5b0e-4a43-9d0c-6f1d1c6e7a18';
 
   /// Without a time zone, it's the time where the phone is.
-  static final DateFormat _dateFormat = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
+  static String _format(DateTime date) => date.toLocal().toString().substring(0, 19);
 
   final Map<String, Player> playersById;
   final Map<String, BoardGameDetails> boardGamesById;
@@ -60,7 +59,7 @@ class BgStatsExporter {
     final exported = playthroughs
         .where((playthrough) => boardGamesById.containsKey(playthrough.boardGameId))
         .sortedBy((playthrough) => playthrough.startDate);
-    final modifiedAt = _dateFormat.format(now);
+    final modifiedAt = _format(now);
 
     // Inside of the file everything is known by a number
     final playerNumbers = <String, int>{};
@@ -156,7 +155,7 @@ class BgStatsExporter {
         .where(boardGamesById.containsKey)
         .toList();
     final notes = (playthrough.notes ?? const []).map((note) => note.text.trim());
-    final startedAt = _dateFormat.format(playthrough.startDate.toLocal());
+    final startedAt = _format(playthrough.startDate);
     return {
       'uuid': uuidOf('play', playthrough.id),
       'modificationDate': modifiedAt,

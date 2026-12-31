@@ -7,7 +7,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fimber/fimber.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sprintf/sprintf.dart';
 
@@ -281,7 +280,7 @@ class _BgStatsExportPageState extends State<BgStatsExportPage> {
 
   String _nameOf([String? suffix]) => [
         'TN-Dice-BGStats',
-        DateFormat('yyyy-MM-dd', 'en').format(DateTime.now()),
+        DateTime.now().toString().substring(0, 10),
         if (suffix != null) suffix,
       ].join('-');
 
