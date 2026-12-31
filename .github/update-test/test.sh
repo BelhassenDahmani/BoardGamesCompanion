@@ -45,6 +45,7 @@ start() { adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/
 (cd /tmp/server && python3 -m http.server 8000 > /tmp/requests.txt 2>&1) &
 trap 'kill %1' EXIT
 adb root; sleep 5; adb wait-for-device
+adb shell settings put global hide_error_dialogs 1
 adb install -r /tmp/old.apk || fail install
 adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS

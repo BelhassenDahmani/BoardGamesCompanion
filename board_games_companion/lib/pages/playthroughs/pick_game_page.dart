@@ -245,14 +245,13 @@ class _PickGamePageState extends State<PickGamePage> {
             filters: CommunityFilters(
             children: [
               StatsFilterMenu<_Filter>(
-                value: _filter,
-                label: _filter.label,
-                isActive: _filter != _Filter.all,
+                // The community has a button of its own
+                value: _filter == _Filter.community ? _Filter.all : _filter,
+                label: (_filter == _Filter.community ? _Filter.all : _filter).label,
+                isActive: _filter != _Filter.all && _filter != _Filter.community,
                 options: {
                   for (final filter in _Filter.values)
-                    if (filter != _Filter.community ||
-                        (widget.communityStore?.communities.isNotEmpty ?? false))
-                      filter: filter.label,
+                    if (filter != _Filter.community) filter: filter.label,
                 },
                 onSelected: (filter) => setState(() => _filter = filter),
               ),
