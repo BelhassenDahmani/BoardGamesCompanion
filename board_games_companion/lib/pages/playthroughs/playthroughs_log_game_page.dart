@@ -291,21 +291,21 @@ class PlaythroughsLogGamePageState extends State<PlaythroughsLogGamePage> {
   Future<void> _handleLoggingPlaythrough() async {
     final scaffoldMessengerState = ScaffoldMessenger.of(context);
     final navigatorState = Navigator.of(context);
+    // Creating the play empties the table
+    final firstPlayerId = _selectedPlayers.any((player) => player.id == _firstPlayerId)
+        ? _firstPlayerId
+        : null;
     final newPlaythrough = await viewModel.createPlaythrough();
     if (newPlaythrough == null) {
       _showLogGameFailureSnackbar(scaffoldMessengerState);
       return;
     }
 
-    final firstPlayerId = _firstPlayerId;
     if (firstPlayerId != null) {
-      // Whoever has left the table since doesn't start
-      if (_selectedPlayers.any((player) => player.id == firstPlayerId)) {
-        await getIt<PlayerExtrasStore>().setFirstPlayerId(newPlaythrough.id, firstPlayerId);
-      }
-      if (mounted) {
-        setState(() => _firstPlayerId = null);
-      }
+      await getIt<PlayerExtrasStore>().setFirstPlayerId(newPlaythrough.id, firstPlayerId);
+    }
+    if (mounted) {
+      setState(() => _firstPlayerId = null);
     }
 
     if (_expansionIds.isNotEmpty) {
