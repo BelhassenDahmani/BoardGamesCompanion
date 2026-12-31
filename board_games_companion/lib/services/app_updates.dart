@@ -24,8 +24,11 @@ import 'file_service.dart';
 class AppUpdates {
   AppUpdates(this._fileService, this._center);
 
-  static const String _releases =
-      'https://github.com/BelhassenDahmani/BoardGamesCompanion/releases';
+  /// The build for the test on an emulator looks at a made up server.
+  static const String _releases = String.fromEnvironment(
+    'RELEASES_URL',
+    defaultValue: 'https://github.com/BelhassenDahmani/BoardGamesCompanion/releases',
+  );
   static final Uri _newest = Uri.parse('$_releases/latest/download/version.json');
 
   static const MethodChannel _channel = MethodChannel('tndice/updates');

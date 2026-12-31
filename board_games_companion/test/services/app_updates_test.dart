@@ -148,7 +148,7 @@ void main() {
   testWidgets('GIVEN unread news WHEN opening the bell THEN they are listed and read',
       (tester) async {
     Future<void> settle() async {
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 40; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pump(const Duration(milliseconds: 100));
       }

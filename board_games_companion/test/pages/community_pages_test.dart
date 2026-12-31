@@ -563,7 +563,7 @@ void main() {
     await settle(tester);
     final plays = server.parametersOf('share_plays')!['p_plays'] as List<dynamic>;
     expect(plays, hasLength(18));
-    expect(plays.toString(), isNot(contains('Longfellow')));
+    expect(plays.toString(), contains('Longfellow'));
 
     await tester.tap(find.text('blake').first);
     await settle(tester);

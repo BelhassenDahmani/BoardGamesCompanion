@@ -261,9 +261,11 @@ class FakeCommunityServer {
         'played_at': DateTime(DateTime.now().year - 1, 6, index + 1).toUtc().toIso8601String(),
       };
 
+  final DateTime _startedAt = DateTime.now();
+
   /// In the current year, also in January.
   DateTime _dayOf(int index) {
-    final now = DateTime.now();
+    final now = _startedAt;
     final day = now.subtract(Duration(days: 20 * index + 1));
     final earliest = DateTime(now.year, 1, 1, 0, 8 - index);
     return day.isBefore(earliest) ? earliest : day;
