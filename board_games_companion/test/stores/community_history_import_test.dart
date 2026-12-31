@@ -1,3 +1,4 @@
+import 'package:board_games_companion/models/hive/board_game_details.dart';
 import 'package:board_games_companion/models/hive/no_score_game_result.dart';
 import 'package:board_games_companion/models/hive/player.dart';
 import 'package:board_games_companion/models/hive/playthrough.dart';
@@ -14,6 +15,8 @@ import 'package:board_games_companion/stores/playthroughs_store.dart';
 import 'package:board_games_companion/stores/scores_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:mobx/mobx.dart' show ObservableMap;
+import 'package:mocktail/mocktail.dart';
 
 import '../mocks/fake_community_server.dart';
 
@@ -26,7 +29,7 @@ void main() {
   late CommunityPlaysStore store;
 
   setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
+    registerFallbackValue(const BoardGameDetails(id: '', name: ''));
     Hive
       ..registerAdapter(PlayerAdapter())
       ..registerAdapter(PlaythroughAdapter())
@@ -43,6 +46,13 @@ void main() {
     server = FakeCommunityServer()
       ..recorderId = FakeCommunityServer.blakeId
       ..note = 'Close game';
+    final games = ObservableMap.of(<String, BoardGameDetails>{});
+    when(() => server.data.boardGamesStore.allBoardGamesMap).thenReturn(games);
+    when(() => server.data.boardGamesStore.addOrUpdateBoardGame(any()))
+        .thenAnswer((invocation) async {
+      final game = invocation.positionalArguments.single as BoardGameDetails;
+      games[game.id] = game;
+    });
     Hive.init(server.fileService.directory.path);
     scoresStore = ScoresStore(ScoreService(Hive));
     playersStore = PlayersStore(PlayerService(Hive, server.fileService));
